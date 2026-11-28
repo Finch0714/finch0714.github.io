@@ -4,9 +4,9 @@ window.STEAM_DATA = {
   "avatar": "./assets/steam/avatar.jpg",
   "state": 0,
   "game_ingame": null,
-  "total_hours": 1031.5,
+  "total_hours": 1032.4,
   "game_count": 12,
-  "updated_at": 1795340650,
+  "updated_at": 1795882330,
   "games_list": [
     {
       "appid": "manual_02",
@@ -35,7 +35,7 @@ window.STEAM_DATA = {
     {
       "appid": 271590,
       "name": "Grand Theft Auto V Legacy",
-      "playtime": 23.9,
+      "playtime": 24.8,
       "icon": "./assets/steam/271590.jpg"
     },
     {
