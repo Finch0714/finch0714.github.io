@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>第一封</title>
+    <title>信</title>
     <link rel="icon" type="image/png" sizes="64x64" href="Favicon.png" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 
@@ -216,6 +216,46 @@
         -webkit-overflow-scrolling: touch;
 
         overscroll-behavior: contain;
+      }
+
+      .letter-directory {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px;
+        background: var(--md-surface);
+        border-bottom: 1px solid var(--md-outline);
+      }
+
+      .letter-directory a,
+      .letter-status button {
+        padding: 8px 16px;
+        border-radius: 999px;
+        color: var(--md-on-surface);
+        font: inherit;
+        text-decoration: none;
+      }
+
+      .letter-directory a[aria-current="true"],
+      .letter-status button {
+        border: 0;
+        background: var(--md-surface-container);
+        color: var(--md-primary);
+      }
+
+      .letter-status button {
+        cursor: pointer;
+      }
+
+      .letter-status {
+        text-align: center;
+      }
+
+      .letter-status p:empty {
+        display: none;
       }
 
       #content.show {
@@ -456,8 +496,100 @@
       }
 
       /* =========================================================
+           配乐条
+           解锁后才淡入，固定在底部；#letter 的 padding-bottom 已经留了
+           80px，不挡正文。收起态不可点（pointer-events: none）。
+         ========================================================= */
+
+      #music {
+        position: fixed;
+        left: 50%;
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+        z-index: 5;
+
+        transform: translateX(-50%) translateY(10px);
+
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        max-width: min(92vw, 420px);
+        padding: 7px 16px 7px 7px;
+
+        border-radius: 999px;
+        background: var(--md-surface);
+        -webkit-backdrop-filter: saturate(180%) blur(14px);
+        backdrop-filter: saturate(180%) blur(14px);
+        box-shadow:
+          0 6px 26px rgba(0, 0, 0, 0.13),
+          0 1px 3px rgba(0, 0, 0, 0.06);
+
+        font-size: 13px;
+        color: var(--md-on-surface);
+
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.5s ease,
+          transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      #music[hidden] {
+        display: none;
+      }
+
+      #music.show {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      #music button {
+        flex: none;
+        display: grid;
+        place-items: center;
+
+        width: 34px;
+        height: 34px;
+
+        border: none;
+        border-radius: 50%;
+
+        background: var(--md-primary);
+        color: var(--md-on-primary);
+
+        font-size: 12px;
+        line-height: 1;
+        cursor: pointer;
+
+        transition: transform 0.12s ease;
+      }
+
+      #music button:active {
+        transform: scale(0.92);
+      }
+
+      #music .m-title {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      #music .m-title em {
+        font-style: normal;
+        color: var(--md-on-surface-muted);
+        margin-left: 6px;
+      }
+
+      #music .m-state {
+        flex: none;
+        color: var(--md-on-surface-muted);
+        font-size: 12px;
+      }
+
+      /* =========================================================
            手机屏幕适配
-        ========================================================= */
+         ========================================================= */
 
       @media (max-width: 600px) {
         #letter {
@@ -539,7 +671,7 @@
     ========================================================= -->
 
     <div id="loginBox">
-      <div id="message">请输入密码</div>
+      <div id="message" role="status">请输入密码</div>
 
       <div id="dots">
         <div class="dot"></div>
@@ -579,26 +711,46 @@
          信件页面
     ========================================================= -->
 
-    <div id="content">
-      <article id="letter"></article>
+    <main id="content" hidden>
+      <nav class="letter-directory" aria-label="信件目录">
+        <a href="#letter-1">第一封</a>
+        <a href="#letter-2">第二封</a>
+        <a href="#letter-3">第三封</a>
+      </nav>
+      <div id="reading-status" class="letter-status">
+        <p id="reading-message" role="status"></p>
+        <button id="retry-letter" type="button" hidden>重试</button>
+      </div>
+      <article id="letter" aria-label="第一封"></article>
+    </main>
+
+    <!-- 当前信件的配乐 -->
+    <div id="music" hidden role="group" aria-label="配乐">
+      <button id="music-button" type="button" aria-label="播放或暂停">
+        <span id="music-ico">♫</span>
+      </button>
+      <span class="m-title"><span id="music-title"></span><em id="music-artist"></em></span>
+      <span class="m-state" id="music-state"></span>
     </div>
 
     <script>
-      /* ---------------------------------------------------------
-         信件正文不再写在这个页面里。
-
-         输对密码后，才向家里的小主机取：
-           https://nav.classdisk.dynv6.net:9443/letter.md?pwd=四位密码
-         密码由服务端（nginx）校验：不对就直接拿不到文件，
-         所以这个页面里既没有信的正文，也没有密码。
-
-         （本页 = 第一封信。第二封信在 mfuvgs.html，界面一样、
-           只是取的是 letter1.md、认的是另一个密码。）
-         --------------------------------------------------------- */
-
-      const LETTER_URL = "https://nav.classdisk.dynv6.net:9443/letter.md";
-
+      const LETTER_ORIGIN = "https://nav.classdisk.dynv6.net:9443";
       const LETTER_TIMEOUT_MS = 30000;
+      const letters = [
+        { hash: "#letter-1", file: "letter.md", title: "第一封" },
+        {
+          hash: "#letter-2",
+          file: "letter1.md",
+          title: "第二封",
+          music: { id: "150651", title: "飞机场的10:30", artist: "陶喆" },
+        },
+        {
+          hash: "#letter-3",
+          file: "letter2.md",
+          title: "第三封",
+          music: { id: "25917315", title: "Fallin' Out", artist: "Keyshia Cole" },
+        },
+      ];
 
       /* =========================================================
            Markdown 渲染
@@ -817,7 +969,7 @@
       /* =========================================================
            密码系统
 
-         密码本体的校验在服务端（nginx 的 ?pwd= 判断），
+         密码由家庭服务器验证，
          这里只负责把四位数字发给服务器、再把拿回来的信渲染出来。
         ========================================================= */
 
@@ -825,6 +977,13 @@
 
       /* 正在向服务器取信时，不接受新的按键 */
       let loading = false;
+      let unlocked = false;
+      let credential = "";
+      const texts = new Map();
+      const pendingLetters = new Map();
+      let selection = 0;
+      let activeAudio = null;
+      let fadeTimer = 0;
 
       function updateDots() {
         const dots = document.querySelectorAll(".dot");
@@ -901,7 +1060,7 @@
         ========================================================= */
 
       function pressKey(number) {
-        if (loading || password.length >= 4) {
+        if (unlocked || loading || password.length >= 4) {
           return;
         }
 
@@ -929,7 +1088,7 @@
         ========================================================= */
 
       function deleteKey() {
-        if (loading || password.length === 0) {
+        if (unlocked || loading || password.length === 0) {
           return;
         }
 
@@ -938,80 +1097,133 @@
         updateDots();
       }
 
-      /* =========================================================
-           取信 → 渲染
+      function selectedLetter() {
+        return letters.find(function (letter) {
+          return letter.hash === location.hash;
+        }) || letters[0];
+      }
 
-         密码不对：403/404；被限流：429；连不上：fetch 抛错。
-         三种情况都给提示，并且清空重输。
-        ========================================================= */
-
-      async function unlock() {
-        if (loading) {
-          return;
-        }
-
-        loading = true;
-
-        const message = document.getElementById("message");
-
-        message.textContent = "正在打开…";
-
-        message.classList.remove("error");
-
-        let text = null;
-        let error = "";
-
+      async function fetchLetter(letter, code) {
         const controller =
           typeof AbortController === "function" ? new AbortController() : null;
-
-        const timer = setTimeout(function () {
-          if (controller) {
-            controller.abort();
-          }
+        const timer = controller && setTimeout(function () {
+          controller.abort();
         }, LETTER_TIMEOUT_MS);
-
         try {
-          const response = await fetch(
-            LETTER_URL + "?pwd=" + encodeURIComponent(password),
-            {
-              cache: "no-store",
-              signal: controller ? controller.signal : undefined,
-            },
-          );
-
+          const response = await fetch(LETTER_ORIGIN + "/" + letter.file, {
+            cache: "no-store",
+            headers: { "X-Letter-Password": code },
+            signal: controller ? controller.signal : undefined,
+          });
           if (response.status === 429) {
-            error = "尝试太频繁，等一会儿再试";
-          } else if (!response.ok) {
-            error = "密码错误";
-          } else {
-            text = decodeBytes(await response.arrayBuffer());
+            return { error: "尝试太频繁，等一会儿再试" };
           }
-        } catch (requestError) {
-          error = "连不上服务器，检查网络后再试";
+          if (response.status === 403 || response.status === 404) {
+            return { error: "密码错误或信件暂不可用" };
+          }
+          if (!response.ok) {
+            return { error: "暂时无法读取信件，请稍后再试" };
+          }
+          return { text: decodeBytes(await response.arrayBuffer()) };
+        } catch (error) {
+          return { error: "连不上服务器，检查网络后再试" };
         } finally {
           clearTimeout(timer);
         }
+      }
 
-        loading = false;
-
-        if (error || text === null) {
-          showError(error || "读取失败");
-
+      async function unlock() {
+        if (unlocked || loading || password.length !== 4) {
           return;
         }
-
-        document.getElementById("letter").innerHTML = renderMarkdown(text);
-
+        loading = true;
+        const message = document.getElementById("message");
+        message.textContent = "正在打开…";
+        message.classList.remove("error");
+        const letter = selectedLetter();
+        const result = await fetchLetter(letter, password);
+        loading = false;
+        if (result.error) {
+          showError(result.error);
+          return;
+        }
+        texts.set(letter, result.text);
+        credential = password;
+        password = "";
+        updateDots();
+        unlocked = true;
         const loginBox = document.getElementById("loginBox");
-
+        loginBox.inert = true;
         loginBox.style.opacity = "0";
-
         setTimeout(function () {
           loginBox.style.display = "none";
-
-          document.getElementById("content").classList.add("show");
+          const content = document.getElementById("content");
+          content.hidden = false;
+          requestAnimationFrame(function () {
+            content.classList.add("show");
+          });
+          showLetter();
+          content.querySelector('[aria-current="true"]').focus();
         }, 350);
       }
+
+      async function showLetter() {
+        const content = document.getElementById("content");
+        if (!unlocked || content.hidden) {
+          return;
+        }
+        const letter = selectedLetter();
+        const current = ++selection;
+        const article = document.getElementById("letter");
+        const message = document.getElementById("reading-message");
+        const retry = document.getElementById("retry-letter");
+        stopMusic();
+        content.querySelectorAll(".letter-directory a").forEach(function (link) {
+          if (link.hash === letter.hash) {
+            link.setAttribute("aria-current", "true");
+          } else {
+            link.removeAttribute("aria-current");
+          }
+        });
+        content.scrollTop = 0;
+        article.setAttribute("aria-label", letter.title);
+        article.textContent = "";
+        message.textContent = "";
+        retry.hidden = true;
+
+        if (!texts.has(letter)) {
+          message.textContent = "正在读取" + letter.title + "…";
+          if (!pendingLetters.has(letter)) {
+            pendingLetters.set(letter, fetchLetter(letter, credential).then(function (result) {
+              pendingLetters.delete(letter);
+              if (!result.error) {
+                texts.set(letter, result.text);
+                if (texts.size === letters.length) {
+                  credential = "";
+                }
+              }
+              return result;
+            }));
+          }
+          const result = await pendingLetters.get(letter);
+          if (current !== selection) {
+            return;
+          }
+          if (result.error) {
+            message.textContent = result.error;
+            retry.hidden = false;
+            return;
+          }
+        }
+        message.textContent = "";
+        article.innerHTML = renderMarkdown(texts.get(letter));
+        if (letter.music) {
+          startMusic(letter.music, current);
+        }
+      }
+
+      window.addEventListener("hashchange", showLetter);
+      document.getElementById("retry-letter").addEventListener("click", showLetter);
 
       /* =========================================================
            出错：提示 + 抖动 + 清空重输
@@ -1034,15 +1246,13 @@
 
         dots.classList.add("shake");
 
+        password = "";
+        updateDots();
         setTimeout(function () {
-          password = "";
-
-          updateDots();
-
-          message.textContent = "请输入密码";
-
-          message.classList.remove("error");
-
+          if (!loading && !unlocked && message.classList.contains("error")) {
+            message.textContent = "请输入密码";
+            message.classList.remove("error");
+          }
           dots.classList.remove("shake");
         }, 900);
       }
@@ -1059,6 +1269,108 @@
         }
       });
 
+      const musicBar = document.getElementById("music");
+      const musicButton = document.getElementById("music-button");
+      const musicIcon = document.getElementById("music-ico");
+      const musicState = document.getElementById("music-state");
+
+      function stopMusic() {
+        if (activeAudio) {
+          const audio = activeAudio;
+          activeAudio = null;
+          audio.pause();
+          audio.removeAttribute("src");
+          audio.load();
+        }
+        clearInterval(fadeTimer);
+        musicBar.classList.remove("show");
+        musicBar.hidden = true;
+      }
+
+      async function startMusic(track, current) {
+        try {
+          const response = await fetch(LETTER_ORIGIN + "/music?id=" + track.id + "&source=msls", {
+            cache: "no-store",
+          });
+          const data = response.ok ? await response.json() : null;
+          const url = data && data.data && data.data.url;
+          if (url && current === selection) {
+            setupMusic(String(url).replace(/^http:/, "https:"), track);
+          }
+        } catch (error) {
+          // 配乐不可用时仍可读信。
+        }
+      }
+
+      function playMusic(audio) {
+        audio.play().catch(function () {
+          if (activeAudio === audio && audio.paused) {
+            musicIcon.textContent = "▶";
+            musicState.textContent = "点一下播放";
+          }
+        });
+      }
+
+      function setupMusic(url, track) {
+        const audio = new Audio(url);
+        activeAudio = audio;
+        audio.volume = 0;
+        document.getElementById("music-title").textContent = track.title;
+        document.getElementById("music-artist").textContent = track.artist;
+        musicIcon.textContent = "▶";
+        musicState.textContent = "";
+        musicBar.hidden = false;
+        musicBar.classList.add("show");
+
+        audio.addEventListener("play", function () {
+          if (activeAudio !== audio) {
+            return;
+          }
+          musicIcon.textContent = "❚❚";
+          musicState.textContent = "";
+          clearInterval(fadeTimer);
+          fadeTimer = setInterval(function () {
+            audio.volume = Math.min(0.85, audio.volume + 0.05);
+            if (audio.volume >= 0.85) {
+              clearInterval(fadeTimer);
+            }
+          }, 90);
+        });
+        audio.addEventListener("pause", function () {
+          if (activeAudio === audio && !audio.ended) {
+            clearInterval(fadeTimer);
+            musicIcon.textContent = "▶";
+          }
+        });
+        audio.addEventListener("ended", function () {
+          if (activeAudio === audio) {
+            clearInterval(fadeTimer);
+            musicIcon.textContent = "↺";
+            musicState.textContent = "重播";
+          }
+        });
+        playMusic(audio);
+      }
+
+      musicButton.addEventListener("click", function () {
+        const audio = activeAudio;
+        if (!audio) {
+          return;
+        }
+        if (audio.paused) {
+          if (audio.ended) {
+            audio.currentTime = 0;
+          }
+          playMusic(audio);
+        } else {
+          audio.pause();
+        }
+      });
+      window.addEventListener("pagehide", function () {
+        if (activeAudio) {
+          activeAudio.pause();
+        }
+      });
     </script>
   </body>
 </html>

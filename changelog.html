@@ -1,0 +1,277 @@
+<!doctype html>
+<html data-site-theme="dark" lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>更新日志 / Changelog · Finch0714</title>
+    <meta name="description" content="Finch0714 个人网站的主要功能更新与修复。" />
+    <link rel="icon" type="image/png" sizes="64x64" href="Favicon.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="stylesheet" href="./assets/md.css" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="stylesheet" href="./assets/fonts/jinkai.css" media="not all" data-jinkai />
+    <script defer src="./assets/font-loader.js?v=cdn1" onerror="this.previousElementSibling.media='all'"></script>
+    <noscript><link rel="stylesheet" href="./assets/fonts/jinkai.css" /></noscript>
+    <link rel="stylesheet" href="./assets/theme.css" />
+    <script defer src="./assets/click-effects.js"></script>
+    <style>
+      .changelog { max-width: 52rem; }
+      .changelog .md-hero { padding-block: clamp(2rem, 6vw, 4rem) 1rem; }
+      .changelog-list {
+        list-style: none;
+        margin: 1rem 0 0 .3rem;
+        padding: 0 0 0 clamp(1rem, 4vw, 1.75rem);
+        border-inline-start: 1px solid var(--md-outline-variant);
+        display: grid;
+        gap: .8rem;
+      }
+      .changelog-item { position: relative; }
+      .changelog-item::before {
+        content: "";
+        position: absolute;
+        inset-inline-start: calc(-1 * clamp(1rem, 4vw, 1.75rem) - .3rem - 1px);
+        inset-block-start: 1.6rem;
+        width: .6rem;
+        height: .6rem;
+        border-radius: 50%;
+        background: var(--md-info);
+      }
+      .changelog-entry { padding: clamp(.9rem, 3vw, 1.4rem); }
+      .changelog-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .8rem; }
+      .changelog-meta time { color: var(--md-info); }
+      .changelog-entry h3 { margin: .55rem 0 .3rem; font-size: 1.25rem; }
+      .changelog-entry p { margin: 0; color: var(--md-on-surface-variant); }
+      .changelog-entry a { color: var(--md-info); text-decoration: underline; }
+    </style>
+  </head>
+  <body>
+    <main class="md-page">
+      <div class="md-container changelog">
+        <header class="md-hero">
+          <h1 class="md-display md-hero__title">更新日志 <span lang="en">/ Changelog</span></h1>
+          <p class="md-hero__desc">汇总站点的主要功能更新与修复，按日期从新到旧排列。</p>
+        </header>
+
+        <section class="md-section" aria-labelledby="nov-2026">
+          <h2 class="md-section__title" id="nov-2026">2026 年 11 月</h2>
+          <ol class="changelog-list" role="list">
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-11-29">11 月 29 日</time><span class="md-chip">新功能</span></div>
+                <h3>三封信归到一处，新增更新日志</h3>
+                <p>从<a href="./letter.html">信件页</a>解锁后，可以从目录切换三封信。旧链接会跳到对应的信。站点导航和关于页也新增了更新日志入口。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-11-28">11 月 28 日</time><span class="md-chip">展示与性能</span></div>
+                <h3>关于页加入作品轮播，仓耳今楷按需加载</h3>
+                <p>关于页可以轮换浏览作品。完整字库按页面用字加载，优先使用可用的 jsDelivr 字体资源，失败时回退到站点资源。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-11-22">11 月 22 日</time><span class="md-chip">体验更新</span></div>
+                <h3>关于页换用深色设计，入口页恢复原样式</h3>
+                <p>关于页改用黑色布局，站点加入石板色主题，入口页保留表情点击特效。Steam 页也修复了部分横幅和手动记录的游戏时长。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-11-15">11 月 15 日</time><span class="md-chip">界面更新</span></div>
+                <h3>全站换上深海玻璃主题</h3>
+                <p>加入磨砂卡片和极光背景，新增点击特效与切换标签页时的标题变化，并修复顶栏「信」的下拉入口和信件字体。</p>
+              </article>
+            </li>
+          </ol>
+        </section>
+
+        <section class="md-section" aria-labelledby="oct-2026">
+          <h2 class="md-section__title" id="oct-2026">2026 年 10 月</h2>
+          <ol class="changelog-list" role="list">
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-10-20">10 月 20 日</time><span class="md-chip">移动端</span></div>
+                <h3>修复手机端顶栏遮挡，改进字体回退</h3>
+                <p>正文根据顶栏实际高度留出空间。字体加载前先探测连接，再选择可用来源，避免在不支持 IPv6 的网络上卡住。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-10-19">10 月 19 日</time><span class="md-chip">性能与修复</span></div>
+                <h3>字体主源迁到家庭服务器，工具列表加载更稳</h3>
+                <p>家庭服务器提供字体资源，加载失败时自动回退。关于页的工具列表也减少了对导航脚本的依赖。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-10-17">10 月 17 日</time><span class="md-chip">功能与修复</span></div>
+                <h3>上线自建访客统计，修复入口页跳转</h3>
+                <p><a href="./stats.html">访客统计页</a>与首页计数使用同一数据源。入口页提前加载下一页，并修复浏览器后退后无法再次进入的问题。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-10-12">10 月 12 日</time><span class="md-chip">服务更新</span></div>
+                <h3>服务器状态、信件和配乐迁到自建 HTTPS 入口</h3>
+                <p>站点通过新的 HTTPS 地址读取家庭服务器状态、信件正文和配乐。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-10-04">10 月 4 日</time><span class="md-chip">内容更新</span></div>
+                <h3>第三封信上线，第二封加入配乐</h3>
+                <p>顶栏和关于页的「信」入口可展开选择信件，各封信使用独立的标签页标题。信件全角空格也恢复为整字宽。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-10-02">10 月 2 日</time><span class="md-chip">内容更新</span></div>
+                <h3>第二封信上线</h3>
+                <p>同一信件入口可以解锁两封信，并根据输入的密码显示对应内容。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-10-01">10 月 1 日</time><span class="md-chip">体验更新</span></div>
+                <h3>启用仓耳今楷字体和全站动效</h3>
+                <p>站点开始使用自托管的仓耳今楷字库，补充动态内容所需的字形，并让入口页恢复打字和卡片动效。</p>
+              </article>
+            </li>
+          </ol>
+        </section>
+
+        <section class="md-section" aria-labelledby="sep-2026">
+          <h2 class="md-section__title" id="sep-2026">2026 年 9 月</h2>
+          <ol class="changelog-list" role="list">
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-09-29">9 月 29 日</time><span class="md-chip">信件更新</span></div>
+                <h3>信件正文改为解锁后从服务器读取</h3>
+                <p>信件页保留密码入口，输入正确密码后才从服务器获取正文。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-09-27">9 月 27 日</time><span class="md-chip">新功能</span></div>
+                <h3>上线家庭服务器状态页</h3>
+                <p><a href="./status.html">服务器状态页</a>展示家庭服务器指标和 AstrBot 统计，可通过侧栏切换。其他页面会在空闲时预取状态数据。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-09-26">9 月 26 日</time><span class="md-chip">功能与性能</span></div>
+                <h3>关于页新增访问信息，图片排行支持描述</h3>
+                <p>关于页显示由当前浏览器读取的设备信息。图片排行支持编辑图片描述和切换字体，手机上可以长按打开菜单。首页精简了样式依赖，Steam 页开始在本地缓存头像和封面。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-09-25">9 月 25 日</time><span class="md-chip">内容更新</span></div>
+                <h3>第一封信上线</h3>
+                <p>站点新增「信」入口，可以打开密码保护的信件页。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-09-24">9 月 24 日</time><span class="md-chip">站点改版</span></div>
+                <h3>全站改用浅绿 Material 样式</h3>
+                <p>统一页面样式与导航，<a href="./mcquery.html">Minecraft 查询</a>拆为独立页面，站点字体换为霞鹜文楷。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-09-20">9 月 20 日</time><span class="md-chip">站点更新</span></div>
+                <h3>站点重新接入自定义域名</h3>
+                <p>恢复 GitHub Pages 的自定义域名配置。</p>
+              </article>
+            </li>
+          </ol>
+        </section>
+
+        <section class="md-section" aria-labelledby="jun-2026">
+          <h2 class="md-section__title" id="jun-2026">2026 年 6 月</h2>
+          <ol class="changelog-list" role="list">
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-06-08">6 月 8 日</time><span class="md-chip">数据更新</span></div>
+                <h3>更新手动记录的游戏时长</h3>
+                <p>同步调整 Steam 页的数据与自动同步脚本里的手动时长记录。</p>
+              </article>
+            </li>
+          </ol>
+        </section>
+
+        <section class="md-section" aria-labelledby="apr-2026">
+          <h2 class="md-section__title" id="apr-2026">2026 年 4 月</h2>
+          <ol class="changelog-list" role="list">
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-04-11">4 月 11 日</time><span class="md-chip">体验更新</span></div>
+                <h3>关于页加入滚动动画</h3>
+                <p>卡片随滚动依次出现，并调整手机上的背景移动效果。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-04-10">4 月 10 日</time><span class="md-chip">站点更新</span></div>
+                <h3>新增自定义 404 页面</h3>
+                <p>访问不存在的链接时，会显示站点自己的找不到页面提示。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-04-05">4 月 5 日</time><span class="md-chip">新功能</span></div>
+                <h3>Steam 游戏信息页上线</h3>
+                <p><a href="./steaminfo.html">Steam 页面</a>展示游戏和游玩时长，由定时任务同步数据。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-04-02">4 月 2 日</time><span class="md-chip">新功能</span></div>
+                <h3>反应速度和鼠标连点测试上线</h3>
+                <p>工具页新增<a href="./reactiontest.html">反应速度测试</a>和<a href="./cps.html">鼠标连点测试</a>。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-04-01">4 月 1 日</time><span class="md-chip">新功能</span></div>
+                <h3>图片排行工具上线</h3>
+                <p>在<a href="./rank.html">图片排行</a>里可以导入图片，并拖到对应的等级。</p>
+              </article>
+            </li>
+          </ol>
+        </section>
+
+        <section class="md-section" aria-labelledby="mar-2026">
+          <h2 class="md-section__title" id="mar-2026">2026 年 3 月</h2>
+          <ol class="changelog-list" role="list">
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-03-26">3 月 26 日</time><span class="md-chip">新功能</span></div>
+                <h3>幸运抽签上线</h3>
+                <p><a href="./luckydraw.html">抽签工具</a>成为站点早期的独立工具页。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-03-15">3 月 15 日</time><span class="md-chip">内容更新</span></div>
+                <h3>关于页上线</h3>
+                <p>新增<a href="./about.html">关于页</a>，从入口页可以继续浏览个人介绍。</p>
+              </article>
+            </li>
+            <li class="changelog-item">
+              <article class="md-card changelog-entry">
+                <div class="changelog-meta"><time class="md-mono" datetime="2026-03-02">3 月 2 日</time><span class="md-chip">站点上线</span></div>
+                <h3>个人站点建立</h3>
+                <p>创建站点仓库并发布首个首页。</p>
+              </article>
+            </li>
+          </ol>
+        </section>
+      </div>
+    </main>
+    <script src="./assets/site.js"></script>
+    <script src="./assets/nav.js"></script>
+  </body>
+</html>
