@@ -42,7 +42,7 @@
       #loginBox {
         position: fixed;
         inset: 0;
-        overflow: hidden;
+        overflow: auto;
 
         width: 100%;
         height: 100vh;
@@ -74,6 +74,13 @@
 
       #message.error {
         color: var(--md-error);
+      }
+
+      .password-note {
+        margin: 0 16px 16px;
+        color: var(--md-on-surface-muted);
+        font-size: 14px;
+        text-align: center;
       }
 
       /* =========================================================
@@ -472,6 +479,15 @@
            图片
         ========================================================= */
 
+      #letter .letter-centered {
+        text-align: center;
+      }
+
+      #letter img[data-letter-image] {
+        display: block;
+        margin: 0 auto 22px;
+      }
+
       #letter img {
         max-width: 100%;
         height: auto;
@@ -565,6 +581,10 @@
         transition: transform 0.12s ease;
       }
 
+      #music button[hidden] {
+        display: none;
+      }
+
       #music button:active {
         transform: scale(0.92);
       }
@@ -581,10 +601,18 @@
         margin-left: 6px;
       }
 
-      #music .m-state {
+      #music .m-state,
+      #music-link {
         flex: none;
-        color: var(--md-on-surface-muted);
         font-size: 12px;
+      }
+
+      #music-link {
+        color: var(--md-primary);
+      }
+
+      #music .m-state {
+        color: var(--md-on-surface-muted);
       }
 
       /* =========================================================
@@ -671,6 +699,7 @@
     ========================================================= -->
 
     <div id="loginBox">
+      <p class="password-note">为方便记忆和管理，密码已统一改为和第一封相同</p>
       <div id="message" role="status">请输入密码</div>
 
       <div id="dots">
@@ -716,6 +745,8 @@
         <a href="#letter-1">第一封</a>
         <a href="#letter-2">第二封</a>
         <a href="#letter-3">第三封</a>
+        <a href="#letter-6">第六封</a>
+        <a href="#letter-7">第七封</a>
       </nav>
       <div id="reading-status" class="letter-status">
         <p id="reading-message" role="status"></p>
@@ -730,7 +761,8 @@
         <span id="music-ico">♫</span>
       </button>
       <span class="m-title"><span id="music-title"></span><em id="music-artist"></em></span>
-      <span class="m-state" id="music-state"></span>
+      <span class="m-state" id="music-state" role="status"></span>
+      <a id="music-link" target="_blank" rel="noopener noreferrer" hidden></a>
     </div>
 
     <script>
@@ -748,7 +780,25 @@
           hash: "#letter-3",
           file: "letter2.md",
           title: "第三封",
-          music: { id: "25917315", title: "Fallin' Out", artist: "Keyshia Cole" },
+          music: { id: "25917315", title: "Fallin' Out", artist: "Keyshia Cole", officialAudio: true },
+        },
+        {
+          hash: "#letter-6",
+          file: "letter6.md",
+          image: "letter6-image.png",
+          title: "第六封",
+          music: {
+            title: "普通朋友",
+            artist: "",
+            link: "https://music.163.com/song?id=150623",
+            linkLabel: "陶喆原唱",
+          },
+        },
+        {
+          hash: "#letter-7",
+          file: "letter7.md",
+          image: "letter7-image.jpg",
+          title: "第七封",
         },
       ];
 
@@ -982,8 +1032,7 @@
       const texts = new Map();
       const pendingLetters = new Map();
       let selection = 0;
-      let activeAudio = null;
-      let fadeTimer = 0;
+
 
       function updateDots() {
         const dots = document.querySelectorAll(".dot");
@@ -1110,11 +1159,12 @@
           controller.abort();
         }, LETTER_TIMEOUT_MS);
         try {
-          const response = await fetch(LETTER_ORIGIN + "/" + letter.file, {
+          const options = {
             cache: "no-store",
             headers: { "X-Letter-Password": code },
             signal: controller ? controller.signal : undefined,
-          });
+          };
+          const response = await fetch(LETTER_ORIGIN + "/" + letter.file, options);
           if (response.status === 429) {
             return { error: "尝试太频繁，等一会儿再试" };
           }
@@ -1124,7 +1174,15 @@
           if (!response.ok) {
             return { error: "暂时无法读取信件，请稍后再试" };
           }
-          return { text: decodeBytes(await response.arrayBuffer()) };
+          const text = decodeBytes(await response.arrayBuffer());
+          if (!letter.image) {
+            return { text };
+          }
+          const image = await fetch(LETTER_ORIGIN + "/" + letter.image, options);
+          if (!image.ok || !/^image\/(png|jpeg)(?:;|$)/i.test(image.headers.get("Content-Type") || "")) {
+            return { error: "暂时无法读取插图，请重试" };
+          }
+          return { text, image: URL.createObjectURL(await image.blob()) };
         } catch (error) {
           return { error: "连不上服务器，检查网络后再试" };
         } finally {
@@ -1147,7 +1205,7 @@
           showError(result.error);
           return;
         }
-        texts.set(letter, result.text);
+        texts.set(letter, result);
         credential = password;
         password = "";
         updateDots();
@@ -1197,7 +1255,7 @@
             pendingLetters.set(letter, fetchLetter(letter, credential).then(function (result) {
               pendingLetters.delete(letter);
               if (!result.error) {
-                texts.set(letter, result.text);
+                texts.set(letter, result);
                 if (texts.size === letters.length) {
                   credential = "";
                 }
@@ -1216,9 +1274,14 @@
           }
         }
         message.textContent = "";
-        article.innerHTML = renderMarkdown(texts.get(letter));
+        const letterContent = texts.get(letter);
+        article.innerHTML = renderMarkdown(letterContent.text);
+        const illustration = article.querySelector("img[data-letter-image]");
+        if (illustration && letterContent.image) {
+          illustration.src = letterContent.image;
+        }
         if (letter.music) {
-          startMusic(letter.music, current);
+          startMusic(letter.music);
         }
       }
 
@@ -1274,102 +1337,197 @@
       const musicIcon = document.getElementById("music-ico");
       const musicState = document.getElementById("music-state");
 
-      function stopMusic() {
-        if (activeAudio) {
-          const audio = activeAudio;
-          activeAudio = null;
-          audio.pause();
-          audio.removeAttribute("src");
-          audio.load();
+      const musicLink = document.getElementById("music-link");
+      const MUSIC_LOOKUP_MS = 6500;
+      const MUSIC_BUFFER_MS = 8000;
+      const NETEASE = "https://music.163.com/song";
+      let musicSession = null;
+
+      function releaseSource(session) {
+        const source = session.source;
+        session.source = null;
+        if (!source) return;
+        clearTimeout(source.timer);
+        clearInterval(source.fade);
+        if (source.controller) source.controller.abort();
+        if (source.audio) {
+          source.audio.pause();
+          source.audio.removeAttribute("src");
+          source.audio.load();
         }
-        clearInterval(fadeTimer);
+      }
+
+      function stopMusic() {
+        if (musicSession) releaseSource(musicSession);
+        musicSession = null;
         musicBar.classList.remove("show");
         musicBar.hidden = true;
       }
 
-      async function startMusic(track, current) {
-        try {
-          const response = await fetch(LETTER_ORIGIN + "/music?id=" + track.id + "&source=msls", {
-            cache: "no-store",
-          });
-          const data = response.ok ? await response.json() : null;
-          const url = data && data.data && data.data.url;
-          if (url && current === selection) {
-            setupMusic(String(url).replace(/^http:/, "https:"), track);
-          }
-        } catch (error) {
-          // 配乐不可用时仍可读信。
-        }
+      function syncMusicButton(session) {
+        musicIcon.textContent = session.wantsPlay ? "❚❚" : "▶";
+        musicButton.setAttribute("aria-label", session.wantsPlay ? "暂停" : "播放");
       }
 
-      function playMusic(audio) {
-        audio.play().catch(function () {
-          if (activeAudio === audio && audio.paused) {
-            musicIcon.textContent = "▶";
-            musicState.textContent = "点一下播放";
-          }
-        });
-      }
-
-      function setupMusic(url, track) {
-        const audio = new Audio(url);
-        activeAudio = audio;
-        audio.volume = 0;
+      function startMusic(track) {
         document.getElementById("music-title").textContent = track.title;
         document.getElementById("music-artist").textContent = track.artist;
-        musicIcon.textContent = "▶";
-        musicState.textContent = "";
+        musicLink.href = track.link || NETEASE + "?id=" + track.id;
+        musicLink.textContent = track.linkLabel || "网易云音乐";
+        musicLink.hidden = Boolean(track.id);
+        musicButton.hidden = !track.id;
         musicBar.hidden = false;
         musicBar.classList.add("show");
+        if (!track.id) {
+          musicState.textContent = "方大同版待核实";
+          return;
+        }
 
-        audio.addEventListener("play", function () {
-          if (activeAudio !== audio) {
+        const lookups = ["msls", "qijieya"].map(function (provider) {
+          return LETTER_ORIGIN + "/music?id=" + track.id + "&source=" + provider;
+        });
+        const sources = lookups.map(function (lookup) { return { lookup }; });
+        if (track.officialAudio) {
+          sources.splice(1, 0, { url: NETEASE + "/media/outer/url?id=" + track.id + ".mp3" });
+        }
+        musicSession = { sources, next: 0, wantsPlay: true, source: null };
+        nextMusicSource(musicSession);
+      }
+
+      async function nextMusicSource(session) {
+        releaseSource(session);
+        const candidate = session.sources[session.next++];
+        if (!candidate) {
+          session.wantsPlay = false;
+          syncMusicButton(session);
+          musicState.textContent = "点一下重试";
+          musicLink.hidden = false;
+          return;
+        }
+        const source = { audio: null, timer: 0, fade: 0, playAttempt: 0, controller: null };
+        session.source = source;
+        const isCurrent = function () { return musicSession === session && session.source === source; };
+        const fail = function () {
+          if (isCurrent()) nextMusicSource(session);
+        };
+        syncMusicButton(session);
+        musicState.textContent = session.wantsPlay ? (session.next === 1 ? "正在连接…" : "切换线路…") : "已暂停";
+        let url = candidate.url;
+        if (candidate.lookup) {
+          source.controller = typeof AbortController === "function" ? new AbortController() : null;
+          source.timer = setTimeout(fail, MUSIC_LOOKUP_MS);
+          try {
+            const response = await fetch(candidate.lookup, {
+              cache: "no-store",
+              signal: source.controller ? source.controller.signal : undefined,
+            });
+            const data = response.ok ? await response.json() : null;
+            url = data && data.data && data.data.url;
+            if (typeof url !== "string" || !/^https:\/\//i.test(url)) throw new Error("Missing HTTPS audio URL");
+          } catch (error) {
+            fail();
             return;
           }
-          musicIcon.textContent = "❚❚";
+          if (!isCurrent()) return;
+          clearTimeout(source.timer);
+          source.timer = 0;
+          source.controller = null;
+        }
+
+        const audio = new Audio();
+        source.audio = audio;
+        audio.preload = "none";
+        audio.volume = 0;
+        audio.addEventListener("error", fail);
+        audio.addEventListener("waiting", function () {
+          if (!isCurrent() || !session.wantsPlay) return;
+          armMusicTimeout(source, fail);
+        });
+        audio.addEventListener("playing", function () {
+          if (!isCurrent() || !session.wantsPlay || audio.paused) return;
+          clearTimeout(source.timer);
+          source.timer = 0;
           musicState.textContent = "";
-          clearInterval(fadeTimer);
-          fadeTimer = setInterval(function () {
+          clearInterval(source.fade);
+          source.fade = setInterval(function () {
             audio.volume = Math.min(0.85, audio.volume + 0.05);
-            if (audio.volume >= 0.85) {
-              clearInterval(fadeTimer);
-            }
+            if (audio.volume >= 0.85) clearInterval(source.fade);
           }, 90);
         });
         audio.addEventListener("pause", function () {
-          if (activeAudio === audio && !audio.ended) {
-            clearInterval(fadeTimer);
-            musicIcon.textContent = "▶";
+          if (isCurrent() && session.wantsPlay && audio.paused && !audio.ended && !audio.error) {
+            pauseMusic(session);
           }
         });
         audio.addEventListener("ended", function () {
-          if (activeAudio === audio) {
-            clearInterval(fadeTimer);
-            musicIcon.textContent = "↺";
-            musicState.textContent = "重播";
+          if (!isCurrent()) return;
+          pauseMusic(session);
+          musicIcon.textContent = "↺";
+          musicButton.setAttribute("aria-label", "重播");
+          musicState.textContent = "重播";
+        });
+        source.fail = fail;
+        audio.src = url;
+        if (session.wantsPlay) playMusic(session);
+      }
+
+      function armMusicTimeout(source, fail) {
+        if (source.timer) return;
+        source.timer = setTimeout(fail, MUSIC_BUFFER_MS);
+      }
+
+      function playMusic(session) {
+        const source = session.source;
+        if (!source || !source.audio) return;
+        const audio = source.audio;
+        if (audio.ended) audio.currentTime = 0;
+        const attempt = ++source.playAttempt;
+        musicState.textContent = "正在缓冲…";
+        armMusicTimeout(source, source.fail);
+        audio.play().catch(function (error) {
+          if (musicSession !== session || session.source !== source ||
+              attempt !== source.playAttempt || !session.wantsPlay) return;
+          if (error.name === "NotAllowedError") {
+            pauseMusic(session);
+            musicState.textContent = "点一下播放";
+          } else {
+            source.fail();
           }
         });
-        playMusic(audio);
+      }
+
+      function pauseMusic(session) {
+        session.wantsPlay = false;
+        syncMusicButton(session);
+        musicState.textContent = "已暂停";
+        const source = session.source;
+        if (!source || !source.audio) return;
+        source.playAttempt++;
+        clearTimeout(source.timer);
+        source.timer = 0;
+        clearInterval(source.fade);
+        source.audio.pause();
       }
 
       musicButton.addEventListener("click", function () {
-        const audio = activeAudio;
-        if (!audio) {
-          return;
-        }
-        if (audio.paused) {
-          if (audio.ended) {
-            audio.currentTime = 0;
-          }
-          playMusic(audio);
+        const session = musicSession;
+        if (!session) return;
+        if (session.wantsPlay) {
+          pauseMusic(session);
         } else {
-          audio.pause();
+          session.wantsPlay = true;
+          syncMusicButton(session);
+          if (session.source) {
+            if (session.source.audio) playMusic(session);
+            else musicState.textContent = "正在连接…";
+          } else {
+            session.next = 0;
+            nextMusicSource(session);
+          }
         }
       });
       window.addEventListener("pagehide", function () {
-        if (activeAudio) {
-          activeAudio.pause();
-        }
+        if (musicSession) pauseMusic(musicSession);
       });
     </script>
   </body>
