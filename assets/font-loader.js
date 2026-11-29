@@ -7,7 +7,10 @@
   var cdnBase = "https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@a5b8c4f6d1679dd3ea6ff3b2020c41b7791a4134/assets/fonts/";
   // Only switch to the CDN when the stylesheet references the verified shard set.
   var cdnManifest = "7eb96961e675db3bf73f3704d16a2f08298cb78459901e1d6cf12a681177e13f";
-  var timeoutMs = 3000;
+  var cdnTimeoutMs = 3000;
+  var recoveryTimeoutMs = 8000;
+  var retryDelayMs = 1000;
+  var retryCooldownMs = 30000;
 
   if (!stylesheet || !stylesheet.hasAttribute("data-jinkai")) {
     if (document.querySelector('link[rel="stylesheet"][href$="/fonts.css"], link[rel="stylesheet"][href$="/fonts/jinkai.css"]')) return;
@@ -22,37 +25,35 @@
     stylesheet.media = "all";
   }
 
-  if (!window.FontFace || !document.fonts || !window.AbortController ||
-      !window.MutationObserver || !window.TextEncoder || !window.crypto || !window.crypto.subtle) {
+  if (window.location.protocol === "file:" || !window.fetch || !window.FontFace ||
+      !document.fonts || !window.AbortController || !window.MutationObserver ||
+      !window.TextEncoder || !window.crypto || !window.crypto.subtle) {
     useLocalStylesheet();
     return;
   }
 
-  async function fetchFromCdn(path) {
+  async function fetchFace(url, descriptors, timeoutMs, credentials) {
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, timeoutMs);
+    var data;
     try {
-      var response = await fetch(new URL(path, cdnBase), {
-        credentials: "omit",
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error("Font CDN returned " + response.status);
-      return await response.arrayBuffer();
+      var response = await fetch(url, { credentials: credentials, signal: controller.signal });
+      if (!response.ok) throw new Error("Font source returned " + response.status);
+      data = await response.arrayBuffer();
     } finally {
       clearTimeout(timer);
     }
+    return new FontFace(family, data, descriptors).load();
   }
 
-  async function loadShard(shard) {
+  async function loadShard(shard, isRetry) {
     var descriptors = { unicodeRange: shard.range, display: "swap" };
     var face;
     try {
-      face = new FontFace(family, await fetchFromCdn(shard.path), descriptors);
-      await face.load();
+      var cdnDeadline = isRetry ? recoveryTimeoutMs : cdnTimeoutMs;
+      face = await fetchFace(new URL(shard.path, cdnBase), descriptors, cdnDeadline, "omit");
     } catch (error) {
-      var url = new URL(shard.path, stylesheet.href).href;
-      face = new FontFace(family, 'url("' + url + '") format("woff2")', descriptors);
-      await face.load();
+      face = await fetchFace(new URL(shard.path, stylesheet.href), descriptors, recoveryTimeoutMs, "same-origin");
     }
     document.fonts.add(face);
   }
@@ -73,7 +74,7 @@
       if (!url.startsWith(shardDirectory) || !/^[\w-]+\.woff2$/.test(filename)) {
         throw new Error("Unrecognized font shard path");
       }
-      var shard = { path: "./jinkai/" + filename, range: style.getPropertyValue("unicode-range"), requested: false };
+      var shard = { path: "./jinkai/" + filename, range: style.getPropertyValue("unicode-range"), requested: false, retryAt: 0 };
       shards.push(shard);
       for (var range of shard.range.split(/,\s*/)) {
         var bounds = range.slice(2).split("-");
@@ -95,14 +96,22 @@
 
     document.documentElement.style.setProperty("--site-font", '"' + family + '"');
 
+    function requestShard(shard) {
+      if (shard.requested || Date.now() < shard.retryAt) return;
+      var isRetry = shard.retryAt !== 0;
+      shard.requested = true;
+      loadShard(shard, isRetry).catch(function () {
+        shard.requested = false;
+        shard.retryAt = Date.now() + (isRetry ? retryCooldownMs : retryDelayMs);
+        // Rescan so a shard that is no longer visible stays on demand.
+        if (!isRetry) setTimeout(scheduleScan, retryDelayMs);
+      });
+    }
+
     function request(text) {
       for (var character of text) {
         var shard = codePoints.get(character.codePointAt(0));
-        if (!shard || shard.requested) continue;
-        shard.requested = true;
-        loadShard(shard).catch(function () {
-          // If both routes fail, the existing system font stack renders these glyphs.
-        });
+        if (shard) requestShard(shard);
       }
     }
 

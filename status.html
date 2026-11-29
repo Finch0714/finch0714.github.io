@@ -207,72 +207,269 @@
         display: none;
       }
 
-      /* ---------- 绝对量柱状图（消息量 / 调用量 / token） ---------- */
-      .bar-list {
-        display: flex;
-        flex-direction: column;
-        gap: 9px;
-      }
-
-      .bar-row {
-        display: grid;
-        grid-template-columns: 58px minmax(0, 1fr) 72px;
-        align-items: center;
-        gap: 12px;
-      }
-
-      .bar-row__label {
-        display: flex;
-        flex-direction: column;
-        gap: 1px;
+      /* ---------- AstrBot 图表 ---------- */
+      .status-panes,
+      .ab-chart-card,
+      .ab-chart-group,
+      #pane-astrbot .md-grid > * {
         min-width: 0;
       }
 
-      .bar-row__name {
+      .ab-chart-card {
+        padding: 16px;
+        container-type: inline-size;
+      }
+
+      .ab-chart-group + .ab-chart-group,
+      .ab-chart-group + .ab-timelines {
+        margin-top: 14px;
+      }
+
+      .ab-timelines {
+        display: grid;
+        gap: 14px;
+      }
+
+      .ab-timelines[hidden] {
+        display: none;
+      }
+
+      .ab-spec:not(:empty) + .ab-chart-group,
+      .ab-timelines:not([hidden]) + .ab-spec {
+        margin-top: 12px;
+      }
+
+      .ab-timelines > .ab-chart-group {
+        margin: 0;
+      }
+
+      @container (min-width: 520px) {
+        .ab-timelines {
+          grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+          gap: 20px;
+        }
+      }
+
+      .ab-chart-title {
+        margin: 0 0 6px;
+      }
+
+      .ab-columns {
+        display: flex;
+        gap: 2px;
+        height: 84px;
+      }
+
+      .ab-col {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--md-on-surface-muted);
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .ab-col__plot {
+        display: flex;
+        flex: 1 1 0;
+        align-items: flex-end;
+        justify-content: center;
+        width: 100%;
+        border-bottom: 1px solid var(--md-outline-variant);
+      }
+
+      .ab-col__bar {
+        width: 100%;
+        max-width: 26px;
+        border-radius: 2px 2px 0 0;
+        background: var(--md-primary);
+      }
+
+      .ab-col--info .ab-col__bar {
+        background: var(--md-info);
+      }
+
+      .ab-col__bar--zero {
+        min-height: 1px;
+        opacity: 0.45;
+      }
+
+      .ab-col__tick {
+        position: relative;
+        display: block;
+        width: 100%;
+        height: 16px;
+        line-height: 16px;
+        font-size: 0.625rem;
+        white-space: nowrap;
+      }
+
+      .ab-col__tick > span {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      .ab-col:first-child .ab-col__tick > span {
+        left: 0;
+        transform: none;
+      }
+
+      .ab-col:last-child:not(:first-child) .ab-col__tick > span {
+        right: 0;
+        left: auto;
+        transform: none;
+      }
+
+      #pane-astrbot button[data-chart-detail]:focus-visible,
+      .ab-scroll:focus-visible {
+        outline: 2px solid var(--md-primary);
+        outline-offset: -2px;
+      }
+
+      .ab-col:hover .ab-col__bar,
+      .ab-col[aria-current="true"] .ab-col__bar {
+        background: var(--md-on-surface);
+      }
+
+      .ab-chart-detail {
+        margin: 5px 0 0;
         font-size: 0.75rem;
-        font-weight: 700;
         color: var(--md-on-surface-muted);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
       }
 
-      .bar-row__sub {
-        font-size: 0.6875rem;
-        font-style: normal;
-        color: var(--md-on-surface-muted);
-        opacity: 0.85;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+      .ab-pie-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 108px) minmax(0, 1fr);
+        align-items: center;
+        gap: 14px;
       }
 
-      .bar-row__track {
-        height: 9px;
+      .ab-pie {
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        border: 1px solid var(--md-outline-variant);
       }
 
-      .bar-row__value {
+      .ab-pie-total {
+        margin: 4px 0 0;
+        text-align: center;
+      }
+
+      .ab-scroll {
+        max-height: 11rem;
+        overflow: auto;
+        scrollbar-gutter: stable;
+      }
+
+      .ab-scroll ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .ab-pie-legend li,
+      .ab-bar-row {
+        display: grid;
+        align-items: center;
+        gap: 6px;
+        min-height: 24px;
         font-size: 0.8125rem;
-        font-weight: 700;
+      }
+
+      .ab-pie-legend li {
+        grid-template-columns: 8px minmax(0, 1fr) auto auto;
+      }
+
+      .ab-pie-swatch {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+
+      .ab-bar-row {
+        grid-template-columns: minmax(0, 43%) minmax(0, 1fr) auto;
+      }
+
+      @supports (grid-template-columns: subgrid) {
+        .ab-scroll ul {
+          display: grid;
+          column-gap: 6px;
+        }
+
+        .ab-scroll .ab-pie-legend {
+          grid-template-columns: 8px minmax(0, 1fr) auto auto;
+        }
+
+        .ab-scroll .ab-bars {
+          grid-template-columns: minmax(0, 43%) minmax(0, 1fr) auto;
+        }
+
+        .ab-pie-legend li,
+        .ab-bars li {
+          grid-column: 1 / -1;
+          grid-template-columns: subgrid;
+        }
+      }
+
+      .ab-chart-name,
+      .ab-spec .md-list-item > span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      button.ab-chart-name {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .ab-chart-number {
         text-align: right;
-      }
-
-      .bar-row__value--zero {
-        font-weight: 600;
+        font-variant-numeric: tabular-nums;
         color: var(--md-on-surface-muted);
+        white-space: nowrap;
       }
 
-      .bar-list--models .bar-row {
-        grid-template-columns: 190px minmax(0, 1fr) 90px;
+      .ab-bar-row__track {
+        height: 6px;
+        border-radius: 999px;
+        background: var(--md-surface-variant);
+        overflow: hidden;
       }
 
-      .bar-list--models .bar-row__name {
+      .ab-bar-row__fill {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--md-info);
+      }
+
+      .ab-spec .md-list-item {
+        gap: 8px;
+        padding: 5px 0;
         font-size: 0.8125rem;
+      }
+
+      .ab-spec .md-list-item > span:first-child {
+        flex: 0 1 auto;
       }
 
       @media (max-width: 860px) {
         .status-layout {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
           gap: 18px;
         }
 
@@ -293,13 +490,18 @@
       }
 
       @media (max-width: 640px) {
-        .bar-row {
-          grid-template-columns: 46px minmax(0, 1fr) 58px;
-          gap: 9px;
+        .ab-chart-card {
+          padding: 12px;
         }
 
-        .bar-list--models .bar-row {
-          grid-template-columns: 104px minmax(0, 1fr) 68px;
+        .ab-pie-layout {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 6px;
+        }
+
+        .ab-pie-layout > div:first-child {
+          width: 84px;
+          justify-self: center;
         }
       }
     </style>
@@ -467,16 +669,17 @@
                   <span class="md-chip md-chip--muted" id="ab-msg-chip">—</span>
                 </div>
                 <div class="md-grid" id="ab-msg-gauges"></div>
-                <div
-                  class="md-card md-card--elevated"
-                  style="padding: 20px; margin-top: 16px"
-                >
-                  <p class="md-label" style="margin: 0 0 12px">
-                    最近 24 小时（每小时）
-                  </p>
-                  <div class="bar-list" id="ab-msg-24h"></div>
-                  <p class="md-label" style="margin: 22px 0 12px">最近 7 天</p>
-                  <div class="bar-list" id="ab-msg-7d"></div>
+                <div class="md-card md-card--elevated ab-chart-card" style="margin-top: 16px">
+                  <div class="ab-timelines">
+                    <div class="ab-chart-group" role="group" aria-labelledby="ab-msg-24h-title">
+                      <p class="md-label ab-chart-title" id="ab-msg-24h-title">最近 24 小时（每小时）</p>
+                      <div id="ab-msg-24h"></div>
+                    </div>
+                    <div class="ab-chart-group" role="group" aria-labelledby="ab-msg-7d-title">
+                      <p class="md-label ab-chart-title" id="ab-msg-7d-title">最近 7 天</p>
+                      <div id="ab-msg-7d"></div>
+                    </div>
+                  </div>
                 </div>
               </section>
 
@@ -489,16 +692,21 @@
                   <span class="md-chip md-chip--muted" id="ab-llm-chip">—</span>
                 </div>
                 <div class="md-grid" id="ab-llm-gauges"></div>
-                <div
-                  class="md-card md-card--elevated"
-                  style="padding: 20px; margin-top: 16px"
-                >
-                  <p class="md-label" style="margin: 0 0 12px">
-                    最近 24 小时（每小时）
-                  </p>
-                  <div class="bar-list" id="ab-llm-24h"></div>
-                  <p class="md-label" style="margin: 22px 0 12px">最近 7 天</p>
-                  <div class="bar-list" id="ab-llm-7d"></div>
+                <div class="md-card md-card--elevated ab-chart-card" style="margin-top: 16px">
+                  <div class="ab-chart-group" role="group" aria-labelledby="ab-llm-pie-title">
+                    <p class="md-label ab-chart-title" id="ab-llm-pie-title">累计调用次数占比（按模型）</p>
+                    <div id="ab-llm-pie"></div>
+                  </div>
+                  <div class="ab-timelines">
+                    <div class="ab-chart-group" role="group" aria-labelledby="ab-llm-24h-title">
+                      <p class="md-label ab-chart-title" id="ab-llm-24h-title">最近 24 小时（每小时）</p>
+                      <div id="ab-llm-24h"></div>
+                    </div>
+                    <div class="ab-chart-group" role="group" aria-labelledby="ab-llm-7d-title">
+                      <p class="md-label ab-chart-title" id="ab-llm-7d-title">最近 7 天</p>
+                      <div id="ab-llm-7d"></div>
+                    </div>
+                  </div>
                 </div>
               </section>
 
@@ -512,8 +720,8 @@
                     >—</span
                   >
                 </div>
-                <div class="md-card md-card--elevated" style="padding: 20px">
-                  <div class="bar-list bar-list--models" id="ab-models"></div>
+                <div class="md-card md-card--elevated ab-chart-card">
+                  <div id="ab-models"></div>
                 </div>
               </section>
 
@@ -527,8 +735,18 @@
                     >—</span
                   >
                 </div>
-                <div class="md-card md-card--elevated" style="padding: 6px 8px">
-                  <div class="md-list" id="ab-tokens"></div>
+                <div class="md-card md-card--elevated ab-chart-card">
+                  <div class="ab-timelines" id="ab-usage-charts" hidden>
+                    <div class="ab-chart-group" role="group" aria-labelledby="ab-token-bars-title">
+                      <p class="md-label ab-chart-title" id="ab-token-bars-title">Token 用量</p>
+                      <div id="ab-token-bars"></div>
+                    </div>
+                    <div class="ab-chart-group" role="group" aria-labelledby="ab-call-bars-title">
+                      <p class="md-label ab-chart-title" id="ab-call-bars-title">调用次数</p>
+                      <div id="ab-call-bars"></div>
+                    </div>
+                  </div>
+                  <div class="md-list ab-spec" id="ab-tokens"></div>
                 </div>
               </section>
 
@@ -542,8 +760,12 @@
                     >—</span
                   >
                 </div>
-                <div class="md-card md-card--elevated" style="padding: 6px 8px">
-                  <div class="md-list" id="ab-tech"></div>
+                <div class="md-card md-card--elevated ab-chart-card">
+                  <div class="md-list ab-spec" id="ab-tech"></div>
+                  <div class="ab-chart-group" role="group" aria-labelledby="ab-platforms-title">
+                    <p class="md-label ab-chart-title" id="ab-platforms-title">消息平台</p>
+                    <div id="ab-platforms"></div>
+                  </div>
                 </div>
               </section>
             </div>
@@ -727,46 +949,123 @@
         );
       }
 
-      /* 横向柱状图：按最大值归一化宽度 */
-      function barRows(items, opt) {
-        opt = opt || {};
-        var max = 1;
-        items.forEach(function (it) {
-          if (it.value > max) max = it.value;
+      /* ---------- AstrBot 图表 ---------- */
+      function chartCount(value) {
+        var count = Number(value);
+        return value == null || value === "" || !isFinite(count) || count < 0
+          ? null
+          : count;
+      }
+
+      function chartDetail(text) {
+        return '<p class="ab-chart-detail" aria-live="polite"' +
+          (text ? ">" + esc(text) : " hidden>") + "</p>";
+      }
+
+      function showChartDetail(event) {
+        var button = event.target.closest("button[data-chart-detail]");
+        if (!button) return;
+        var chart = event.currentTarget;
+        var previous = chart.querySelector('[aria-current="true"]');
+        if (previous) previous.removeAttribute("aria-current");
+        button.setAttribute("aria-current", "true");
+        var detail = chart.querySelector(".ab-chart-detail");
+        detail.hidden = false;
+        detail.textContent = button.dataset.chartDetail;
+      }
+
+      function columnChart(items, unit, hourly, info) {
+        if (!items.length) return '<p class="ab-chart-detail">暂无数据。</p>';
+        var values = items.map(function (item) { return chartCount(item.n); });
+        var max = Math.max.apply(null, values) || 1;
+        var last = items.length - 1;
+        var step = Math.ceil(items.length / 4);
+        var details = [];
+        var columns = items.map(function (item, i) {
+          var label = String(hourly ? item.t : item.d);
+          var tickMatch = hourly ? label.match(/(\d{2}):\d{2}/) : label.match(/\d{2}-\d{2}$/);
+          var tick = (i === 0 || i === last || (i % step === 0 && last - i >= step / 2))
+            ? (tickMatch ? tickMatch[hourly ? 1 : 0] : label)
+            : "";
+          var value = values[i];
+          var detail = label + " · " + fmtInt(value) + (value == null ? "" : " " + unit);
+          details.push(detail);
+          return '<button type="button" class="ab-col' + (info ? ' ab-col--info' : '') +
+            '" data-chart-detail="' + esc(detail) + '" aria-label="' + esc(detail) +
+            '" title="' + esc(detail) + '"' + (i === last ? ' aria-current="true"' : '') + '>' +
+            '<span class="ab-col__plot" aria-hidden="true"><span class="ab-col__bar' +
+            (value === 0 ? ' ab-col__bar--zero' : '') + '" style="height:' +
+            (value > 0 ? Math.max(2, value / max * 100) : 0) + '%"></span></span>' +
+            '<span class="ab-col__tick" aria-hidden="true"><span>' + esc(tick) +
+            '</span></span></button>';
         });
-        return items
-          .map(function (it) {
-            var pct =
-              it.value > 0
-                ? Math.max(3, Math.round((it.value / max) * 100))
-                : 0;
-            var fill = it.value > 0 ? opt.fill || "fill--ok" : "";
-            return (
-              '<div class="bar-row">' +
-              '<span class="bar-row__label">' +
-              '<b class="bar-row__name md-mono" title="' +
-              esc(it.title || it.label) +
-              '">' +
-              esc(it.label) +
-              "</b>" +
-              (it.sub
-                ? '<i class="bar-row__sub">' + esc(it.sub) + "</i>"
-                : "") +
-              "</span>" +
-              '<div class="md-progress bar-row__track"><div class="md-progress__fill ' +
-              fill +
-              '" style="width:' +
-              pct +
-              '%"></div></div>' +
-              '<span class="bar-row__value md-mono' +
-              (it.value > 0 ? "" : " bar-row__value--zero") +
-              '">' +
-              esc(opt.fmt ? opt.fmt(it.value) : it.value) +
-              "</span>" +
-              "</div>"
-            );
-          })
-          .join("");
+        return '<div class="ab-columns">' + columns.join("") + '</div>' + chartDetail(details[last]);
+      }
+
+      var AB_COLORS = [
+        "var(--md-primary)", "var(--md-info)", "#e8a33d", "#c96bb0",
+        "#5eb8a6", "#d2605b", "#8a8fe0", "#9fbf3f",
+      ];
+
+      function chartList(rows, className, label) {
+        return '<div class="ab-scroll" role="region" aria-label="' + esc(label) +
+          '"' + (rows.length > 6 ? ' tabindex="0"' : '') + '><ul class="' + className +
+          '" role="list">' + rows.join("") + '</ul></div>';
+      }
+
+      function pieChart(models, reportedTotal) {
+        var items = models.map(function (model) {
+          return { label: model.model || "未知模型", value: chartCount(model.calls) };
+        });
+        var knownTotal = items.reduce(function (sum, item) { return sum + (item.value || 0); }, 0);
+        if (reportedTotal > knownTotal) {
+          items.push({ label: "未归类", value: reportedTotal - knownTotal });
+        }
+        var total = Math.max(knownTotal, reportedTotal || 0);
+        if (!items.length) return '<p class="ab-chart-detail">暂无调用记录。</p>';
+
+        items.sort(function (a, b) { return b.value - a.value; });
+        var accumulated = 0;
+        var stops = [];
+        var rows = items.map(function (item, i) {
+          var color = AB_COLORS[i] || "hsl(" + (i * 137.508 % 360) + ", 62%, 50%)";
+          var from = accumulated / total * 100;
+          var percent = item.value / total * 100;
+          if (item.value > 0) {
+            accumulated += item.value;
+            stops.push(color + " " + from + "% " + (accumulated / total * 100) + "%");
+          }
+          var share = !total || item.value == null ? "—" : percent > 0 && percent < 0.1
+            ? "<0.1%" : percent.toFixed(1) + "%";
+          var detail = item.label + " · " + fmtInt(item.value) +
+            (item.value == null ? "" : " 次") + (share === "—" ? "" : " · " + share);
+          return '<li><span class="ab-pie-swatch" aria-hidden="true" style="background:' + color + '"></span>' +
+            '<button type="button" class="ab-chart-name" data-chart-detail="' + esc(detail) +
+            '" title="' + esc(item.label) + '">' + esc(item.label) + '</button>' +
+            '<span class="ab-chart-number">' + fmtInt(item.value) + '</span>' +
+            '<span class="ab-chart-number">' + esc(share) + '</span></li>';
+        });
+        var legend = chartList(rows, "ab-pie-legend", "模型调用次数与占比");
+        if (!total) return '<p class="md-label ab-chart-title">暂无调用记录。</p>' + legend + chartDetail();
+        return '<div class="ab-pie-layout"><div><div class="ab-pie" aria-hidden="true" style="background:conic-gradient(' +
+          stops.join(",") + ')"></div><p class="md-label ab-pie-total">合计 ' + fmtInt(total) + ' 次</p></div>' +
+          legend + '</div>' + chartDetail();
+      }
+
+      function barList(items, label, unit, emptyText) {
+        if (!items.length) return '<p class="ab-chart-detail">' + esc(emptyText) + '</p>';
+        var values = items.map(function (item) { return chartCount(item.value); });
+        var max = Math.max.apply(null, values) || 1;
+        var rows = items.map(function (item, i) {
+          var value = values[i];
+          var number = fmtInt(value);
+          var detail = item.label + " · " + number + (value == null ? "" : " " + unit) + (item.note || "");
+          return '<li class="ab-bar-row"><button type="button" class="ab-chart-name" data-chart-detail="' +
+            esc(detail) + '" title="' + esc(detail) + '">' + esc(item.label) + '</button>' +
+            '<span class="ab-bar-row__track" aria-hidden="true"><span class="ab-bar-row__fill" style="width:' +
+            (value / max * 100) + '%"></span></span><span class="ab-chart-number">' + number + '</span></li>';
+        });
+        return chartList(rows, "ab-bars", label) + chartDetail();
       }
 
       /* ---------- 渲染：服务器 ---------- */
@@ -884,25 +1183,29 @@
           "ab-tokens",
           "ab-tech",
         ];
-        var bars = [
-          "ab-msg-24h",
-          "ab-msg-7d",
-          "ab-llm-24h",
-          "ab-llm-7d",
-          "ab-models",
-        ];
+        var charts = {
+          "ab-msg-24h": "暂无消息数据。",
+          "ab-msg-7d": "暂无消息数据。",
+          "ab-llm-pie": "暂无调用记录。",
+          "ab-llm-24h": "暂无调用数据。",
+          "ab-llm-7d": "暂无调用数据。",
+          "ab-models": "还没有模型调用记录。",
+          "ab-token-bars": "暂无 token 数据。",
+          "ab-call-bars": "暂无调用数据。",
+          "ab-platforms": "未知",
+        };
+        Object.keys(charts).forEach(function (id) {
+          document.getElementById(id).onclick = showChartDetail;
+        });
+        document.getElementById("ab-usage-charts").hidden = !ab || !ab.ok;
 
         if (!ab || !ab.ok) {
           ids.forEach(function (id) {
             var el = document.getElementById(id);
-            el.className =
-              id === "ab-overview" || id.indexOf("gauges") > -1
-                ? "md-grid"
-                : "md-list";
             el.innerHTML = AB_EMPTY;
           });
-          bars.forEach(function (id) {
-            document.getElementById(id).innerHTML = "";
+          Object.keys(charts).forEach(function (id) {
+            document.getElementById(id).innerHTML = '<p class="ab-chart-detail">' + charts[id] + '</p>';
           });
           document.getElementById("ab-version-chip").textContent = "未运行";
           document.getElementById("ab-msg-chip").textContent = "—";
@@ -976,16 +1279,8 @@
           statCard("累计消息", fmtInt(msg.total), " 条", "统计库记录的总量"),
         ].join("");
 
-        document.getElementById("ab-msg-24h").innerHTML = barRows(
-          (msg.last24h || []).map(function (o) {
-            return { label: o.t, value: o.n, title: o.t + " · " + o.n + " 条" };
-          }),
-        );
-        document.getElementById("ab-msg-7d").innerHTML = barRows(
-          (msg.last7d || []).map(function (o) {
-            return { label: o.d, value: o.n, title: o.d + " · " + o.n + " 条" };
-          }),
-        );
+        document.getElementById("ab-msg-24h").innerHTML = columnChart(msg.last24h || [], "条", true);
+        document.getElementById("ab-msg-7d").innerHTML = columnChart(msg.last7d || [], "条", false);
 
         /* 模型调用 */
         var rate = Number(llm.success_rate) || 0;
@@ -1024,59 +1319,37 @@
           ),
         ].join("");
 
-        document.getElementById("ab-llm-24h").innerHTML = barRows(
-          (llm.last24h || []).map(function (o) {
-            return {
-              label: o.t,
-              value: o.n,
-              title: o.t + " · " + o.n + " 次",
-              fill: "fill--info",
-            };
-          }),
-          { fill: "fill--info" },
-        );
-        document.getElementById("ab-llm-7d").innerHTML = barRows(
-          (llm.last7d || []).map(function (o) {
-            return { label: o.d, value: o.n, title: o.d + " · " + o.n + " 次" };
-          }),
-          { fill: "fill--info" },
-        );
+        document.getElementById("ab-llm-pie").innerHTML = pieChart(models, chartCount(llm.calls_total));
+        document.getElementById("ab-llm-24h").innerHTML = columnChart(llm.last24h || [], "次", true, true);
+        document.getElementById("ab-llm-7d").innerHTML = columnChart(llm.last7d || [], "次", false, true);
 
         /* 各模型 token */
-        document.getElementById("ab-model-chip").textContent =
-          models.length + " 个模型";
-        document.getElementById("ab-models").innerHTML = models.length
-          ? barRows(
-              models.map(function (m) {
-                var total =
-                  (Number(m.input_tokens) || 0) +
-                  (Number(m.output_tokens) || 0);
-                return {
-                  label: m.model,
-                  title: m.model,
-                  sub:
-                    fmtInt(m.calls) +
-                    " 次 · 平均 " +
-                    (m.avg_duration_s != null ? m.avg_duration_s : "?") +
-                    " s",
-                  value: total,
-                };
-              }),
-              { fmt: fmtTokens, fill: "fill--info" },
-            )
-          : '<p class="md-body" style="margin:0">还没有模型调用记录。</p>';
+        document.getElementById("ab-model-chip").textContent = models.length + " 个模型";
+        document.getElementById("ab-models").innerHTML = barList(
+          models.map(function (m) {
+            return {
+              label: m.model || "未知模型",
+              value: (chartCount(m.input_tokens) || 0) + (chartCount(m.output_tokens) || 0),
+              note: " · " + fmtInt(chartCount(m.calls)) + " 次 · 平均 " +
+                (m.avg_duration_s != null ? m.avg_duration_s + " s" : "—"),
+            };
+          }),
+          "各模型 token 用量", "token", charts["ab-models"],
+        );
 
         /* 用量明细 */
-        var rows = [
-          specRow("输入 token（非缓存）", fmtInt(llm.input_tokens)),
-          specRow("输入 token（缓存命中）", fmtInt(llm.cached_tokens)),
-          specRow("输出 token", fmtInt(llm.output_tokens)),
-          specRow("token 合计", fmtInt(llm.total_tokens)),
-          specRow("今日 token", fmtInt(llm.tokens_today)),
-          specRow("累计调用次数", fmtInt(llm.calls_total) + " 次"),
-          specRow("今日调用次数", fmtInt(llm.calls_today) + " 次"),
-          specRow("最近一次调用", fmtStamp(llm.last_call_at)),
-        ];
+        document.getElementById("ab-token-bars").innerHTML = barList([
+          { label: "输入（非缓存）", value: llm.input_tokens },
+          { label: "输入（缓存命中）", value: llm.cached_tokens },
+          { label: "输出", value: llm.output_tokens },
+          { label: "合计", value: llm.total_tokens },
+          { label: "今日", value: llm.tokens_today },
+        ], "Token 用量", "token", charts["ab-token-bars"]);
+        document.getElementById("ab-call-bars").innerHTML = barList([
+          { label: "累计调用", value: llm.calls_total },
+          { label: "今日调用", value: llm.calls_today },
+        ], "调用次数", "次", charts["ab-call-bars"]);
+        var rows = [specRow("最近一次调用", fmtStamp(llm.last_call_at))];
         if (Number(llm.avg_ttft_s) > 0) {
           rows.push(specRow("平均首字延迟", llm.avg_ttft_s + " s"));
         }
@@ -1085,11 +1358,12 @@
           "合计 " + fmtTokens(llm.total_tokens) + " token";
 
         /* 运行信息 */
-        var platforms = (msg.by_platform || [])
-          .map(function (p) {
-            return p.platform + "（" + fmtInt(p.count) + " 条）";
-          })
-          .join("、");
+        document.getElementById("ab-platforms").innerHTML = barList(
+          (msg.by_platform || []).map(function (platform) {
+            return { label: platform.platform || "未知平台", value: platform.count };
+          }),
+          "各平台消息量", "条", charts["ab-platforms"],
+        );
         document.getElementById("ab-tech").innerHTML = [
           specRow("运行状态", ab.running ? "运行中" : "未运行"),
           specRow("AstrBot 版本", ab.version || "未知"),
@@ -1105,7 +1379,6 @@
               " 安装" +
               (plg.disabled ? "（禁用 " + plg.disabled + "）" : ""),
           ),
-          specRow("消息平台", platforms || "未知"),
           specRow(
             "会话数",
             fmtInt(conv.count) +
@@ -1120,7 +1393,11 @@
           ? "在线"
           : "离线";
 
-        MD.reveal(document.getElementById("pane-astrbot"));
+        var pane = document.getElementById("pane-astrbot");
+        pane.querySelectorAll(".ab-spec .md-list-item > span").forEach(function (span) {
+          span.title = span.textContent;
+        });
+        MD.reveal(pane);
       }
 
       /* ---------- 竖栏切换 ---------- */
