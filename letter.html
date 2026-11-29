@@ -226,35 +226,67 @@
       }
 
       .letter-directory {
-        position: sticky;
-        top: 0;
-        z-index: 1;
-        display: flex;
-        justify-content: center;
-        gap: 8px;
-        padding: 12px;
-        background: var(--md-surface);
-        border-bottom: 1px solid var(--md-outline);
+        width: min(100%, 520px);
+        margin: 0 auto;
+        padding: clamp(48px, 10vh, 96px) 22px 40px;
       }
 
-      .letter-directory a,
-      .letter-status button {
-        padding: 8px 16px;
-        border-radius: 999px;
+      .letter-directory h1 {
+        margin: 0 0 24px;
+        font-size: 26px;
+      }
+
+      .letter-directory ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .letter-directory li + li {
+        margin-top: 8px;
+      }
+
+      .letter-directory a {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 48px;
+        padding: 10px 16px;
+        border-radius: 12px;
+        background: var(--md-surface-container);
         color: var(--md-on-surface);
-        font: inherit;
         text-decoration: none;
       }
 
-      .letter-directory a[aria-current="true"],
-      .letter-status button {
-        border: 0;
-        background: var(--md-surface-container);
+      .letter-directory a:hover,
+      .letter-directory a[aria-current="true"] {
+        background: var(--md-surface-variant);
         color: var(--md-primary);
       }
 
-      .letter-status button {
+      .letter-directory a:focus-visible,
+      .letter-action:focus-visible,
+      #music button:focus-visible,
+      #music a:focus-visible {
+        outline: 2px solid var(--md-primary);
+        outline-offset: 2px;
+      }
+
+      .letter-action {
+        min-height: 44px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--md-surface-container);
+        color: var(--md-primary);
+        font: inherit;
+        font-size: 14px;
         cursor: pointer;
+      }
+
+      #back-to-directory {
+        margin: 12px 0 0 max(12px, env(safe-area-inset-left, 0px));
+        background: transparent;
       }
 
       .letter-status {
@@ -512,52 +544,28 @@
       }
 
       /* =========================================================
-           配乐条
-           解锁后才淡入，固定在底部；#letter 的 padding-bottom 已经留了
-           80px，不挡正文。收起态不可点（pointer-events: none）。
+           当前信件的配乐控制
          ========================================================= */
 
       #music {
         position: fixed;
-        left: 50%;
-        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+        right: max(12px, env(safe-area-inset-right, 0px));
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
         z-index: 5;
-
-        transform: translateX(-50%) translateY(10px);
-
         display: flex;
         align-items: center;
-        gap: 10px;
-
-        max-width: min(92vw, 420px);
-        padding: 7px 16px 7px 7px;
-
+        gap: 6px;
+        max-width: min(88vw, 360px);
+        padding: 0 10px 0 0;
         border-radius: 999px;
-        background: var(--md-surface);
-        -webkit-backdrop-filter: saturate(180%) blur(14px);
-        backdrop-filter: saturate(180%) blur(14px);
-        box-shadow:
-          0 6px 26px rgba(0, 0, 0, 0.13),
-          0 1px 3px rgba(0, 0, 0, 0.06);
-
-        font-size: 13px;
+        background: var(--md-surface-container);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+        font-size: 12px;
         color: var(--md-on-surface);
-
-        opacity: 0;
-        pointer-events: none;
-        transition:
-          opacity 0.5s ease,
-          transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       #music[hidden] {
         display: none;
-      }
-
-      #music.show {
-        opacity: 1;
-        pointer-events: auto;
-        transform: translateX(-50%) translateY(0);
       }
 
       #music button {
@@ -565,14 +573,14 @@
         display: grid;
         place-items: center;
 
-        width: 34px;
-        height: 34px;
+        width: 44px;
+        height: 44px;
 
         border: none;
         border-radius: 50%;
 
-        background: var(--md-primary);
-        color: var(--md-on-primary);
+        background: transparent;
+        color: var(--md-primary);
 
         font-size: 12px;
         line-height: 1;
@@ -741,18 +749,18 @@
     ========================================================= -->
 
     <main id="content" hidden>
-      <nav class="letter-directory" aria-label="信件目录">
-        <a href="#letter-1">第一封</a>
-        <a href="#letter-2">第二封</a>
-        <a href="#letter-3">第三封</a>
-        <a href="#letter-6">第六封</a>
-        <a href="#letter-7">第七封</a>
+      <nav id="directory" class="letter-directory" aria-labelledby="directory-title" hidden>
+        <h1 id="directory-title" tabindex="-1">信件目录</h1>
+        <ul id="letter-list"></ul>
       </nav>
-      <div id="reading-status" class="letter-status">
-        <p id="reading-message" role="status"></p>
-        <button id="retry-letter" type="button" hidden>重试</button>
-      </div>
-      <article id="letter" aria-label="第一封"></article>
+      <section id="reader" tabindex="-1" hidden>
+        <button id="back-to-directory" class="letter-action" type="button">← 返回目录</button>
+        <div class="letter-status">
+          <p id="reading-message" role="status"></p>
+          <button id="retry-letter" class="letter-action" type="button" hidden>重试</button>
+        </div>
+        <article id="letter"></article>
+      </section>
     </main>
 
     <!-- 当前信件的配乐 -->
@@ -1025,8 +1033,8 @@
       let unlocked = false;
       let credential = "";
       const texts = new Map();
-      const pendingLetters = new Map();
-      let selection = 0;
+      let activeLetter = null;
+      let pendingLetter = null;
 
 
       function updateDots() {
@@ -1141,15 +1149,46 @@
         updateDots();
       }
 
-      function selectedLetter() {
+      const content = document.getElementById("content");
+      const directory = document.getElementById("directory");
+      const directoryTitle = document.getElementById("directory-title");
+      const reader = document.getElementById("reader");
+      const article = document.getElementById("letter");
+      const readingMessage = document.getElementById("reading-message");
+      const retryLetter = document.getElementById("retry-letter");
+      const letterList = document.getElementById("letter-list");
+      const letterLinks = new Map();
+
+      letters.forEach(function (letter) {
+        const row = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = letter.hash;
+        link.textContent = letter.title;
+        const arrow = document.createElement("span");
+        arrow.textContent = "→";
+        arrow.setAttribute("aria-hidden", "true");
+        link.appendChild(arrow);
+        link.addEventListener("click", function (event) {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          history.replaceState(history.state, "", letter.hash);
+          showLetter(letter);
+        });
+        letterLinks.set(letter, link);
+        row.appendChild(link);
+        letterList.appendChild(row);
+      });
+
+      function letterFromHash() {
         return letters.find(function (letter) {
           return letter.hash === location.hash;
-        }) || letters[0];
+        });
       }
 
-      async function fetchLetter(letter, code) {
+      async function fetchLetter(letter, code, request = {}) {
         const controller =
           typeof AbortController === "function" ? new AbortController() : null;
+        request.controller = controller;
         const timer = controller && setTimeout(function () {
           controller.abort();
         }, LETTER_TIMEOUT_MS);
@@ -1193,7 +1232,7 @@
         const message = document.getElementById("message");
         message.textContent = "正在打开…";
         message.classList.remove("error");
-        const letter = selectedLetter();
+        const letter = letters[0];
         const result = await fetchLetter(letter, password);
         loading = false;
         if (result.error) {
@@ -1210,65 +1249,70 @@
         loginBox.style.opacity = "0";
         setTimeout(function () {
           loginBox.style.display = "none";
-          const content = document.getElementById("content");
           content.hidden = false;
           requestAnimationFrame(function () {
             content.classList.add("show");
           });
-          showLetter();
-          content.querySelector('[aria-current="true"]').focus();
+          showDirectory(letterFromHash());
         }, 350);
       }
 
-      async function showLetter() {
-        const content = document.getElementById("content");
-        if (!unlocked || content.hidden) {
-          return;
-        }
-        const letter = selectedLetter();
-        const current = ++selection;
-        const article = document.getElementById("letter");
-        const message = document.getElementById("reading-message");
-        const retry = document.getElementById("retry-letter");
+      function cancelLetterRequest() {
+        const request = pendingLetter;
+        pendingLetter = null;
+        if (request && request.controller) request.controller.abort();
+      }
+
+      function showDirectory(highlightedLetter) {
+        cancelLetterRequest();
         stopMusic();
-        content.querySelectorAll(".letter-directory a").forEach(function (link) {
-          if (link.hash === letter.hash) {
-            link.setAttribute("aria-current", "true");
-          } else {
-            link.removeAttribute("aria-current");
-          }
-        });
-        content.scrollTop = 0;
-        article.setAttribute("aria-label", letter.title);
+        activeLetter = null;
+        reader.hidden = true;
         article.textContent = "";
-        message.textContent = "";
-        retry.hidden = true;
+        readingMessage.textContent = "";
+        retryLetter.hidden = true;
+        letterLinks.forEach(function (link, letter) {
+          if (letter === highlightedLetter) link.setAttribute("aria-current", "true");
+          else link.removeAttribute("aria-current");
+        });
+        directory.hidden = false;
+        content.scrollTop = 0;
+        (letterLinks.get(highlightedLetter) || directoryTitle).focus();
+      }
+
+      async function showLetter(letter) {
+        if (!unlocked || content.hidden || !letter) return;
+        cancelLetterRequest();
+        stopMusic();
+        activeLetter = letter;
+        directory.hidden = true;
+        reader.hidden = false;
+        reader.setAttribute("aria-label", letter.title);
+        content.scrollTop = 0;
+        reader.focus({ preventScroll: true });
+        article.textContent = "";
+        readingMessage.textContent = "";
+        retryLetter.hidden = true;
 
         if (!texts.has(letter)) {
-          message.textContent = "正在读取" + letter.title + "…";
-          if (!pendingLetters.has(letter)) {
-            pendingLetters.set(letter, fetchLetter(letter, credential).then(function (result) {
-              pendingLetters.delete(letter);
-              if (!result.error) {
-                texts.set(letter, result);
-                if (texts.size === letters.length) {
-                  credential = "";
-                }
-              }
-              return result;
-            }));
-          }
-          const result = await pendingLetters.get(letter);
-          if (current !== selection) {
+          readingMessage.textContent = "正在读取" + letter.title + "…";
+          const request = {};
+          pendingLetter = request;
+          const result = await fetchLetter(letter, credential, request);
+          if (pendingLetter !== request) {
+            if (result.image) URL.revokeObjectURL(result.image);
             return;
           }
+          pendingLetter = null;
           if (result.error) {
-            message.textContent = result.error;
-            retry.hidden = false;
+            readingMessage.textContent = result.error;
+            retryLetter.hidden = false;
             return;
           }
+          texts.set(letter, result);
+          if (texts.size === letters.length) credential = "";
         }
-        message.textContent = "";
+        readingMessage.textContent = "";
         const letterContent = texts.get(letter);
         article.innerHTML = renderMarkdown(letterContent.text);
         const illustration = article.querySelector("img[data-letter-image]");
@@ -1280,8 +1324,16 @@
         }
       }
 
-      window.addEventListener("hashchange", showLetter);
-      document.getElementById("retry-letter").addEventListener("click", showLetter);
+      document.getElementById("back-to-directory").addEventListener("click", function () {
+        history.replaceState(history.state, "", location.pathname + location.search);
+        showDirectory(activeLetter);
+      });
+      window.addEventListener("hashchange", function () {
+        if (unlocked && !content.hidden) showDirectory(letterFromHash());
+      });
+      retryLetter.addEventListener("click", function () {
+        showLetter(activeLetter);
+      });
 
       /* =========================================================
            出错：提示 + 抖动 + 清空重输
@@ -1355,7 +1407,6 @@
       function stopMusic() {
         if (musicSession) releaseSource(musicSession);
         musicSession = null;
-        musicBar.classList.remove("show");
         musicBar.hidden = true;
       }
 
@@ -1372,7 +1423,6 @@
         musicLink.hidden = Boolean(track.id);
         musicButton.hidden = !track.id;
         musicBar.hidden = false;
-        musicBar.classList.add("show");
         if (!track.id) {
           musicState.textContent = "方大同版待核实";
           return;
