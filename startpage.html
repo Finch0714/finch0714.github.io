@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Finch 的浏览器起始页，可自定义搜索、常用网站和视觉磁贴。">
+  <title>Finch 的起始页</title>
+  <link rel="stylesheet" href="./assets/startpage.css">
+  <script src="./assets/startpage.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="top-actions">
+        <button id="theme-toggle" class="button icon-button" type="button" aria-label="切换主题" hidden><span aria-hidden="true">☾</span></button>
+        <button id="settings-open" class="button icon-button" type="button" aria-label="设置" title="设置" hidden><span aria-hidden="true">⚙</span></button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-label="时间与搜索">
+        <div class="clock-group">
+          <time id="clock" class="clock">--:--</time>
+          <time id="today" class="today"></time>
+        </div>
+        <form id="search" class="search" role="search" action="https://cn.bing.com/search" method="get">
+          <label for="engine" class="sr-only">搜索引擎</label>
+          <select id="engine" hidden></select>
+          <label for="query" class="sr-only">搜索关键词</label>
+          <input id="query" name="q" type="search" placeholder="搜索网页" required enterkeyhint="search">
+          <button type="submit" class="button primary">搜索 <span aria-hidden="true">↗</span></button>
+        </form>
+        <p id="search-error" class="error" role="status" hidden></p>
+        <noscript><p class="noscript">启用 JavaScript 后即可显示时间并自定义起始页。</p></noscript>
+      </section>
+
+      <section id="board" class="board" aria-label="磁贴区域" aria-haspopup="menu" tabindex="0" hidden>
+        <p id="empty-tiles" class="empty" hidden>右键单击空白处，或按 Shift + F10 添加磁贴。</p>
+        <ul id="tiles" class="tiles"></ul>
+      </section>
+      <p id="storage-warning" class="storage-warning" role="status" hidden></p>
+    </main>
+  </div>
+  <div id="feedback" class="feedback" role="status" aria-atomic="true"></div>
+  <div id="tile-menu" class="tile-menu" role="menu" aria-label="磁贴操作" hidden></div>
+  <div id="resize-preview" class="resize-preview" aria-hidden="true" hidden>
+    <span></span><span></span><span></span><span></span>
+  </div>
+
+  <form id="size-form" class="size-panel" aria-labelledby="size-title" hidden>
+    <h2 id="size-title" tabindex="-1">磁贴尺寸</h2>
+    <div class="form-columns">
+      <label>宽（列） <input name="width" type="number" inputmode="numeric" min="1" max="6" required></label>
+      <label>高（行） <input name="height" type="number" inputmode="numeric" min="1" max="4" required></label>
+    </div>
+    <p id="size-hint" class="hint"></p>
+    <div class="dialog-actions">
+      <button id="size-close" class="button compact" type="button">关闭</button>
+      <button class="button compact primary" type="submit">保存尺寸</button>
+    </div>
+  </form>
+
+  <dialog id="tile-dialog" aria-labelledby="tile-dialog-title">
+    <form id="tile-form">
+      <h2 id="tile-dialog-title">添加磁贴</h2>
+      <label>类型
+        <select name="kind">
+          <option value="link">网站</option><option value="todo">待办</option>
+          <option value="countdown">倒计时</option><option value="calendar">迷你日历</option>
+          <option value="note">便笺</option><option value="date">日期</option><option value="art">色块</option>
+        </select>
+      </label>
+      <div id="tile-brand-fields" class="field-group">
+        <label>网站预设 <select name="preset" aria-describedby="tile-brand-hint"><option value="">按网址识别</option></select></label>
+        <label>网站地址 <input name="url" type="url" maxlength="2048" placeholder="https://example.com"></label>
+        <p id="tile-brand-hint" class="hint" aria-live="polite"></p>
+      </div>
+      <label>名称 <input name="title" maxlength="36" required autofocus></label>
+      <div id="tile-art-fields" class="field-group">
+        <label>自定义图片 URL（可选） <input name="iconUrl" type="url" maxlength="2048" placeholder="https://example.com/cover.jpg"></label>
+        <div class="form-columns">
+          <label>图片显示
+            <select name="artMode"><option value="logo">大图居中</option><option value="cover">裁切铺满</option></select>
+          </label>
+          <label>品牌色覆盖（可选） <input name="brandColor" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="#123ABC"></label>
+        </div>
+      </div>
+      <label id="tile-note-field" hidden>便笺内容 <textarea name="note" rows="4" maxlength="500"></textarea></label>
+      <div class="form-columns">
+        <label>宽（列） <input name="width" type="number" inputmode="numeric" min="1" max="6" value="1" required></label>
+        <label>高（行） <input name="height" type="number" inputmode="numeric" min="1" max="4" value="1" required></label>
+      </div>
+      <label>颜色
+        <select name="color"><option value="blue">蓝</option><option value="mint">薄荷绿</option><option value="pine">深绿</option><option value="lavender">浅紫</option><option value="sand">暖沙</option></select>
+      </label>
+      <p id="tile-error" class="error" role="status" hidden></p>
+      <div class="dialog-actions">
+        <button id="tile-cancel" class="button" type="button">取消</button>
+        <button class="button primary" type="submit">保存磁贴</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-content">
+      <div class="dialog-heading">
+        <h2 id="settings-title">起始页设置</h2>
+        <button id="settings-close" class="button" type="button">关闭</button>
+      </div>
+      <section class="settings-section" aria-labelledby="tile-settings-title">
+        <h3 id="tile-settings-title">磁贴</h3>
+        <div><button id="settings-tile-add" class="button compact" type="button">添加磁贴</button></div>
+      </section>
+      <form id="theme-form" class="settings-section" aria-labelledby="theme-title">
+        <h3 id="theme-title">外观</h3>
+        <label>主题
+          <select name="mode"><option value="scheduled">按时段切换</option><option value="light">日间</option><option value="dark">夜间</option></select>
+        </label>
+        <div id="theme-hours" class="form-columns">
+          <label>夜间开始 <input name="start" type="time" required></label>
+          <label>夜间结束 <input name="end" type="time" required></label>
+        </div>
+        <p id="theme-hint" class="hint">使用本机时间，夜间时段可以跨午夜。</p>
+        <p id="theme-error" class="error" role="status" hidden></p>
+        <div class="form-columns">
+          <label>时钟字体 <input name="clockFont" list="clock-fonts" maxlength="80" placeholder="系统默认"></label>
+          <label>时钟字号（px） <input name="clockSize" type="number" inputmode="numeric" min="24" max="240" placeholder="自动"></label>
+        </div>
+        <datalist id="clock-fonts">
+          <option value="system-ui"><option value="monospace"><option value="serif">
+          <option value="Segoe UI"><option value="Georgia"><option value="Consolas">
+        </datalist>
+        <label>网站图标来源
+          <select name="faviconFallback">
+            <option value="direct">仅目标站，失败后显示首字</option>
+            <option value="google">目标站失败后尝试 Google 图标服务</option>
+          </select>
+        </label>
+        <div class="settings-save"><button class="button primary" type="submit">保存外观</button></div>
+        <p id="theme-feedback" class="inline-feedback" role="status"></p>
+      </form>
+      <section class="settings-section" aria-labelledby="engines-title">
+        <h3 id="engines-title">搜索引擎</h3>
+        <ul id="engine-list" class="engine-list"></ul>
+        <form id="engine-form">
+          <h4 id="engine-form-title">添加搜索引擎</h4>
+          <label>名称 <input name="title" maxlength="24" required placeholder="例如 DuckDuckGo"></label>
+          <label>搜索网址模板
+            <input name="template" type="text" inputmode="url" maxlength="2048" required placeholder="https://example.com/search?q={q}" aria-describedby="engine-hint">
+          </label>
+          <p id="engine-hint" class="hint">使用 HTTP 或 HTTPS 网址，把关键词的位置写成 <code>{q}</code>。</p>
+          <p id="engine-error" class="error" role="status" hidden></p>
+          <div class="dialog-actions">
+            <button id="engine-cancel" class="button" type="button" hidden>取消编辑</button>
+            <button id="engine-save" class="button primary" type="submit">添加引擎</button>
+          </div>
+        </form>
+      </section>
+      <p id="settings-feedback" class="inline-feedback" role="status"></p>
+      <p class="hint">配置保存在当前浏览器中。</p>
+    </div>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-copy">
+    <form method="dialog">
+      <h2 id="delete-title">确认删除</h2>
+      <p id="delete-copy"></p>
+      <div class="dialog-actions">
+        <button class="button" value="cancel" autofocus>取消</button>
+        <button class="button danger" value="delete">删除</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
