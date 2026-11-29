@@ -6,7 +6,7 @@ window.STEAM_DATA = {
   "game_ingame": null,
   "total_hours": 1032.4,
   "game_count": 12,
-  "updated_at": 1795882330,
+  "updated_at": 1795944013,
   "games_list": [
     {
       "appid": "manual_02",
