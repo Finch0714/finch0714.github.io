@@ -4,9 +4,9 @@ window.STEAM_DATA = {
   "avatar": "./assets/steam/avatar.jpg",
   "state": 0,
   "game_ingame": null,
-  "total_hours": 1032.4,
+  "total_hours": 1032.6,
   "game_count": 12,
-  "updated_at": 1795944013,
+  "updated_at": 1796188441,
   "games_list": [
     {
       "appid": "manual_02",
@@ -41,7 +41,7 @@ window.STEAM_DATA = {
     {
       "appid": 431960,
       "name": "Wallpaper Engine",
-      "playtime": 14.8,
+      "playtime": 14.9,
       "icon": "./assets/steam/431960.jpg"
     },
     {
