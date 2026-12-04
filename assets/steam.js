@@ -4,9 +4,9 @@ window.STEAM_DATA = {
   "avatar": "./assets/steam/avatar.jpg",
   "state": 0,
   "game_ingame": null,
-  "total_hours": 1032.6,
+  "total_hours": 1033.9,
   "game_count": 12,
-  "updated_at": 1796188441,
+  "updated_at": 1796408127,
   "games_list": [
     {
       "appid": "manual_02",
@@ -35,7 +35,7 @@ window.STEAM_DATA = {
     {
       "appid": 271590,
       "name": "Grand Theft Auto V Legacy",
-      "playtime": 24.8,
+      "playtime": 25.4,
       "icon": "./assets/steam/271590.jpg"
     },
     {
@@ -57,16 +57,16 @@ window.STEAM_DATA = {
       "icon": "./assets/steam/3240220.jpg"
     },
     {
+      "appid": 2567870,
+      "name": "Chained Together",
+      "playtime": 3.7,
+      "icon": "./assets/steam/2567870.jpg"
+    },
+    {
       "appid": 2358720,
       "name": "Black Myth: Wukong",
       "playtime": 3.3,
       "icon": "./assets/steam/2358720.jpg"
-    },
-    {
-      "appid": 2567870,
-      "name": "Chained Together",
-      "playtime": 3.0,
-      "icon": "./assets/steam/2567870.jpg"
     },
     {
       "appid": 413150,
