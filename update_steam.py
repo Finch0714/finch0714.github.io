@@ -1,13 +1,15 @@
 import requests
 import json
 import os
+import re
+import subprocess
 
 # 配置
 KEY = os.environ['STEAM_KEY']
 ID = os.environ['STEAM_ID']
 
 # 图片本地缓存目录：Steam 的 CDN 在国内经常慢甚至连不上，把头像和游戏封面
-# 下载到仓库里，页面直接引本地文件，不再依赖外部图床。
+# 下载到仓库里，页面可用 jsDelivr 加速已发布的缓存，失败时回退到站内。
 ICON_DIR = os.path.join('assets', 'steam')
 os.makedirs(ICON_DIR, exist_ok=True)
 
@@ -59,6 +61,27 @@ def cache_image(url, filename):
         if os.path.isfile(path) and os.path.getsize(path) > 0:
             return f"./assets/steam/{filename}"
         return url
+
+
+def published_image_cache(avatar, games):
+    """只标记与 GitHub Actions 检出的已发布提交逐字节相同的缓存。"""
+    revision = os.environ.get('GITHUB_SHA', '')
+    cache = {'revision': revision, 'files': []}
+    if not re.fullmatch(r'[0-9a-f]{40}', revision):
+        return cache
+    paths = {avatar, *(game['icon'] for game in games)}
+    for path in sorted(path for path in paths if path and re.fullmatch(r'\./assets/steam/[\w-]+\.jpg', path)):
+        path = path[2:]
+        published = subprocess.run(
+            ['git', 'rev-parse', '--verify', f'{revision}:{path}'], capture_output=True, text=True
+        )
+        if published.returncode != 0:
+            continue
+        local = subprocess.run(['git', 'hash-object', '--no-filters', '--', path], capture_output=True, text=True)
+        if local.returncode == 0 and local.stdout.strip() == published.stdout.strip():
+            cache['files'].append(os.path.basename(path))
+    return cache
+
 
 # GTA V Enhanced (3240220) 没有 184x69 capsule，Steam 只提供有效的 header。
 GAME_IMAGE_OVERRIDES = {
@@ -118,6 +141,8 @@ def get_data():
             "updated_at": player.get("lastlogoff"),
             "games_list": processed_games
         }
+
+        result['image_cdn'] = published_image_cache(result['avatar'], processed_games)
 
         with open('steam.json', 'w', encoding='utf-8') as f:
             json.dump(result, f, ensure_ascii=False, indent=4)

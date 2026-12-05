@@ -8,8 +8,8 @@
       name="description"
       content="自动同步的 Steam 游戏库：总游戏数、累计时长与每个游戏的游玩时长排行。"
     />
-    <link rel="icon" type="image/png" sizes="64x64" href="Favicon.png" />
-    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/Favicon.png" onerror="this.onerror=null;this.href='Favicon.png'" />
+    <link rel="apple-touch-icon" href="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/apple-touch-icon.png" onerror="this.onerror=null;this.href='apple-touch-icon.png'" />
     <link rel="stylesheet" href="./assets/md.css" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="./assets/fonts/jinkai.css" media="not all" data-jinkai />
@@ -120,13 +120,47 @@
         return await res.json();
       }
 
+      // Older generated data predates the published image manifest.
+      var steamImageSnapshot = {
+        revision: "0c34bf2ef3ebec97ce31d3a8808503cc8b866d49",
+        files: ["avatar.jpg", "manual_01.jpg", "manual_02.jpg", "2358720.jpg", "245390.jpg",
+          "2567870.jpg", "271590.jpg", "322330.jpg", "3240220.jpg", "413150.jpg", "420530.jpg",
+          "431960.jpg", "438100.jpg", "578080.jpg", "730.jpg"],
+      };
+
+      function steamImageUrl(path, cache) {
+        var match = /^\.\/assets\/steam\/([\w-]+\.jpg)$/.exec(path);
+        if (location.protocol === "file:" || !match || !/^[0-9a-f]{40}$/.test(cache.revision) ||
+            !Array.isArray(cache.files) || cache.files.indexOf(match[1]) === -1) return path;
+        // This snapshot's 438100.jpg redirects to GitHub raw. The next published revision serves it directly.
+        var revision = cache === steamImageSnapshot && match[1] === "438100.jpg"
+          ? "480206e28455bc7d9a30de0b6c93671c19420335" : cache.revision;
+        return "https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@" + revision + "/" + path.slice(2);
+      }
+
+      function retryLocalSteamImage(img) {
+        var local = img.getAttribute("data-local-src");
+        if (!local) return false;
+        img.removeAttribute("data-local-src");
+        img.src = local;
+        return true;
+      }
+
       async function loadSteamData() {
         var container = document.getElementById("games-container");
         try {
           var data = await readSteamData();
 
           document.getElementById("user-name").textContent = data.name;
-          document.getElementById("user-avatar").src = data.avatar;
+          var imageCache = data.image_cdn || steamImageSnapshot;
+          var avatar = document.getElementById("user-avatar");
+          var avatarUrl = steamImageUrl(data.avatar, imageCache);
+          if (avatarUrl !== data.avatar) avatar.setAttribute("data-local-src", data.avatar);
+          var onAvatarError = avatar.onerror;
+          avatar.onerror = function (event) {
+            if (!retryLocalSteamImage(this)) onAvatarError.call(this, event);
+          };
+          avatar.src = avatarUrl;
           document.getElementById("game-count").textContent = data.game_count;
           document.getElementById("total-hours").textContent =
             data.total_hours + " h";
@@ -148,31 +182,35 @@
 
           /* 本地缓存不可用时先选该游戏确实存在的 Steam 图片。 */
           window.capsuleFallback = function (img) {
+            if (retryLocalSteamImage(img)) return;
             var appid = img.getAttribute("data-appid");
             var step = img.getAttribute("data-step") || "0";
             if (step === "0") {
               img.setAttribute("data-step", "1");
-              if (appid === "manual_01") {
-                img.src = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1091500/capsule_184x69.jpg";
-              } else {
-                img.src = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/" +
-                  appid + (appid === "3240220" ? "/header.jpg" : "/capsule_184x69.jpg");
+              var fallbackUrl = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/" +
+                (appid === "manual_01" ? "1091500" : appid) +
+                (appid === "3240220" ? "/header.jpg" : "/capsule_184x69.jpg");
+              if (img.src !== fallbackUrl) {
+                img.src = fallbackUrl;
+                return;
               }
-              return;
             }
-            img.setAttribute("data-step", "2");
+            img.onerror = null;
             img.style.visibility = "hidden";
           };
 
           container.innerHTML = games
             .map(function (game) {
               var progress = ((game.playtime / maxTime) * 100).toFixed(1);
+              var iconUrl = steamImageUrl(game.icon, imageCache);
+              var localIcon = iconUrl !== game.icon ? game.icon : "";
               return (
                 '<article class="md-card md-card--elevated md-reveal" style="padding:16px">' +
                 '<div class="md-row" style="gap:18px; flex-wrap:nowrap; align-items:center">' +
                 '<img src="' +
-                esc(game.icon) +
+                esc(iconUrl) +
                 '" alt="" loading="lazy" data-step="0" data-appid="' + esc(game.appid) + '" ' +
+                'data-local-src="' + esc(localIcon) + '" ' +
                 'style="width:128px; height:48px; object-fit:cover; border-radius:8px; flex-shrink:0; background:var(--md-surface-container)" ' +
                 'onerror="window.capsuleFallback&&capsuleFallback(this)">' +
                 '<div style="flex:1; min-width:0">' +

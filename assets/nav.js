@@ -84,7 +84,10 @@
 
   /* ---------- 顶部应用栏 ---------- */
   function buildAppbar() {
-    var logo = site.avatar || "./assets/avatar-160.jpg";
+    var localLogo = site.avatar || "./assets/avatar-160.jpg";
+    var logo = localLogo === "./assets/avatar-160.jpg" && location.protocol !== "file:"
+      ? "https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/assets/avatar-160.jpg"
+      : localLogo;
     var links = features
       .map(function (f, i) {
         /* 带 children 的（目前只有「信」）：本身不跳转，悬停/点按展开子项。
@@ -173,7 +176,9 @@
       linkTo(logo) +
       '" alt="' +
       esc(site.name || "Finch0714") +
-      '" onerror="this.style.display=\'none\'">' +
+      '" data-local-src="' +
+      (logo !== localLogo ? linkTo(localLogo) : "") +
+      '" onerror="var local=this.getAttribute(\'data-local-src\');if(local){this.removeAttribute(\'data-local-src\');this.src=local;}else{this.onerror=null;this.style.display=\'none\';}">' +
       "</a>" +
       '<nav class="md-nav">' +
       links +

@@ -22,6 +22,10 @@
   ];
   const maxWidth = 6;
   const maxHeight = 4;
+  const maxGap = 24;
+  const automaticTileInset = 7;
+  const maxTileInset = 640;
+  const wallpaperDatabase = 'finch-startpage-wallpaper';
   const maxTimer = 1440 * 60;
   const defaultTheme = { mode: 'scheduled', start: '19:00', end: '07:00' };
   const defaultTiles = [
@@ -56,8 +60,33 @@
     return presets.find((preset) => preset.hosts.some((name) => host === name || host.endsWith(`.${name}`))) || null;
   }
 
+  function imageUrl(value) {
+    if (typeof value !== 'string') return '';
+    const src = value.trim();
+    if (src.length <= 2048) {
+      const url = webUrl(src);
+      if (url && url.href.length <= 2048) return url.href;
+    }
+    if (src.length > 1400000) return '';
+    const data = /^data:image\/(png|jpeg|gif|webp|x-icon|vnd\.microsoft\.icon);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(src);
+    if (!data || data[2].length % 4 !== 0) return '';
+    const header = atob(data[2].slice(0, 16));
+    const signatures = {
+      png: /^\x89PNG\r\n\x1a\n/,
+      jpeg: /^\xff\xd8\xff/,
+      gif: /^GIF8[79]a/,
+      webp: /^RIFF[\s\S]{4}WEBP/,
+      'x-icon': /^\x00\x00\x01\x00/,
+      'vnd.microsoft.icon': /^\x00\x00\x01\x00/,
+    };
+    return signatures[data[1].toLowerCase()].test(header) ? src : '';
+  }
+
   function brandColor(value) {
-    return typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value) ? value.toUpperCase() : '';
+    if (value === 'transparent') return value;
+    if (typeof value !== 'string') return '';
+    if (/^#[a-f0-9]{3}$/i.test(value)) value = `#${value.slice(1).replace(/./g, '$&$&')}`;
+    return /^#[a-f0-9]{6}$/i.test(value) ? value.toUpperCase() : '';
   }
 
   function searchUrl(template, query) {
@@ -122,12 +151,14 @@
         }
       }
       if (kind === 'link') {
-        const icon = webUrl(text(item.iconUrl, 2048));
+        const icon = imageUrl(item.iconUrl);
         Object.assign(tile, {
           url: url.href,
-          iconUrl: icon ? icon.href : '',
+          iconUrl: icon,
+          iconText: text(item.iconText, 12),
           artMode: pick(item.artMode, ['logo', 'cover'], icon && item.iconMode === 'cover' ? 'cover' : 'logo'),
           brandColor: brandColor(item.brandColor),
+          localArtOnly: item.localArtOnly === true,
         });
       } else if (kind === 'note') {
         tile.note = text(item.note, 500);
@@ -145,6 +176,11 @@
     const validHours = isTime(theme.start) && isTime(theme.end) && theme.start !== theme.end;
     return {
       engines, tiles,
+      tileGap: integer(value.tileGap, 0, maxGap, 0),
+      tileSideInset: integer(value.tileSideInset, automaticTileInset, maxTileInset, automaticTileInset),
+      tileOpacity: integer(value.tileOpacity, 0, 100, 100),
+      wallpaperOpacity: integer(value.wallpaperOpacity, 0, 100, 100),
+      wallpaperCoexist: value.wallpaperCoexist === true,
       clockFont: text(value.clockFont, 80),
       clockSize: integer(value.clockSize, 24, 240, 0),
       faviconFallback: pick(value.faviconFallback, ['direct', 'google'], 'direct'),
@@ -171,8 +207,10 @@
   }
 
   let state;
+  let savedState;
   try {
-    state = normalizeState(JSON.parse(localStorage.getItem(storageKey)));
+    savedState = localStorage.getItem(storageKey);
+    state = normalizeState(JSON.parse(savedState));
   } catch (error) {
     state = normalizeState(null);
     setMessage(get('storage-warning'), '无法读取已保存的配置，已载入默认设置。');
@@ -181,6 +219,18 @@
   const tiles = get('tiles');
   const themeToggle = get('theme-toggle');
   const board = get('board');
+  const revealedTiles = new Set();
+  const tileRevealObserver = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver((entries, observer) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || !tiles.contains(target) || board.hidden) continue;
+        observer.unobserve(target);
+        const id = target.dataset.tileId;
+        if (revealedTiles.has(id)) continue;
+        revealedTiles.add(id);
+        target.classList.add('tile-entered');
+      }
+    }) : null;
   const tileMenu = get('tile-menu');
   const resizePreview = get('resize-preview');
   const previewEdges = Array.from(resizePreview.children);
@@ -215,9 +265,16 @@
   let sizeTrigger = null;
   let resizeDrag = null;
   let layoutColumns = 0;
+  const clockToggle = get('clock-toggle');
+  const wallpaper = get('wallpaper');
+  const wallpaperSource = get('wallpaper-source');
+  const wallpaperFile = get('wallpaper-file');
+  const wallpaperUrl = get('wallpaper-url');
+  let wallpaperObjectUrl = '';
+  let wallpaperOnly = false;
 
   function announce(message, statusId) {
-    if (settings.open) {
+    if (statusId || settings.open) {
       get(statusId || 'settings-feedback').textContent = message;
       return;
     }
@@ -226,16 +283,25 @@
     feedbackTimer = setTimeout(() => { get('feedback').textContent = ''; }, 3200);
   }
 
-  function save(message, statusId) {
+  function save(message, statusId, nextState = state) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(state));
-      setMessage(get('storage-warning'), '');
-      announce(message, statusId);
+      if (nextState !== state && localStorage.getItem(storageKey) !== savedState) {
+        announce('另一标签页已更新配置，请刷新此页后重新导入。', statusId);
+        return false;
+      }
+      const serialized = JSON.stringify(nextState);
+      localStorage.setItem(storageKey, serialized);
+      savedState = serialized;
     } catch (error) {
-      const warning = '更改已在当前页面生效，刷新后可能丢失。';
+      const warning = nextState === state ? '更改已在当前页面生效，刷新后可能丢失。' : '无法保存导入的磁贴，请检查浏览器存储后重试。';
       setMessage(get('storage-warning'), warning);
       announce(warning, statusId);
+      return false;
     }
+    state = nextState;
+    setMessage(get('storage-warning'), '');
+    announce(message, statusId);
+    return true;
   }
 
   function newId() {
@@ -336,6 +402,7 @@
   function setBrandColor(item, color, markFilter) {
     if (!color) return;
     item.style.setProperty('--brand-color', color);
+    if (color === 'transparent') return;
     const channels = color.slice(1).match(/../g).map((channel) => {
       const value = parseInt(channel, 16) / 255;
       return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
@@ -349,13 +416,15 @@
     const url = new URL(tile.url);
     const preset = matchPreset(url);
     face.href = url.href;
+    if (tile.localArtOnly) face.referrerPolicy = 'no-referrer';
     face.setAttribute('aria-label', tile.title);
     face.setAttribute('aria-haspopup', 'menu');
     face.classList.add('website-art');
-    if (tile.brandColor) setBrandColor(item, tile.brandColor);
+    if (tile.brandColor) setBrandColor(item, tile.brandColor, preset && preset.markFilter);
     else if (preset) setBrandColor(item, preset.color, preset.markFilter);
 
-    const fallback = make('span', 'link-fallback', Array.from(tile.title)[0].toUpperCase());
+    const fallback = make('span', 'link-fallback', tile.iconText || Array.from(tile.title)[0].toUpperCase());
+    if (tile.iconText && Array.from(tile.iconText).length > 1) fallback.classList.add('link-fallback-text');
     fallback.setAttribute('aria-hidden', 'true');
     const picture = make('img', 'link-image');
     picture.alt = '';
@@ -372,14 +441,22 @@
       if (src && !sources.some((source) => source.src === src)) sources.push({ src, style });
     };
     if (tile.iconUrl) addSource(tile.iconUrl, tile.artMode === 'cover' ? 'full-bleed' : '');
+    const addRepoArt = (path, style) => {
+      if (!tile.localArtOnly && location.protocol !== 'file:') {
+        addSource(`https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/${path}`, style);
+      }
+      addSource(`./${path}`, style);
+    };
     if (preset) {
       const brandAsset = preset.asset || `${preset.id}.svg`;
-      addSource(`./assets/startpage-brands/${brandAsset}`, preset.wordmark ? 'brand-mark brand-wordmark' : 'brand-mark');
+      addRepoArt(`assets/startpage-brands/${brandAsset}`, preset.wordmark ? 'brand-mark brand-wordmark' : 'brand-mark');
+    } else if (!tile.localArtOnly && ['finch0714.github.io', 'finch.xn--0iv.gay'].includes(url.hostname)) {
+      addRepoArt('apple-touch-icon.png');
     }
     let nextIndex = 0;
     let triedSite = false;
     async function nextImage() {
-      if (nextIndex === sources.length && !triedSite) {
+      if (nextIndex === sources.length && !triedSite && !tile.localArtOnly) {
         triedSite = true;
         const metadata = preset ? null : await readSiteArt(url.origin);
         if (!face.isConnected) return;
@@ -576,12 +653,20 @@
   function renderTiles() {
     closeSize(false);
     closeMenu(false);
+    if (tileRevealObserver) tileRevealObserver.disconnect();
     tiles.replaceChildren();
     timerViews.clear();
     calendarDraws.clear();
     get('empty-tiles').hidden = state.tiles.length > 0;
     state.tiles.forEach((tile) => {
       const item = make('li', 'tile');
+      item.dataset.tileId = tile.id;
+      item.addEventListener('pointerenter', (event) => {
+        if (event.pointerType === 'mouse') item.classList.add('mouse-hover');
+      });
+      item.addEventListener('pointerleave', (event) => {
+        if (event.pointerType === 'mouse') item.classList.remove('mouse-hover');
+      });
       item.tabIndex = tile.kind === 'link' ? -1 : 0;
       if (tile.kind !== 'link') item.setAttribute('aria-haspopup', 'menu');
       item.dataset.color = tile.color;
@@ -628,6 +713,7 @@
         item.append(handle);
       }
       tiles.append(item);
+      if (tileRevealObserver && !revealedTiles.has(tile.id)) tileRevealObserver.observe(item);
     });
     applyTileAnchors();
     updateDates(new Date());
@@ -704,9 +790,12 @@
     const handle = event.currentTarget;
     const grid = tiles.getBoundingClientRect();
     const rect = item.getBoundingClientRect();
-    const columns = gridColumns();
-    const columnStep = grid.width / columns;
-    const rowStep = parseFloat(getComputedStyle(tiles).gridAutoRows);
+    const style = getComputedStyle(tiles);
+    const columns = Number(style.getPropertyValue('--columns')) || maxWidth;
+    const columnGap = parseFloat(style.columnGap) || 0;
+    const rowGap = parseFloat(style.rowGap) || 0;
+    const columnStep = (grid.width + columnGap) / columns;
+    const rowStep = (rect.height + rowGap) / tile.height;
     const column = Math.round((rect.left - grid.left) / columnStep);
     const row = Math.round((rect.top - grid.top) / rowStep);
     const horizontal = edge === 'left' || edge === 'right';
@@ -721,7 +810,8 @@
       handle, item, tile, rect, column, row, horizontal, leading, span, maxSpan,
       pointerId: event.pointerId, start: position, position,
       scrollX: window.scrollX, scrollY: window.scrollY,
-      step: horizontal ? columnStep : rowStep, pixels: horizontal ? rect.width : rect.height,
+      step: horizontal ? columnStep : rowStep, gap: horizontal ? columnGap : rowGap,
+      pixels: horizontal ? rect.width : rect.height,
       frame: 0,
     };
     item.classList.add('tile-resizing');
@@ -733,7 +823,7 @@
     const scroll = drag.horizontal ? window.scrollX - drag.scrollX : window.scrollY - drag.scrollY;
     const distance = drag.position - drag.start + scroll;
     const change = drag.leading ? -distance : distance;
-    return Math.max(drag.step, Math.min(drag.maxSpan * drag.step, drag.pixels + change));
+    return Math.max(drag.step - drag.gap, Math.min(drag.maxSpan * drag.step - drag.gap, drag.pixels + change));
   }
 
   function paintResize() {
@@ -772,7 +862,8 @@
     resizePreview.hidden = true;
     drag.item.classList.remove('tile-resizing');
     if (!commit) return;
-    const span = Math.max(1, Math.min(drag.maxSpan, Math.round(resizePixels(drag) / drag.step)));
+    // A span includes its internal gaps and ends before the next gap.
+    const span = Math.round((resizePixels(drag) + drag.gap) / drag.step);
     if (span === drag.span) return;
     const shift = drag.leading ? drag.span - span : 0;
     const anchor = { column: drag.column, row: drag.row };
@@ -848,6 +939,7 @@
   }
 
   function menuContext(target) {
+    if (board.hidden) return null;
     if (target.closest('form, dialog, input, textarea, select, button, label, [contenteditable]:not([contenteditable="false"])')) return null;
     const item = target.closest('.tile');
     if (!item && !target.matches('body, html, .shell, main, .topbar, .hero, #board, #tiles, #empty-tiles')) return null;
@@ -1034,6 +1126,110 @@
     tileDialog.showModal();
   }
 
+  function readItabTiles(data, existing) {
+    const groups = data && data.navConfig;
+    if (!Array.isArray(groups) || !groups.every((group) => group && Array.isArray(group.children))) {
+      return null;
+    }
+    const tiles = existing.slice();
+    const byUrl = new Map();
+    tiles.forEach((tile, index) => {
+      if (tile.kind !== 'link') return;
+      if (!byUrl.has(tile.url)) byUrl.set(tile.url, []);
+      byUrl.get(tile.url).push(index);
+    });
+    const updated = new Set();
+    let duplicates = 0;
+    let unsupported = 0;
+    for (const group of groups) {
+      const items = group.children.slice().reverse();
+      while (items.length) {
+        const item = items.pop();
+        if (item && item.type === 'folder' && Array.isArray(item.children)) {
+          for (let index = item.children.length - 1; index >= 0; index--) items.push(item.children[index]);
+          continue;
+        }
+        const value = item && typeof item.url === 'string' ? item.url.trim() : '';
+        const url = value.length <= 2048 && webUrl(value);
+        if (!url || url.href.length > 2048 || !['icon', 'text'].includes(item.type)) {
+          unsupported++;
+          continue;
+        }
+        const art = {
+          iconUrl: imageUrl(item.editedCurrentSrc) || imageUrl(item.src),
+          brandColor: brandColor(item.backgroundColor),
+          iconText: text(item.iconText, 12),
+        };
+        const matches = byUrl.get(url.href);
+        if (matches) {
+          let changed = false;
+          for (const index of matches) {
+            const tile = tiles[index];
+            const missing = Object.keys(art).filter((key) => art[key] && !tile[key]);
+            if (!missing.length) continue;
+            const next = { ...tile };
+            for (const key of missing) next[key] = art[key];
+            tiles[index] = next;
+            if (index < existing.length) updated.add(index);
+            changed = true;
+          }
+          if (!changed) duplicates++;
+          continue;
+        }
+        const size = /^(\d)x(\d)$/.exec(item.size);
+        byUrl.set(url.href, [tiles.length]);
+        tiles.push({
+          id: newId(), kind: 'link', title: text(item.name, 36) || text(url.hostname, 36),
+          url: url.href, color: 'blue',
+          width: size ? integer(Number(size[1]), 1, maxWidth, 1) : 1,
+          height: size ? integer(Number(size[2]), 1, maxHeight, 1) : 1,
+          anchors: {}, localArtOnly: true, artMode: 'logo', ...art,
+        });
+      }
+    }
+    return { tiles, added: tiles.length - existing.length, updated: updated.size, duplicates, unsupported };
+  }
+
+  const itabImportButton = get('settings-itab-import');
+  const itabImportFile = get('itab-import-file');
+  itabImportButton.addEventListener('click', () => itabImportFile.click());
+  itabImportFile.addEventListener('change', async () => {
+    const file = itabImportFile.files[0];
+    itabImportFile.value = '';
+    if (!file) return;
+    const status = get('itab-import-status');
+    status.textContent = '正在读取备份…';
+    itabImportButton.disabled = true;
+    try {
+      if (file.size > 32 * 1024 * 1024) {
+        status.textContent = '备份文件超过 32 MB，无法导入。';
+        return;
+      }
+      let data;
+      try {
+        data = JSON.parse(await file.text());
+      } catch (error) {
+        status.textContent = '无法读取备份，请选择 UTF-8 编码的 iTab 备份文件。';
+        return;
+      }
+      const result = readItabTiles(data, state.tiles);
+      if (!result) {
+        status.textContent = '文件缺少 iTab 导航分组，请选择 iTab 导出的备份。';
+        return;
+      }
+      const { added, updated, duplicates, unsupported } = result;
+      const message = `已添加 ${added} 个磁贴，补全 ${updated} 个已有磁贴的图标或品牌样式，跳过 ${duplicates} 个无需更新的重复条目和 ${unsupported} 个不支持的条目。`;
+      if (!added && !updated) {
+        status.textContent = message;
+        return;
+      }
+      const nextState = { ...state, tiles: result.tiles };
+      if (save(message, status.id, nextState)) renderTiles();
+    } finally {
+      itabImportButton.disabled = false;
+    }
+  });
+
   get('settings-tile-add').addEventListener('click', () => openTile(null));
   get('tile-cancel').addEventListener('click', () => tileDialog.close());
   for (const name of ['width', 'height']) {
@@ -1059,9 +1255,9 @@
       return;
     }
     const iconInput = kind === 'link' ? tileFields.iconUrl.value.trim() : '';
-    const icon = iconInput && webUrl(iconInput);
+    const icon = imageUrl(iconInput);
     if (iconInput && !icon) {
-      setMessage(get('tile-error'), '图片 URL 需要完整的 HTTP 或 HTTPS 网址。');
+      setMessage(get('tile-error'), '请输入完整的 HTTP、HTTPS 图片网址，或受支持的 Base64 位图。');
       tileFields.iconUrl.focus();
       return;
     }
@@ -1073,8 +1269,10 @@
     };
     tile.anchors = previous && previous.width === tile.width && previous.height === tile.height ? previous.anchors : {};
     if (kind === 'link') Object.assign(tile, {
-      url: url.href, iconUrl: icon ? icon.href : '', artMode: tileFields.artMode.value,
+      url: url.href, iconUrl: icon, artMode: tileFields.artMode.value,
+      iconText: previous && previous.url === url.href ? previous.iconText : '',
       brandColor: brandColor(tileFields.brandColor.value),
+      localArtOnly: previous && previous.localArtOnly === true,
     });
     if (kind === 'note') tile.note = text(tileFields.note.value, 500);
     if (kind === 'todo') tile.tasks = previous && previous.kind === kind ? previous.tasks : [];
@@ -1191,6 +1389,183 @@
   });
   queryInput.addEventListener('input', () => setMessage(get('search-error'), ''));
 
+  function renderDisplay() {
+    const showWallpaper = (wallpaperOnly || state.wallpaperCoexist) && Boolean(wallpaper.firstElementChild);
+    const root = document.documentElement;
+    board.hidden = get('search-panel').hidden = wallpaperOnly;
+    wallpaper.hidden = !showWallpaper;
+    root.toggleAttribute('data-wallpaper-visible', showWallpaper && state.wallpaperOpacity > 0);
+    const tileViewLabel = state.wallpaperCoexist ? '背景图与磁贴' : '磁贴';
+    const wallpaperViewLabel = wallpaper.firstElementChild ? '仅背景图' : '仅背景（未设置图片）';
+    const actionLabel = `切换到${wallpaperOnly ? tileViewLabel : wallpaperViewLabel}`;
+    clockToggle.setAttribute('aria-expanded', String(!wallpaperOnly));
+    clockToggle.title = actionLabel;
+    get('clock-action').textContent = `，${actionLabel}`;
+    get('wallpaper-mode-hint').textContent = `点击时间，在${tileViewLabel}与仅背景之间切换。仅背景视图保留时钟和设置。`;
+  }
+
+  function setWallpaperOnly(value) {
+    if (value) {
+      const focused = document.activeElement;
+      if (focused && focused.closest('#board, #search-panel, #tile-menu, #size-form')) clockToggle.focus({ preventScroll: true });
+      closeMenu(false);
+      closeSize(false);
+      cancelTouchPress();
+    }
+    wallpaperOnly = value;
+    renderDisplay();
+  }
+
+  const displaySliders = [
+    ['tile-side-inset', 'tileSideInset', ' px', automaticTileInset],
+    ['tile-gap', 'tileGap', ' px'],
+    ['tile-opacity', 'tileOpacity', '%'],
+    ['wallpaper-opacity', 'wallpaperOpacity', '%'],
+  ];
+
+  function applyDisplaySettings() {
+    const root = document.documentElement;
+    root.style.setProperty('--tile-gap', `${state.tileGap}px`);
+    root.style.setProperty('--tile-opacity', state.tileOpacity / 100);
+    root.style.setProperty('--wallpaper-opacity', state.wallpaperOpacity / 100);
+    board.style.setProperty('--tile-side-inset', `${state.tileSideInset}px`);
+    board.toggleAttribute('data-custom-inset', state.tileSideInset !== automaticTileInset);
+    for (const [id, setting, unit, automaticValue] of displaySliders) {
+      const value = state[setting] === automaticValue ? '自动' : `${state[setting]}${unit}`;
+      get(id).setAttribute('aria-valuetext', value);
+      get(`${id}-value`).textContent = value;
+    }
+    renderDisplay();
+  }
+
+  clockToggle.addEventListener('click', () => setWallpaperOnly(!wallpaperOnly));
+  const coexistField = get('wallpaper-coexist');
+  coexistField.checked = state.wallpaperCoexist;
+  coexistField.addEventListener('change', () => {
+    state.wallpaperCoexist = coexistField.checked;
+    setWallpaperOnly(false);
+    save('显示模式已保存', 'display-feedback');
+  });
+  for (const [id, setting] of displaySliders) {
+    const input = get(id);
+    input.value = state[setting];
+    input.addEventListener('input', () => {
+      if (setting === 'tileGap' || setting === 'tileSideInset') finishResize(false);
+      state[setting] = input.valueAsNumber;
+      applyDisplaySettings();
+    });
+    input.addEventListener('change', () => save('显示设置已保存', 'display-feedback'));
+  }
+
+  function openWallpaperDatabase() {
+    return new Promise((resolve, reject) => {
+      const request = window.indexedDB.open(wallpaperDatabase, 1);
+      let blocked = false;
+      request.onupgradeneeded = () => request.result.createObjectStore('images');
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => {
+        blocked = true;
+        reject(new Error('Wallpaper storage is blocked'));
+      };
+      request.onsuccess = () => {
+        if (blocked) request.result.close();
+        else resolve(request.result);
+      };
+    });
+  }
+
+  async function storedWallpaper(read, source) {
+    const db = await openWallpaperDatabase();
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction('images', read ? 'readonly' : 'readwrite');
+        const images = tx.objectStore('images');
+        const request = read ? images.get('current') :
+          source ? images.put(source, 'current') : images.delete('current');
+        tx.oncomplete = () => resolve(request.result);
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  function loadWallpaper(url) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.alt = '';
+      image.draggable = false;
+      image.referrerPolicy = 'no-referrer';
+      function finish(loaded) {
+        clearTimeout(timeout);
+        image.onload = image.onerror = null;
+        if (loaded) resolve(image);
+        else {
+          image.removeAttribute('src');
+          reject(new Error('Wallpaper image failed to load'));
+        }
+      }
+      const timeout = setTimeout(() => finish(false), 12000);
+      image.onload = () => finish(image.naturalWidth > 0);
+      image.onerror = () => finish(false);
+      image.src = url;
+    });
+  }
+
+  async function updateWallpaper(source, restore = false) {
+    if (wallpaperSource.disabled) return;
+    const status = get('wallpaper-status');
+    wallpaperSource.disabled = true;
+    status.textContent = restore ? '正在恢复背景图…' : '正在更新背景图…';
+    let objectUrl = '';
+    let message = restore ? '无法读取已保存的背景图。' : '浏览器无法保存更改，原背景保持不变。';
+    try {
+      if (restore) {
+        source = await storedWallpaper(true);
+        wallpaperUrl.value = source && source.url ? source.url : '';
+      }
+      let image;
+      if (source) {
+        message = restore ? '已保存的背景图无法加载，可重新选择或清除。' : '图片无法加载，请检查地址或格式。原背景保持不变。';
+        const url = source.blob ? (objectUrl = URL.createObjectURL(source.blob)) : webUrl(source.url);
+        if (!url) throw new Error('Invalid wallpaper source');
+        image = await loadWallpaper(String(url));
+      }
+      if (!restore) {
+        message = '浏览器无法保存更改，原背景保持不变。';
+        await storedWallpaper(false, source);
+      }
+      if (image) wallpaper.replaceChildren(image);
+      else wallpaper.replaceChildren();
+      if (wallpaperObjectUrl) URL.revokeObjectURL(wallpaperObjectUrl);
+      wallpaperObjectUrl = objectUrl;
+      objectUrl = '';
+      wallpaperUrl.value = source && source.url ? source.url : '';
+      status.textContent = source ? (source.blob ? '当前背景图来自本机。' : '当前背景图来自 URL。') : '未设置背景图。';
+      if (restore) renderDisplay();
+      else setWallpaperOnly(Boolean(image) && !state.wallpaperCoexist);
+    } catch (error) {
+      status.textContent = message;
+      if (!restore && !settings.open) announce(message);
+    } finally {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      wallpaperSource.disabled = false;
+    }
+  }
+
+  wallpaperFile.addEventListener('change', () => {
+    const file = wallpaperFile.files[0];
+    wallpaperFile.value = '';
+    if (file) updateWallpaper({ blob: file.slice(0, file.size, file.type) });
+  });
+  get('wallpaper-url-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const url = webUrl(wallpaperUrl.value.trim());
+    if (url) updateWallpaper({ url: url.href });
+    else get('wallpaper-status').textContent = '请输入 HTTP 或 HTTPS 图片地址。';
+  });
+  get('wallpaper-clear').addEventListener('click', () => updateWallpaper(null));
+
   function updateThemeFields() {
     const scheduled = themeFields.mode.value === 'scheduled';
     get('theme-hours').hidden = !scheduled;
@@ -1217,6 +1592,7 @@
     themeFields.faviconFallback.value = state.faviconFallback;
     get('settings-feedback').textContent = '';
     get('theme-feedback').textContent = '';
+    get('display-feedback').textContent = '';
     updateThemeFields();
     editEngine(null, false);
     settings.showModal();
@@ -1256,11 +1632,14 @@
     save(state.theme.mode === 'dark' ? '已切换为夜间模式' : '已切换为日间模式');
   });
 
+  applyDisplaySettings();
   renderEngines();
   renderTiles();
   applyClockStyle();
   refreshTime();
-  for (const id of ['theme-toggle', 'settings-open', 'engine', 'board']) get(id).hidden = false;
+  for (const id of ['theme-toggle', 'settings-open', 'engine']) get(id).hidden = false;
+  clockToggle.disabled = false;
+  updateWallpaper(null, true);
   setInterval(refreshTime, 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshTime(); });
   window.addEventListener('focus', refreshTime);

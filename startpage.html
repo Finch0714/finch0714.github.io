@@ -9,28 +9,31 @@
   <script src="./assets/startpage.js" defer></script>
 </head>
 <body>
+  <div id="wallpaper" class="wallpaper" aria-hidden="true" hidden></div>
   <div class="shell">
     <header class="topbar">
-      <div class="top-actions">
-        <button id="theme-toggle" class="button icon-button" type="button" aria-label="切换主题" hidden><span aria-hidden="true">☾</span></button>
-        <button id="settings-open" class="button icon-button" type="button" aria-label="设置" title="设置" hidden><span aria-hidden="true">⚙</span></button>
-      </div>
+      <button id="settings-open" class="topbar-button" type="button" aria-label="设置" title="设置" hidden><span aria-hidden="true">⚙</span></button>
+      <button id="theme-toggle" class="topbar-button" type="button" aria-label="切换主题" hidden><span aria-hidden="true">☾</span></button>
     </header>
 
     <main>
       <section class="hero" aria-label="时间与搜索">
         <div class="clock-group">
-          <time id="clock" class="clock">--:--</time>
+          <button id="clock-toggle" class="clock-toggle" type="button" aria-controls="board search-panel" aria-expanded="true" disabled>
+            <time id="clock" class="clock">--:--</time><span id="clock-action" class="sr-only"></span>
+          </button>
           <time id="today" class="today"></time>
         </div>
-        <form id="search" class="search" role="search" action="https://cn.bing.com/search" method="get">
-          <label for="engine" class="sr-only">搜索引擎</label>
-          <select id="engine" hidden></select>
-          <label for="query" class="sr-only">搜索关键词</label>
-          <input id="query" name="q" type="search" placeholder="搜索网页" required enterkeyhint="search">
-          <button type="submit" class="button primary">搜索 <span aria-hidden="true">↗</span></button>
-        </form>
-        <p id="search-error" class="error" role="status" hidden></p>
+        <div id="search-panel">
+          <form id="search" class="search" role="search" action="https://cn.bing.com/search" method="get">
+            <label for="engine" class="sr-only">搜索引擎</label>
+            <select id="engine" hidden></select>
+            <label for="query" class="sr-only">搜索关键词</label>
+            <input id="query" name="q" type="search" placeholder="搜索网页" required enterkeyhint="search">
+            <button type="submit" class="button primary">搜索 <span aria-hidden="true">↗</span></button>
+          </form>
+          <p id="search-error" class="error" role="status" hidden></p>
+        </div>
         <noscript><p class="noscript">启用 JavaScript 后即可显示时间并自定义起始页。</p></noscript>
       </section>
 
@@ -77,12 +80,12 @@
       </div>
       <label>名称 <input name="title" maxlength="36" required autofocus></label>
       <div id="tile-art-fields" class="field-group">
-        <label>自定义图片 URL（可选） <input name="iconUrl" type="url" maxlength="2048" placeholder="https://example.com/cover.jpg"></label>
+        <label>自定义图片地址（可选） <input name="iconUrl" maxlength="1400000" spellcheck="false" placeholder="https://example.com/cover.jpg"></label>
         <div class="form-columns">
           <label>图片显示
             <select name="artMode"><option value="logo">大图居中</option><option value="cover">裁切铺满</option></select>
           </label>
-          <label>品牌色覆盖（可选） <input name="brandColor" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="#123ABC"></label>
+          <label>品牌色覆盖（可选） <input name="brandColor" maxlength="11" pattern="#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})|transparent" placeholder="#123ABC"></label>
         </div>
       </div>
       <label id="tile-note-field" hidden>便笺内容 <textarea name="note" rows="4" maxlength="500"></textarea></label>
@@ -109,7 +112,41 @@
       </div>
       <section class="settings-section" aria-labelledby="tile-settings-title">
         <h3 id="tile-settings-title">磁贴</h3>
-        <div><button id="settings-tile-add" class="button compact" type="button">添加磁贴</button></div>
+        <div>
+          <button id="settings-tile-add" class="button compact" type="button">添加磁贴</button>
+          <button id="settings-itab-import" class="button compact" type="button" aria-describedby="itab-import-hint">导入 iTab 备份</button>
+          <input id="itab-import-file" type="file" accept=".itabdata,.json" hidden>
+        </div>
+        <p id="itab-import-hint" class="hint">选择本机 .itabdata 或 JSON 文件。已有网址只补缺失的图标或品牌样式，新网址按备份顺序追加。文件由浏览器在本机读取，远程图片直接从原地址加载。</p>
+        <p id="itab-import-status" class="inline-feedback" role="status"></p>
+        <label for="tile-side-inset">磁贴左右边距 <output id="tile-side-inset-value" for="tile-side-inset" aria-hidden="true">自动</output></label>
+        <input id="tile-side-inset" type="range" min="7" max="640" step="1" value="7" aria-describedby="tile-side-inset-hint">
+        <p id="tile-side-inset-hint" class="hint">最左端为自动，沿用原布局。手动设定每侧 8–640 px，窄屏会自动收小边距。</p>
+        <label for="tile-gap">磁贴间隔 <output id="tile-gap-value" for="tile-gap" aria-hidden="true">0 px</output></label>
+        <input id="tile-gap" type="range" min="0" max="24" step="1" value="0">
+        <label for="tile-opacity">磁贴不透明度 <output id="tile-opacity-value" for="tile-opacity" aria-hidden="true">100%</output></label>
+        <input id="tile-opacity" type="range" min="0" max="100" step="1" value="100">
+      </section>
+      <section class="settings-section" aria-labelledby="wallpaper-title">
+        <h3 id="wallpaper-title">背景图</h3>
+        <label class="check-setting"><input id="wallpaper-coexist" type="checkbox" aria-describedby="wallpaper-mode-hint"> 同时显示背景图和磁贴</label>
+        <p id="wallpaper-mode-hint" class="hint"></p>
+        <label for="wallpaper-opacity">背景图不透明度 <output id="wallpaper-opacity-value" for="wallpaper-opacity" aria-hidden="true">100%</output></label>
+        <input id="wallpaper-opacity" type="range" min="0" max="100" step="1" value="100">
+        <fieldset id="wallpaper-source" class="wallpaper-source">
+          <legend class="sr-only">更换背景图</legend>
+          <label>选择本机图片 <input id="wallpaper-file" type="file" accept="image/*"></label>
+          <p class="hint">本机图片保存在当前浏览器中。</p>
+          <form id="wallpaper-url-form">
+            <label>图片 URL <input id="wallpaper-url" type="url" maxlength="2048" placeholder="https://example.com/photo.jpg" required></label>
+            <div class="dialog-actions">
+              <button id="wallpaper-clear" class="button compact" type="button">清除背景图</button>
+              <button class="button compact primary" type="submit">应用 URL</button>
+            </div>
+          </form>
+        </fieldset>
+        <p id="wallpaper-status" class="hint" role="status"></p>
+        <p id="display-feedback" class="inline-feedback" role="status"></p>
       </section>
       <form id="theme-form" class="settings-section" aria-labelledby="theme-title">
         <h3 id="theme-title">外观</h3>
