@@ -42,161 +42,113 @@
       #loginBox {
         position: fixed;
         inset: 0;
-        overflow: auto;
-
-        width: 100%;
-        height: 100vh;
-
         display: flex;
         flex-direction: column;
-        align-items: center;
-
-        padding-top: 13vh;
-
-        background: var(--md-background);
-
-        transition: opacity 0.35s ease;
+        overflow: auto;
+        padding: clamp(20px, 6vw, 56px);
+        color: #f3e9d8;
+        color-scheme: dark;
+        background: radial-gradient(ellipse at 50% 14%, #28221e, #141211 72%);
       }
 
-      /* 提示文字 */
+      #loginBox[hidden] {
+        display: none;
+      }
 
-      #message {
-        height: 28px;
-        margin-bottom: 20px;
+      .login-card {
+        flex: none;
+        width: 100%;
+        max-width: 440px;
+        margin: auto;
+        padding: clamp(24px, 7vw, 48px);
+        border: 1px solid #56483b;
+        border-radius: 12px;
+        background: linear-gradient(155deg, #26211e, #1d1a18);
+        box-shadow: inset 0 0 0 5px #201b18, 0 24px 64px #0d0b0a80;
+      }
 
-        font-size: 17px;
+      .login-card h1 {
+        margin: 0;
+        color: #f3e9d8;
+        font-family: var(--site-font, Georgia), "Songti SC", SimSun, serif;
+        font-size: clamp(34px, 8vw, 48px);
         font-weight: 400;
-
-        color: var(--md-on-surface-muted);
-
-        transition: color 0.2s ease;
-      }
-
-      #message.error {
-        color: var(--md-error);
+        line-height: 1.2;
       }
 
       .password-note {
-        margin: 0 16px 16px;
-        color: var(--md-on-surface-muted);
+        margin: 14px 0 28px;
+        padding-bottom: 22px;
+        border-bottom: 1px solid #4c4035;
+        color: #cdbdab;
         font-size: 14px;
-        text-align: center;
+        line-height: 1.7;
       }
 
-      /* =========================================================
-           密码圆点
-        ========================================================= */
-
-      #dots {
-        display: flex;
-        justify-content: center;
-
-        gap: 14px;
-
-        margin-bottom: 45px;
+      #unlock-form label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 14px;
       }
 
-      .dot {
-        width: 11px;
-        height: 11px;
-
-        border-radius: 50%;
-
-        background: var(--md-outline);
-
-        transition:
-          background 0.15s ease,
-          transform 0.15s ease;
+      #letter-password,
+      #unlock-button {
+        width: 100%;
+        min-height: 48px;
+        padding: 10px 14px;
+        border: 1px solid #776655;
+        border-radius: 6px;
+        font: inherit;
+        font-size: 16px;
       }
 
-      .dot.active {
-        background: var(--md-primary);
-        transform: scale(1.05);
+      #letter-password {
+        background: #171413;
+        color: inherit;
       }
 
-      /* 错误抖动 */
-
-      #dots.shake {
-        animation: shake 0.35s ease;
-      }
-
-      @keyframes shake {
-        0% {
-          transform: translateX(0);
-        }
-
-        20% {
-          transform: translateX(-8px);
-        }
-
-        40% {
-          transform: translateX(8px);
-        }
-
-        60% {
-          transform: translateX(-6px);
-        }
-
-        80% {
-          transform: translateX(6px);
-        }
-
-        100% {
-          transform: translateX(0);
-        }
-      }
-
-      /* =========================================================
-           数字键盘
-        ========================================================= */
-
-      #keypad {
-        width: 280px;
-
-        display: grid;
-
-        grid-template-columns: repeat(3, 78px);
-
-        grid-auto-rows: 78px;
-
-        justify-content: center;
-
-        gap: 13px;
-      }
-
-      .key {
-        width: 78px;
-        height: 78px;
-
-        border: none;
-        border-radius: 50%;
-
-        background: var(--md-surface);
-        color: var(--md-on-surface);
-
-        font-size: 27px;
-        font-weight: 400;
-
+      #unlock-button {
+        margin-top: 12px;
+        border-color: transparent;
+        background: #dfc6a2;
+        color: #251b15;
         cursor: pointer;
-
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-
-        transition:
-          transform 0.08s ease,
-          background 0.08s ease;
+        transition: background-color 0.16s ease;
       }
 
-      .key:active {
-        transform: scale(0.9);
-        background: var(--md-surface-variant);
+      @media (hover: hover) {
+        #unlock-button:hover:not(:disabled) {
+          background: #efdabd;
+        }
       }
 
-      .empty {
-        visibility: hidden;
+      #letter-password:focus,
+      #unlock-button:focus-visible {
+        outline: 2px solid #dfc6a2;
+        outline-offset: 2px;
       }
 
-      .delete {
-        font-size: 25px;
+      #unlock-button:disabled {
+        opacity: 0.65;
+        cursor: default;
+      }
+
+      #message {
+        min-height: 1.5em;
+        margin: 12px 0 0;
+        color: #cdbdab;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      #message.error {
+        color: #ffb8a9;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #unlock-button {
+          transition: none;
+        }
       }
 
       /* =========================================================
@@ -654,32 +606,6 @@
       }
 
       @media (max-width: 400px) {
-        #loginBox {
-          padding-top: 10vh;
-        }
-
-        #dots {
-          margin-bottom: 35px;
-        }
-
-        #keypad {
-          width: 250px;
-
-          grid-template-columns: repeat(3, 70px);
-
-          grid-auto-rows: 70px;
-
-          gap: 11px;
-        }
-
-        .key {
-          width: 70px;
-
-          height: 70px;
-
-          font-size: 25px;
-        }
-
         #letter {
           padding: 32px 19px 65px;
 
@@ -707,41 +633,16 @@
     ========================================================= -->
 
     <div id="loginBox">
-      <p class="password-note">为方便记忆和管理，密码已统一改为和第一封相同</p>
-      <div id="message" role="status">请输入密码</div>
-
-      <div id="dots">
-        <div class="dot"></div>
-        <div class="dot"></div>
-        <div class="dot"></div>
-        <div class="dot"></div>
-      </div>
-
-      <div id="keypad">
-        <button class="key" onclick="pressKey('1')">1</button>
-
-        <button class="key" onclick="pressKey('2')">2</button>
-
-        <button class="key" onclick="pressKey('3')">3</button>
-
-        <button class="key" onclick="pressKey('4')">4</button>
-
-        <button class="key" onclick="pressKey('5')">5</button>
-
-        <button class="key" onclick="pressKey('6')">6</button>
-
-        <button class="key" onclick="pressKey('7')">7</button>
-
-        <button class="key" onclick="pressKey('8')">8</button>
-
-        <button class="key" onclick="pressKey('9')">9</button>
-
-        <button class="key empty"></button>
-
-        <button class="key" onclick="pressKey('0')">0</button>
-
-        <button class="key delete" onclick="deleteKey()">⌫</button>
-      </div>
+      <section class="login-card" aria-labelledby="login-title">
+        <h1 id="login-title">信</h1>
+        <p id="password-note" class="password-note">为方便记忆和管理，密码已统一改为和第一封相同</p>
+        <form id="unlock-form" method="post">
+          <label for="letter-password">请输入密码</label>
+          <input id="letter-password" name="password" type="password" autocomplete="current-password" aria-describedby="password-note" required />
+          <button id="unlock-button" type="submit" disabled>打开信件</button>
+          <p id="message" role="status"></p>
+        </form>
+      </section>
     </div>
 
     <!-- =========================================================
@@ -1019,35 +920,17 @@
       }
 
 
-      /* =========================================================
-           密码系统
-
-         密码由家庭服务器验证，
-         这里只负责把四位数字发给服务器、再把拿回来的信渲染出来。
-        ========================================================= */
-
-      let password = "";
-
-      /* 正在向服务器取信时，不接受新的按键 */
-      let loading = false;
+      const loginBox = document.getElementById("loginBox");
+      const unlockForm = document.getElementById("unlock-form");
+      const passwordInput = document.getElementById("letter-password");
+      const unlockButton = document.getElementById("unlock-button");
+      const loginMessage = document.getElementById("message");
+      let pendingUnlock = null;
       let unlocked = false;
       let credential = "";
       const texts = new Map();
       let activeLetter = null;
       let pendingLetter = null;
-
-
-      function updateDots() {
-        const dots = document.querySelectorAll(".dot");
-
-        dots.forEach(function (dot, index) {
-          if (index < password.length) {
-            dot.classList.add("active");
-          } else {
-            dot.classList.remove("active");
-          }
-        });
-      }
 
       /* =========================================================
            中文乱码防护
@@ -1105,48 +988,6 @@
         } catch (error) {
           return String.fromCharCode.apply(null, bytes);
         }
-      }
-
-      /* =========================================================
-           输入数字
-        ========================================================= */
-
-      function pressKey(number) {
-        if (unlocked || loading || password.length >= 4) {
-          return;
-        }
-
-        const message = document.getElementById("message");
-
-        if (message.classList.contains("error")) {
-          message.textContent = "请输入密码";
-
-          message.classList.remove("error");
-        }
-
-        password += number;
-
-        updateDots();
-
-        if (password.length === 4) {
-          setTimeout(function () {
-            unlock();
-          }, 120);
-        }
-      }
-
-      /* =========================================================
-           删除
-        ========================================================= */
-
-      function deleteKey() {
-        if (unlocked || loading || password.length === 0) {
-          return;
-        }
-
-        password = password.slice(0, -1);
-
-        updateDots();
       }
 
       const content = document.getElementById("content");
@@ -1224,38 +1065,53 @@
         }
       }
 
-      async function unlock() {
-        if (unlocked || loading || password.length !== 4) {
-          return;
-        }
-        loading = true;
-        const message = document.getElementById("message");
-        message.textContent = "正在打开…";
-        message.classList.remove("error");
-        const letter = letters[0];
-        const result = await fetchLetter(letter, password);
-        loading = false;
-        if (result.error) {
-          showError(result.error);
-          return;
-        }
-        texts.set(letter, result);
-        credential = password;
-        password = "";
-        updateDots();
-        unlocked = true;
-        const loginBox = document.getElementById("loginBox");
-        loginBox.inert = true;
-        loginBox.style.opacity = "0";
-        setTimeout(function () {
-          loginBox.style.display = "none";
-          content.hidden = false;
-          requestAnimationFrame(function () {
-            content.classList.add("show");
-          });
-          showDirectory(letterFromHash());
-        }, 350);
+      function setUnlockPending(pending) {
+        unlockButton.disabled = pending;
+        passwordInput.readOnly = pending;
       }
+
+      function setLoginMessage(text, isError = false) {
+        loginMessage.textContent = text;
+        loginMessage.classList.toggle("error", isError);
+      }
+
+      async function unlock(event) {
+        event.preventDefault();
+        if (unlocked || pendingUnlock || !passwordInput.value) return;
+
+        const code = passwordInput.value;
+        const request = {};
+        pendingUnlock = request;
+        setUnlockPending(true);
+        setLoginMessage("正在打开…");
+        const letter = letters[0];
+        const result = await fetchLetter(letter, code, request);
+        if (pendingUnlock !== request) return;
+
+        pendingUnlock = null;
+        setUnlockPending(false);
+        if (result.error) {
+          setLoginMessage(result.error, true);
+          return;
+        }
+
+        texts.set(letter, result);
+        credential = code;
+        passwordInput.value = "";
+        unlocked = true;
+        loginBox.hidden = true;
+        content.hidden = false;
+        requestAnimationFrame(function () {
+          content.classList.add("show");
+        });
+        showDirectory(letterFromHash());
+      }
+
+      unlockForm.addEventListener("submit", unlock);
+      passwordInput.addEventListener("input", function () {
+        if (!pendingUnlock) setLoginMessage("");
+      });
+      setUnlockPending(false);
 
       function cancelLetterRequest() {
         const request = pendingLetter;
@@ -1333,50 +1189,6 @@
       });
       retryLetter.addEventListener("click", function () {
         showLetter(activeLetter);
-      });
-
-      /* =========================================================
-           出错：提示 + 抖动 + 清空重输
-        ========================================================= */
-
-      function showError(text) {
-        const message = document.getElementById("message");
-
-        const dots = document.getElementById("dots");
-
-        message.textContent = text;
-
-        message.classList.add("error");
-
-        /* 重新触发抖动 */
-
-        dots.classList.remove("shake");
-
-        void dots.offsetWidth;
-
-        dots.classList.add("shake");
-
-        password = "";
-        updateDots();
-        setTimeout(function () {
-          if (!loading && !unlocked && message.classList.contains("error")) {
-            message.textContent = "请输入密码";
-            message.classList.remove("error");
-          }
-          dots.classList.remove("shake");
-        }, 900);
-      }
-
-      /* =========================================================
-           电脑键盘
-        ========================================================= */
-
-      document.addEventListener("keydown", function (event) {
-        if (/^[0-9]$/.test(event.key)) {
-          pressKey(event.key);
-        } else if (event.key === "Backspace") {
-          deleteKey();
-        }
       });
 
       const musicBar = document.getElementById("music");
@@ -1572,6 +1384,13 @@
         }
       });
       window.addEventListener("pagehide", function () {
+        if (pendingUnlock) {
+          const request = pendingUnlock;
+          pendingUnlock = null;
+          if (request.controller) request.controller.abort();
+          setUnlockPending(false);
+          setLoginMessage("");
+        }
         if (musicSession) pauseMusic(musicSession);
       });
     </script>
