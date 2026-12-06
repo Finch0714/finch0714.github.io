@@ -199,26 +199,13 @@ button { cursor: pointer; }
 }
 .bot-panel button:hover { border-color: var(--muted); }
 .bot-panel button:is([aria-disabled="true"], :disabled) { cursor: default; opacity: .48; }
-.bot-panel .bot-close {
-  position: absolute;
-  top: 5px;
-  right: 6px;
-  z-index: 1;
-  padding: 0;
-  width: 30px;
-  min-height: 30px;
-  font-size: 21px;
-  line-height: 1;
-  color: var(--muted);
-  background: var(--surface);
-}
 .bot-log {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   flex: 1 1 auto;
   gap: 7px;
-  padding: 15px 36px 12px 12px;
+  padding: 14px 12px 12px;
   min-height: 55px;
   overflow-y: auto;
   overscroll-behavior: contain;

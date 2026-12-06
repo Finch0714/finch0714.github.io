@@ -223,6 +223,8 @@ body.about-editorial .md-section__title { font-size: clamp(26px, 3vw, 36px); let
 body.about-editorial .md-section__rule { display: none; }
 body.about-editorial .md-chip { border-radius: 0; background: transparent; border: 0; padding: 0; color: var(--muted); font: 11px/1.7 var(--md-font-mono); }
 body.about-editorial #feature-count { border: 1px solid var(--line); padding: 6px 12px; color: var(--green); }
+body.about-editorial .ed-features-shell { padding: 6px 8px; }
+body.about-editorial .ed-features-panel { padding-top: 16px; }
 body.about-editorial #feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 body.about-editorial #feature-grid > .md-card { position: relative; padding: 24px; display: flex; flex-direction: column; min-width: 0; color: var(--ink); transform: none; transition: border-color .18s, background .18s; }
 body.about-editorial #feature-grid > .md-card::before { content: '+'; position: absolute; right: -6px; bottom: -8px; width: 12px; background: var(--paper); color: var(--muted); text-align: center; font: 14px/1 var(--md-font-mono); pointer-events: none; }

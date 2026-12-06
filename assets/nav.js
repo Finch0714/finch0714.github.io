@@ -9,60 +9,64 @@
   /* ---------- 兜底数据（site.js 加载失败时仍能渲染导航） ---------- */
   var FALLBACK = [
     { id: "about", title: "关于", icon: "👤", url: "./about.html" },
-    { id: "mc_query", title: "MC 智能查询", icon: "⛏️", url: "./mcquery.html" },
-    {
-      id: "steam_status",
-      title: "Steam 信息",
-      icon: "🎮",
-      url: "./steaminfo.html",
-    },
-    {
-      id: "reaction_test",
-      title: "反应速度",
-      icon: "⚡",
-      url: "./reactiontest.html",
-    },
-    { id: "cps_test", title: "点击速度", icon: "👆", url: "./cps.html" },
-    { id: "rank_list", title: "夯到拉排行", icon: "🏆", url: "./rank.html" },
-    { id: "lucky_draw", title: "抽大奖", icon: "🎁", url: "./luckydraw.html" },
-    {
-      id: "private_sites",
-      title: "个人私藏",
-      icon: "🔗",
-      url: "https://b23.tv/to79uAN",
-      external: true,
-    },
+    { id: "tools", title: "工具", icon: "🧰", url: "./about.html#features" },
+    { id: "changelog", title: "更新日志", icon: "🗓️", url: "./changelog.html" },
+    { id: "blog", title: "博客", icon: "✍️", url: "./blog.html" },
   ];
 
-  /* 导航栏里用的短标题（首页卡片用完整标题） */
+  /* 导航栏里用的短标题 */
   var SHORT = {
     about: "关于",
-    mc_query: "MC 查询",
-    steam_status: "Steam",
-    server_status: "服务器",
-    visitor_stats: "统计",
-    reaction_test: "反应测试",
-    cps_test: "点击速度",
-    rank_list: "夯到拉排行",
-    lucky_draw: "抽大奖",
-    private_sites: "个人私藏",
+    tools: "工具",
+    changelog: "更新日志",
+    blog: "博客",
   };
 
-  var all = (window.SITE_FEATURES || []).length
-    ? window.SITE_FEATURES
-    : FALLBACK;
-  /* hide: true 的功能不上导航（如「关于我」「抽大奖」） */
+  var TOOL_PAGES = {
+    "mcquery.html": true,
+    "steaminfo.html": true,
+    "status.html": true,
+    "stats.html": true,
+    "reactiontest.html": true,
+    "cps.html": true,
+    "rank.html": true,
+    "luckydraw.html": true,
+  };
+
+  var all = (window.SITE_NAV || []).length ? window.SITE_NAV : FALLBACK;
   var features = all.filter(function (f) {
     return !f.hide;
   });
   var site = window.SITE || {};
   /* 404.html 会在任意路径下被访问，此时需要根路径前缀；普通页面留空 */
   var BASE = window.SITE_BASE || "";
-  var files = features.map(function (f) {
-    return (f.url || "").split("/").pop().split("?")[0];
-  });
   var here = (location.pathname.split("/").pop() || "index.html").toLowerCase();
-  var activeIdx = files.indexOf(here);
+
+  function getActiveIndex() {
+    var hash = (location.hash || "").toLowerCase();
+    var targetId = "";
+    if (here === "about.html") {
+      targetId = hash === "#features" ? "tools" : "about";
+    } else if (here === "changelog.html") {
+      targetId = "changelog";
+    } else if (here === "blog.html") {
+      targetId = "blog";
+    } else if (TOOL_PAGES[here]) {
+      targetId = "tools";
+    }
+    if (targetId) {
+      for (var i = 0; i < features.length; i++) {
+        if (features[i].id === targetId) return i;
+      }
+    }
+    for (var j = 0; j < features.length; j++) {
+      var file = (features[j].url || "").split("#")[0].split("?")[0].split("/").pop().toLowerCase();
+      if (file === here) return j;
+    }
+    return -1;
+  }
+
+  var activeIdx = getActiveIndex();
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -276,8 +280,22 @@
     scrim.addEventListener("click", function () {
       setOpen(false);
     });
+    drawer.addEventListener("click", function (e) {
+      if (e.target.closest("a")) setOpen(false);
+    });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") setOpen(false);
+    });
+    window.addEventListener("hashchange", function () {
+      var idx = getActiveIndex();
+      var navItems = document.querySelectorAll("#md-appbar .md-nav > .md-nav__link");
+      var drawerItems = drawer.querySelectorAll(".md-drawer__link");
+      for (var i = 0; i < navItems.length; i++) {
+        navItems[i].classList.toggle("is-active", i === idx);
+      }
+      for (var j = 0; j < drawerItems.length; j++) {
+        drawerItems[j].classList.toggle("is-active", j === idx);
+      }
     });
     window.addEventListener("resize", function () {
       if (window.innerWidth > 1080) setOpen(false);

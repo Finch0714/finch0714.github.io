@@ -80,7 +80,7 @@
   const shadow = host.attachShadow({ mode: 'open' });
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = new URL('finch-bot.css?v=chat-orbit-2', script.src).href;
+  css.href = new URL('finch-bot.css?v=chat-orbit-3', script.src).href;
   const template = document.createElement('template');
   template.innerHTML = `
     <div class="pearl-position" data-emotion="idle" data-behavior="resting">
@@ -93,7 +93,6 @@
     <div class="bot-marker" aria-hidden="true" hidden></div>
     <section class="bot-panel" id="pearl-panel" role="dialog" aria-labelledby="pearl-title" hidden>
       <h2 id="pearl-title" class="bot-speaker">与 Pearl 交流</h2>
-      <button class="bot-close" type="button" aria-label="关闭聊天"><span aria-hidden="true">×</span></button>
       <div class="bot-log" role="log" aria-label="聊天记录" tabindex="0"></div>
       <p class="bot-status" role="status"></p>
       <div class="bot-footer">
@@ -1953,7 +1952,7 @@
     intent.holdUntil = open ? Infinity : 0;
     if (open) { motion.targetX = motion.x; motion.targetY = motion.y; }
     showTourMode(false);
-    if (restoreFocus && open) (privatePage ? find('.bot-close') : input).focus({ preventScroll: true });
+    if (restoreFocus && open) (privatePage ? log : input).focus({ preventScroll: true });
     intent.nextDecision = world.now + rand(800, 1800);
     arbitrate();
     scheduleFrame(true);
@@ -2114,11 +2113,10 @@
     if (open) togglePanel(false, true);
     else if (togglePanel(true)) {
       setEmotion('happy');
-      const focusTarget = !privatePage && matchMedia('(pointer: fine)').matches ? input : find('.bot-close');
+      const focusTarget = !privatePage && matchMedia('(pointer: fine)').matches ? input : log;
       focusTarget.focus({ preventScroll: true });
     }
   });
-  find('.bot-close').addEventListener('click', () => togglePanel(false, true));
   previous.addEventListener('click', () => {
     if (!tour || tour.index === 0) return;
     tour.index--;
@@ -2194,6 +2192,12 @@
   });
   document.addEventListener('pointerdown', (event) => {
     activity();
+    if (open) {
+      const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+      const insidePanel = path.length ? path.includes(panel) : panel.contains(event.target);
+      const onLauncher = path.length ? path.includes(launcher) : launcher.contains(event.target);
+      if (!insidePanel && !onLauncher) togglePanel(false);
+    }
     if (!isBotNode(event.target)) {
       signal.clicked = event.target;
       signal.clickedAt = performance.now();

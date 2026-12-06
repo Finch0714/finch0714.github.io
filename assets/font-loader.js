@@ -25,7 +25,12 @@
     stylesheet.media = "all";
   }
 
-  if (window.location.protocol === "file:" || !window.fetch || !window.FontFace ||
+  var isLocalPreview =
+    window.location.protocol === "file:" ||
+    window.location.hostname === "127.0.0.1" ||
+    window.location.hostname === "localhost";
+
+  if (isLocalPreview || !window.fetch || !window.FontFace ||
       !document.fonts || !window.AbortController || !window.MutationObserver ||
       !window.TextEncoder || !window.crypto || !window.crypto.subtle) {
     useLocalStylesheet();

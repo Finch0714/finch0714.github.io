@@ -98,12 +98,29 @@
                 全部功能
               </h2>
               <p class="md-body" style="margin: 8px 0 0">
-                点任意一张卡片直接进入，顶部导航也可以随时切换。
+                默认收起，点击下方展开全部站内工具与入口。
               </p>
             </div>
             <span class="md-chip md-chip--muted" id="feature-count">—</span>
           </div>
-          <div class="md-grid" id="feature-grid"></div>
+          <div class="md-card md-card--elevated ed-features-shell">
+            <button
+              class="md-disclosure"
+              id="features-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="features-panel"
+            >
+              <span class="md-row" style="gap: 10px; flex-wrap: nowrap">
+                <span class="md-avatar md-avatar--sm">🧰</span>
+                <span class="md-label" id="features-toggle-text">展开全部功能</span>
+              </span>
+              <span class="md-disclosure__icon">▼</span>
+            </button>
+          </div>
+          <div class="md-disclosure-panel ed-features-panel" id="features-panel" hidden>
+            <div class="md-grid" id="feature-grid"></div>
+          </div>
         </section>
 
         <!-- ============ 本次访问信息 ============ -->
@@ -439,6 +456,53 @@
           .join("");
       }
       renderFeatures();
+
+      /* ---------- 全部功能：默认收起，点击展开；点 #features 锚点时自动展开 ---------- */
+      var featuresTotalCount = ((window.SITE_FEATURES || []).filter(function (f) {
+        return f.panel !== false;
+      })).length;
+
+      function setFeaturesOpen(open) {
+        var btn = document.getElementById("features-toggle");
+        var panel = document.getElementById("features-panel");
+        var txt = document.getElementById("features-toggle-text");
+        if (!btn || !panel || !txt) return;
+        panel.hidden = !open;
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        txt.textContent =
+          (open ? "收起全部功能" : "展开全部功能") +
+          (featuresTotalCount ? "（" + featuresTotalCount + " 项）" : "");
+        if (open && window.MD && typeof MD.reveal === "function") {
+          MD.reveal();
+        }
+      }
+
+      (function initFeaturesToggle() {
+        var btn = document.getElementById("features-toggle");
+        var panel = document.getElementById("features-panel");
+        if (!btn || !panel) return;
+        var initialOpen = location.hash.toLowerCase() === "#features";
+        setFeaturesOpen(initialOpen);
+
+        btn.addEventListener("click", function () {
+          setFeaturesOpen(panel.hidden);
+        });
+
+        window.addEventListener("hashchange", function () {
+          if (location.hash.toLowerCase() === "#features") {
+            setFeaturesOpen(true);
+          }
+        });
+
+        document.addEventListener("click", function (e) {
+          var link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+          if (!link) return;
+          var href = link.getAttribute("href") || "";
+          if (href === "#features" || href === "./about.html#features" || href === "/about.html#features") {
+            setFeaturesOpen(true);
+          }
+        });
+      })();
 
       /* 下拉的交互（点按 / 键盘 Enter 空格 / Esc / 点别处收起）统一在
          assets/nav.js 的 initDropdowns() 里做事件委托 —— 顶栏那个「信」下拉

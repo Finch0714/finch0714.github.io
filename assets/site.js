@@ -30,6 +30,13 @@ window.SITE = {
   },
 };
 
+window.SITE_NAV = [
+  { id: "about", title: "关于", icon: "👤", url: "./about.html" },
+  { id: "tools", title: "工具", icon: "🧰", url: "./about.html#features" },
+  { id: "changelog", title: "更新日志", icon: "🗓️", url: "./changelog.html" },
+  { id: "blog", title: "博客", icon: "✍️", url: "./blog.html" },
+];
+
 window.SITE_FEATURES = [
   {
     id: "about",
@@ -141,6 +148,15 @@ window.SITE_FEATURES = [
     btn: "查看更新",
     desc: "按日期浏览站点的主要功能更新与修复。",
     tags: ["Changelog"],
+  },
+  {
+    id: "blog",
+    title: "博客",
+    icon: "✍️",
+    url: "./blog.html",
+    btn: "进入博客",
+    desc: "随笔与技术折腾记录，正在筹备中。",
+    tags: ["Blog", "筹备中"],
   },
 ];
 
