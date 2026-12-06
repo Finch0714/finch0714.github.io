@@ -242,21 +242,23 @@ button { cursor: pointer; }
   padding: 1.5px;
   border-radius: 10px;
   background: var(--line);
+  overflow: hidden;
 }
-.bot-input::before {
-  content: "";
+.bot-input-glow {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  top: 50%;
+  left: 50%;
+  width: 160%;
+  height: 0;
+  padding-top: 160%;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(105deg, #f680af, #f6aa7e, #ffe99a, #78e9b1,
-    #79d9f5, #a99cf7, #f481c5, #f680af) 0 50% / 220% 100%;
+  transform: translate(-50%, -50%) rotate(0turn);
+  background: linear-gradient(105deg, #f680af, #ffe99a, #78e9b1, #79d9f5, #a99cf7);
+  background: conic-gradient(#f680af, #ffbf87, #ffe99a, #78e9b1,
+    #79d9f5, #a99cf7, #f481c5, #f680af);
 }
-.bot-input:focus-within::before {
-  opacity: 1;
-  animation: pearl-input-spectrum 3s linear infinite alternate;
-}
+.bot-input:focus-within .bot-input-glow { opacity: 1; }
 .bot-input input {
   position: relative;
   display: block;
@@ -271,21 +273,16 @@ button { cursor: pointer; }
   font-size: 16px;
   color: var(--ink);
 }
-@keyframes pearl-input-spectrum {
-  to { background-position: 100% 50%; }
-}
-@media (prefers-reduced-motion: reduce) {
-  /* Keep a visible hint of color without sending the gradient across the field. */
-  .bot-input:focus-within::before {
-    animation: pearl-input-color 5s ease-in-out infinite alternate;
-  }
+:host([data-quiet-motion]) .bot-input:focus-within .bot-input-glow {
+  transform: translate(-50%, -50%) !important;
+  animation: pearl-input-color 5s ease-in-out infinite alternate;
 }
 @keyframes pearl-input-color {
   to { filter: hue-rotate(40deg); }
 }
 @media (forced-colors: active) {
   .bot-input:focus-within { outline: 2px solid Highlight; }
-  .bot-input:focus-within::before { display: none; }
+  .bot-input-glow { display: none; }
 }
 .bot-input input::placeholder { color: var(--muted); }
 .bot-panel .bot-send { flex: none; min-height: 40px; padding: 0 11px; color: var(--accent-text); background: var(--accent-fill); font-weight: 590; }
@@ -294,12 +291,13 @@ button { cursor: pointer; }
 .bot-restore { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); padding: 5px 10px; border-radius: 10px; font-size: 12px; pointer-events: auto; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pearl-motion { transform: none !important; }
-  .pearl-body, .bot-panel { animation: none !important; }
-  .bot-eye { transition: none !important; }
-  .pearl-gaze { transform: none; }
-  .pearl-position { will-change: auto; }
+  .bot-panel { animation: none !important; }
 }
+:host([data-quiet-motion]) .pearl-motion { transform: none !important; }
+:host([data-quiet-motion]) .pearl-body { animation: none !important; }
+:host([data-quiet-motion]) .bot-eye { transition: none !important; }
+:host([data-quiet-motion]) .pearl-gaze { transform: none; }
+:host([data-quiet-motion]) .pearl-position { will-change: auto; }
 @media (forced-colors: active) {
   .bot-launcher { background: Canvas; border-color: CanvasText; }
   .bot-eye { background: CanvasText; forced-color-adjust: none; }

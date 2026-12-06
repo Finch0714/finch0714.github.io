@@ -16,6 +16,10 @@
   const config = window.PEARL_CONFIG || window.FINCH_BOT_CONFIG || {};
   const astrBot = privatePage ? null : createAstrBotTransport();
   const motions = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const touchMotion = window.matchMedia('(any-pointer: coarse)');
+  // The owner wants the companion itself to move the same way on touch devices.
+  // Keep the site's separate reduced-motion behavior for page scroll and chat.
+  const quietPearlMotion = () => motions.matches && !touchMotion.matches;
   const visualViewport = window.visualViewport;
   const synthesis = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function'
     ? window.speechSynthesis : null;
@@ -69,12 +73,14 @@
   // An unknown element avoids light-DOM author rules overriding :host styles.
   const host = document.createElement('pearl-world');
   host.className = 'pearl-world';
+  const syncPearlMotion = () => host.toggleAttribute('data-quiet-motion', quietPearlMotion());
+  syncPearlMotion();
   if (page === 'about') host.setAttribute('data-dark-page', '');
   host.hidden = true;
   const shadow = host.attachShadow({ mode: 'open' });
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = new URL('finch-bot.css?v=chat-mobile-1', script.src).href;
+  css.href = new URL('finch-bot.css?v=chat-orbit-2', script.src).href;
   const template = document.createElement('template');
   template.innerHTML = `
     <div class="pearl-position" data-emotion="idle" data-behavior="resting">
@@ -93,6 +99,7 @@
       <div class="bot-footer">
         <form class="bot-form">
           <div class="bot-input">
+            <span class="bot-input-glow" aria-hidden="true"></span>
             <input aria-label="消息" placeholder="说声你好，或问问站内功能" maxlength="300" autocomplete="off" enterkeyhint="send" required />
           </div>
           <button class="bot-send" type="submit">发送</button>
@@ -125,6 +132,7 @@
   const status = find('.bot-status');
   const form = find('.bot-form');
   const input = find('input');
+  const inputGlow = find('.bot-input-glow');
   const send = find('.bot-send');
   const tourPanel = find('.bot-tour');
   const previous = find('.bot-prev');
@@ -464,8 +472,12 @@
     if (roll < .92) {
       const dirX = (Math.random() - .5) * 2;
       const dirY = signal.scrollDir || (Math.random() - .5) * 2;
-      const reach = rand(120, Math.min(320, Math.min(world.w, world.h) * .42));
-      const want = { x: motion.x + dirX * reach, y: motion.y + dirY * reach };
+      const length = Math.hypot(dirX, dirY) || 1;
+      const ux = dirX / length, uy = dirY / length;
+      // Size each leg by the room in its direction, not by the phone's narrow side.
+      const maxReach = Math.min(320, Math.hypot(world.w * ux, world.h * uy) * .42);
+      const reach = rand(Math.min(120, maxReach), maxReach);
+      const want = { x: motion.x + ux * reach, y: motion.y + uy * reach };
       const spot = safePoint(avoid, null, want);
       if (spot && Math.hypot(spot.x - motion.x, spot.y - motion.y) > 70) {
         return { spot, behavior: 'wandering', hold: rand(8000, 16000) };
@@ -743,7 +755,7 @@
     const asleep = !typing && !pending && !voice && !open && !tour
       && (forcedSleep || now >= lastActivity + sleepAfter);
     const visibleUI = !document.hidden && !suppressed && !userHidden;
-    if (asleep || motions.matches || !visibleUI) {
+    if (asleep || quietPearlMotion() || !visibleUI) {
       blink.end = 0;
       nextSecondBlink = 0;
       nextBlink = now + rand(3000, 8000);
@@ -866,7 +878,7 @@
     if (!best) return false;
     lastEdge = best.name;
     nextEdgeAt = world.now + rand(47000, 83000);
-    const travelMs = Math.hypot(motion.x - best.px, motion.y - best.py) / (motions.matches ? 72 : 110) * 1000;
+    const travelMs = Math.hypot(motion.x - best.px, motion.y - best.py) / (quietPearlMotion() ? 72 : 110) * 1000;
     edgeFlight = { ...best, phase: 'approach', at: world.now, approachLimit: Math.max(12500, travelMs + 3000) };
     positionLayer.dataset.edgeFlight = 'approach';
     aimAt(best.px, best.py, { force: true, avoid: false, delay: 235 });
@@ -902,7 +914,7 @@
         cancelEdgeFlight();
       } else if (flight.phase === 'push') {
         const p = clamp(elapsed / 510, 0, 1);
-        const depth = world.edge + Math.min(d * (motions.matches ? .13 : .29), Math.min(world.w, world.h) * .062);
+        const depth = world.edge + Math.min(d * (quietPearlMotion() ? .13 : .29), Math.min(world.w, world.h) * .062);
         desired = depth * (p * p * (3 - 2 * p));
         squeeze = p * p * .095;
         if (p >= 1) {
@@ -911,13 +923,13 @@
           flight.depth = depth;
           positionLayer.dataset.edgeFlight = flight.phase;
           aimAt(flight.landing.x, flight.landing.y, { force: true, avoid: false, delay: 0 });
-          const kick = motions.matches ? 58 : 145;
+          const kick = quietPearlMotion() ? 58 : 145;
           motion.vx = -flight.nx * kick;
           motion.vy = -flight.ny * kick;
           setEmotion('surprised', 940);
         }
       } else if (flight.phase === 'rebound') {
-        const p = clamp(elapsed / (motions.matches ? 420 : 270), 0, 1);
+        const p = clamp(elapsed / (quietPearlMotion() ? 420 : 270), 0, 1);
         desired = flight.depth * (1 - p) ** 2;
         squeeze = .095 * Math.exp(-8 * p) * Math.cos(6 * p);
         if (p >= 1 && (Math.hypot(motion.x - motion.targetX, motion.y - motion.targetY) < 4 || elapsed > 2100)) {
@@ -930,7 +942,7 @@
     const ease = edgeFlight ? 1 : 1 - Math.exp(-dt * 18);
     edgeShift.x += (desired * nx - edgeShift.x) * ease;
     edgeShift.y += (desired * ny - edgeShift.y) * ease;
-    return { nx, ny, squeeze: motions.matches ? 0 : squeeze };
+    return { nx, ny, squeeze: quietPearlMotion() ? 0 : squeeze };
   }
 
   /* ---------- rAF motion engine ---------- */
@@ -941,7 +953,7 @@
     const spring = intent.behavior === 'sleeping' ? 3.4 : 7;
     const damping = intent.behavior === 'sleeping' ? 6 : 4.4;
     const speed = intent.behavior === 'sleeping' ? 44
-      : motions.matches ? Math.min(106, Math.max(75, Math.max(world.w, world.h) * .095))
+      : quietPearlMotion() ? Math.min(106, Math.max(75, Math.max(world.w, world.h) * .095))
       : intent.behavior === 'guiding' ? 200 : 145;
     const steps = Math.max(1, Math.ceil(dt * 120));
     const step = dt / steps;
@@ -1039,7 +1051,8 @@
   function tick(now) {
     frame = 0;
     if (!ready || document.hidden || userHidden || suppressed) { lastFrame = 0; return; }
-    const dt = lastFrame ? clamp((now - lastFrame) / 1000, 0, .032) : 1 / 60;
+    // Substeps also cover slower mobile rAF ticks without slowing the spring's clock.
+    const dt = lastFrame ? clamp((now - lastFrame) / 1000, 0, .064) : 1 / 60;
     lastFrame = now;
     world.now = now;
     if (needsLayout) {
@@ -1048,7 +1061,15 @@
     }
     updateTour(now);
     update(dt);
-    if (open) placeBubble();
+    if (open) {
+      if (shadow.activeElement === input && !quietPearlMotion()) {
+        // Reuse the companion clock so mobile WebKit also paints each rotation.
+        const period = motions.matches ? 8000 : 4000;
+        const angle = (now % period) / period;
+        inputGlow.style.transform = `translate(-50%, -50%) rotate(${angle}turn)`;
+      }
+      placeBubble();
+    }
     frame = requestAnimationFrame(tick);
   }
 
@@ -1083,7 +1104,7 @@
         ? clamp(view.y + saved.y * view.h - d / 2, view.y + world.edge, view.y + view.h - d - world.edge)
         : Math.max(view.y + world.edge, view.y + view.h - d - inset);
       firstFlight = !resume;
-      if (motions.matches) {
+      if (quietPearlMotion()) {
         const spot = safePoint(obstacles(), null, { x: motion.x, y: motion.y });
         if (spot) { motion.x = motion.targetX = spot.x; motion.y = motion.targetY = spot.y; }
       }
@@ -2207,8 +2228,11 @@
     visualViewport.addEventListener('resize', onResize, { passive: true });
     visualViewport.addEventListener('scroll', onResize, { passive: true });
   }
-  if (motions.addEventListener) motions.addEventListener('change', () => { layout(false); arbitrate(); });
-  else if (motions.addListener) motions.addListener(() => { layout(false); arbitrate(); });
+  const onMotionPreference = () => { syncPearlMotion(); layout(false); arbitrate(); };
+  for (const media of [motions, touchMotion]) {
+    if (media.addEventListener) media.addEventListener('change', onMotionPreference);
+    else if (media.addListener) media.addListener(onMotionPreference);
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && frame) { cancelAnimationFrame(frame); frame = 0; lastFrame = 0; }
     if (!document.hidden) { activity(); scheduleFrame(true); }
