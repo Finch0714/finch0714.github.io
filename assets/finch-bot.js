@@ -100,6 +100,7 @@
       </div>
       <div class="bot-tour" hidden>
         <p class="bot-step" role="status" aria-atomic="true"></p>
+        <div class="bot-markdown bot-tour-message" hidden></div>
         <a class="bot-destination" hidden></a>
         <div class="bot-row">
           <button class="bot-prev" type="button">上一步</button>
@@ -222,6 +223,10 @@
   let directiveOverride = null;
   let streamBubble = null;
   let streamText = '';
+  let markdownModule = null;
+  let markdownLoading = false;
+  let streamRenderFrame = 0;
+  const messageSources = new WeakMap();
   // Hermes CLI-style kaomoji paired with short Chinese status phrases.
   const thinkingFrames = [
     ['(◔_◔)', '正在想怎么回答'],
@@ -1291,13 +1296,42 @@
       links: ['about.html', 'startpage.html', 'steaminfo.html'].map(catalogEntry) };
   }
 
+  function renderReply(content, text) {
+    messageSources.set(content, text);
+    if (markdownModule) {
+      markdownModule.renderMarkdown(content, text);
+      content.removeAttribute('data-plain');
+      return;
+    }
+    content.textContent = text;
+    content.setAttribute('data-plain', '');
+    if (markdownLoading) return;
+    markdownLoading = true;
+    import(new URL('pearl-markdown.js', script.src).href).then((module) => {
+      markdownModule = module;
+      const atBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 44;
+      for (const node of panel.querySelectorAll('.bot-markdown')) {
+        module.renderMarkdown(node, messageSources.get(node) || '');
+        node.removeAttribute('data-plain');
+      }
+      if (atBottom) log.scrollTop = log.scrollHeight;
+    }).catch(() => { /* The plain-text fallback remains readable on load failure. */ });
+  }
+
   function addMessage(text, links = [], visitor = false) {
-    const message = document.createElement('p');
+    const message = document.createElement('div');
     message.className = visitor ? 'bot-message bot-message--visitor' : 'bot-message';
     const speaker = document.createElement('span');
     speaker.className = 'bot-speaker';
     speaker.textContent = visitor ? '你：' : 'Pearl：';
-    message.append(speaker, text);
+    message.append(speaker);
+    if (visitor) message.append(document.createTextNode(text));
+    else {
+      const content = document.createElement('div');
+      content.className = 'bot-markdown';
+      message.append(content);
+      renderReply(content, text);
+    }
     if (links.length) {
       const destinations = document.createElement('span');
       destinations.className = 'bot-links';
@@ -1353,6 +1387,8 @@
   }
 
   function beginStream() {
+    if (streamRenderFrame) cancelAnimationFrame(streamRenderFrame);
+    streamRenderFrame = 0;
     streamText = '';
     streamBubble = addMessage('', [], false);
     streamBubble.classList.add('bot-message--streaming');
@@ -1361,17 +1397,19 @@
 
   function appendDelta(delta) {
     if (!streamBubble || typeof delta !== 'string' || !delta) return;
-    // One bubble, updated delta by delta; textContent keeps any model output inert.
     streamText = (streamText + delta).slice(0, 3000);
     if (!streamText.trim()) return;
     syncThinking();
     streamBubble.hidden = false;
-    const speaker = streamBubble.querySelector('.bot-speaker');
-    for (const node of Array.from(streamBubble.childNodes)) {
-      if (node !== speaker) node.remove();
-    }
-    streamBubble.append(document.createTextNode(streamText));
-    log.scrollTop = log.scrollHeight;
+    if (streamRenderFrame) return;
+    const current = streamBubble;
+    streamRenderFrame = requestAnimationFrame(() => {
+      streamRenderFrame = 0;
+      if (current !== streamBubble) return;
+      const atBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 44;
+      renderReply(current.querySelector('.bot-markdown'), streamText);
+      if (atBottom) log.scrollTop = log.scrollHeight;
+    });
   }
 
   function readModelDirective(text) {
@@ -1398,11 +1436,10 @@
   function finishStream(text) {
     if (streamBubble) {
       streamBubble.classList.remove('bot-message--streaming');
-      const speaker = streamBubble.querySelector('.bot-speaker');
-      for (const node of Array.from(streamBubble.childNodes)) {
-        if (node !== speaker) node.remove();
-      }
-      streamBubble.append(document.createTextNode(text));
+      const atBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 44;
+      streamBubble.hidden = false;
+      renderReply(streamBubble.querySelector('.bot-markdown'), text);
+      if (atBottom) log.scrollTop = log.scrollHeight;
       streamBubble = null;
     }
     lastReply = text;
@@ -1631,8 +1668,10 @@
       pending = null;
       if (request) {
         request.controller.abort();
-        if (streamBubble && streamText.trim()) streamBubble.classList.remove('bot-message--streaming');
-        else if (streamBubble) streamBubble.remove();
+        if (streamBubble && streamText.trim()) {
+          renderReply(streamBubble.querySelector('.bot-markdown'), streamText);
+          streamBubble.classList.remove('bot-message--streaming');
+        } else if (streamBubble) streamBubble.remove();
       }
       stopVoice();
       status.textContent = '';
@@ -1652,6 +1691,7 @@
     tourFlight = { step, since: performance.now(), last: null, settledSince: 0,
       scanned: 0, targeted: false, gaze: null, revealed: false };
     find('.bot-tour-read').hidden = true;
+    find('.bot-tour-message').hidden = true;
     next.disabled = Boolean(box);
     previous.disabled = Boolean(box) || tour.index === 0;
     destination.hidden = true;
@@ -1679,7 +1719,9 @@
     if (tourFlight.message && !tourFlight.delivered) {
       tourFlight.delivered = true;
       lastReply = tourFlight.message;
-      find('.bot-step').append(' ', tourFlight.message);
+      const message = find('.bot-tour-message');
+      renderReply(message, tourFlight.message);
+      message.hidden = false;
       find('.bot-tour-read').hidden = !synthesis;
       arbitrate();
     }
