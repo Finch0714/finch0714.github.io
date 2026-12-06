@@ -163,9 +163,14 @@
   let panelSize = { w: 0, h: 0 };
   let panelSide = null;
   let firstFlight = true;
+  let edgeFlight = null;
+  let nextEdgeAt = Infinity;
+  let edgeShift = { x: 0, y: 0 };
+  let lastEdge = null;
   let forcedSleep = false;
   const prefs = readStorage('localStorage', 'pearl:preferences') || {};
-  let wanderEnabled = prefs.wander !== false;
+  // Restore roaming once for browsers left with the retired footer toggle off.
+  let wanderEnabled = prefs.version !== 2 || prefs.wander !== false;
   let userHidden = prefs.hidden === true;
   let audioContext;
   const audioNodes = new WeakMap();
@@ -203,7 +208,7 @@
   }
 
   function syncPrefs() {
-    saveStorage('localStorage', 'pearl:preferences', { wander: wanderEnabled, hidden: userHidden });
+    saveStorage('localStorage', 'pearl:preferences', { version: 2, wander: wanderEnabled, hidden: userHidden });
     host.toggleAttribute('data-companion-hidden', userHidden);
     restoreButton.hidden = !userHidden;
   }
@@ -587,7 +592,7 @@
   }
 
   function chooseAutonomous() {
-    if (motions.matches || document.hidden || suppressed || userHidden || !wanderEnabled) {
+    if (document.hidden || suppressed || userHidden || !wanderEnabled) {
       setBehavior('resting', 3000);
       return;
     }
@@ -753,7 +758,12 @@
     const quiet = typing || signal.focus && signal.focus.matches('input, textarea, select, [contenteditable="true"]')
       || (Number.isFinite(signal.quietUntil) && world.now < signal.quietUntil);
 
-    // One place resolves behavior priority: task > chat/tour > reduced motion > sleep > idle.
+    // An edge flight is low priority: let reading, chat and explicit tasks interrupt it.
+    if (edgeFlight && (intent.task || tour || open || pending || typing || voice || !visibleUI ||
+      !wanderEnabled || asleep || quiet || (signal.scrollPending && world.now - signal.scrollSettled < 900))) {
+      cancelEdgeFlight();
+    }
+    // One place resolves behavior priority: task > chat/tour > sleep > idle.
     if (intent.task && intent.behavior !== intent.task.behavior) {
       setBehavior(intent.task.behavior, Math.max(0, intent.taskUntil - world.now), { task: intent.task });
     } else if (tour) {
@@ -765,7 +775,7 @@
         holdHere(Infinity);
       }
       intent.nextDecision = world.now + 5000;
-    } else if (suppressed || userHidden || motions.matches || document.hidden || (!wanderEnabled && !asleep)) {
+    } else if (suppressed || userHidden || document.hidden || (!wanderEnabled && !asleep)) {
       if (intent.behavior !== 'resting') setBehavior('resting', 3000);
       intent.nextDecision = world.now + 3000;
     } else if (asleep) {
@@ -775,10 +785,17 @@
         setBehavior('sleeping', 10000);
       }
       intent.nextDecision = world.now + 10000;
+    } else if (edgeFlight) {
+      intent.nextDecision = world.now + 1600;
     } else if (quiet || (signal.scrollPending && world.now < signal.scrollSettled + 900)) {
       // Hold the current intention; the decision already scored away from text/inputs.
       intent.nextDecision = Math.max(intent.nextDecision, world.now + 300, signal.scrollSettled + 900,
         Number.isFinite(signal.quietUntil) ? signal.quietUntil : 0);
+    } else if (!firstFlight && !signal.scrollPending && world.now >= nextEdgeAt) {
+      if (!startEdgeFlight()) {
+        nextEdgeAt = world.now + rand(5500, 9500);
+        chooseAutonomous();
+      }
     } else if (world.now >= intent.nextDecision
       || (signal.scrollPending && world.now >= signal.scrollSettled + 900 && intent.behavior !== 'guiding')) {
       chooseAutonomous();
@@ -796,9 +813,109 @@
     const quietDelay = signal.quietUntil > world.now ? signal.quietUntil - world.now : Infinity;
     // All wall-clock deadlines and all intent deadlines are arbitrated by this one timer.
     const scrollDelay = signal.scrollPending && signal.scrollSettled + 900 > world.now ? signal.scrollSettled + 900 - world.now : Infinity;
-    const nextDelay = Math.min(2000, stateDelay, quietDelay, scrollDelay,
+    const edgeDelay = nextEdgeAt > world.now ? nextEdgeAt - world.now : Infinity;
+    const nextDelay = Math.min(2000, stateDelay, quietDelay, scrollDelay, edgeDelay,
       wallDeadlines.length ? Math.min.apply(null, wallDeadlines) - now : 2000);
     timer = setTimeout(arbitrate, Math.max(40, nextDelay));
+  }
+
+  /* An occasional side quest: look out past a quiet boundary, push, then recoil. */
+  function startEdgeFlight() {
+    const { x, y, w, h, edge, diameter: d } = world;
+    if (Math.min(w, h) < d * 2.7 || open || edgeFlight) return false;
+    const left = x + edge, right = x + w - d - edge, top = y + edge, bottom = y + h - d - edge;
+    const sideGroups = [
+      { name: 'left', nx: -1, ny: 0 }, { name: 'right', nx: 1, ny: 0 },
+      { name: 'top', nx: 0, ny: -1 }, { name: 'bottom', nx: 0, ny: 1 },
+    ];
+    // Scores sample live content. Avoid corners and any landing spot with a control in the way.
+    const avoid = obstacles();
+    let best = null;
+    for (const side of sideGroups) {
+      for (const fraction of [.31, .5, .69]) {
+        const horizontal = Boolean(side.nx);
+        const along = fraction + rand(-.055, .055);
+        const px = horizontal ? (side.nx < 0 ? left : right) : left + (right - left) * along;
+        const py = horizontal ? top + (bottom - top) * along : (side.ny < 0 ? top : bottom);
+        const retreat = Math.min(d * 1.06, (horizontal ? w : h) * .26);
+        const landing = { x: px - side.nx * retreat, y: py - side.ny * retreat };
+        const approachBox = { x: px - 3, y: py - 3, w: d + 6, h: d + 6 };
+        const returnBox = { x: landing.x - 3, y: landing.y - 3, w: d + 6, h: d + 6 };
+        if (avoid.some((item) => item.weight >= 4 &&
+          (overlap(item, approachBox) > d*d*.26 || overlap(item, returnBox) > d*d*.36))) continue;
+        const score = scorePoint(px, py, avoid) + scorePoint(landing.x, landing.y, avoid) * .45
+          + rand(0, 4) - (side.name === lastEdge ? 6 : 0);
+        if (Number.isFinite(score) && (!best || score > best.score)) best = { ...side, px, py, landing, score };
+      }
+    }
+    if (!best) return false;
+    lastEdge = best.name;
+    nextEdgeAt = world.now + rand(47000, 83000);
+    const travelMs = Math.hypot(motion.x - best.px, motion.y - best.py) / (motions.matches ? 72 : 110) * 1000;
+    edgeFlight = { ...best, phase: 'approach', at: world.now, approachLimit: Math.max(12500, travelMs + 3000) };
+    positionLayer.dataset.edgeFlight = 'approach';
+    aimAt(best.px, best.py, { force: true, avoid: false, delay: 235 });
+    setBehavior('wandering', 14500);
+    setEmotion('curious', 1150);
+    return true;
+  }
+
+  function cancelEdgeFlight(keepTarget = false) {
+    if (!edgeFlight) return;
+    edgeFlight = null;
+    delete positionLayer.dataset.edgeFlight;
+    if (!keepTarget) {
+      motion.targetX = motion.x;
+      motion.targetY = motion.y;
+      intent.deferUntil = 0;
+    }
+    intent.nextDecision = world.now + 2200;
+  }
+
+  function updateEdgeFlight(dt, speedNow) {
+    let desired = 0;
+    let squeeze = 0;
+    const flight = edgeFlight;
+    if (flight) {
+      const d = world.diameter;
+      const elapsed = world.now - flight.at;
+      if (flight.phase === 'approach' && Math.hypot(motion.x - flight.px, motion.y - flight.py) < 3 && speedNow < 14) {
+        flight.phase = 'push';
+        flight.at = world.now;
+        positionLayer.dataset.edgeFlight = flight.phase;
+      } else if (flight.phase === 'approach' && elapsed > flight.approachLimit) {
+        cancelEdgeFlight();
+      } else if (flight.phase === 'push') {
+        const p = clamp(elapsed / 510, 0, 1);
+        const depth = world.edge + Math.min(d * (motions.matches ? .13 : .29), Math.min(world.w, world.h) * .062);
+        desired = depth * (p * p * (3 - 2 * p));
+        squeeze = p * p * .095;
+        if (p >= 1) {
+          flight.phase = 'rebound';
+          flight.at = world.now;
+          flight.depth = depth;
+          positionLayer.dataset.edgeFlight = flight.phase;
+          aimAt(flight.landing.x, flight.landing.y, { force: true, avoid: false, delay: 0 });
+          const kick = motions.matches ? 58 : 145;
+          motion.vx = -flight.nx * kick;
+          motion.vy = -flight.ny * kick;
+          setEmotion('surprised', 940);
+        }
+      } else if (flight.phase === 'rebound') {
+        const p = clamp(elapsed / (motions.matches ? 420 : 270), 0, 1);
+        desired = flight.depth * (1 - p) ** 2;
+        squeeze = .095 * Math.exp(-8 * p) * Math.cos(6 * p);
+        if (p >= 1 && (Math.hypot(motion.x - motion.targetX, motion.y - motion.targetY) < 4 || elapsed > 2100)) {
+          cancelEdgeFlight(true);
+          setBehavior('hovering', 3000);
+        }
+      }
+    }
+    const nx = edgeFlight?.nx || 0, ny = edgeFlight?.ny || 0;
+    const ease = edgeFlight ? 1 : 1 - Math.exp(-dt * 18);
+    edgeShift.x += (desired * nx - edgeShift.x) * ease;
+    edgeShift.y += (desired * ny - edgeShift.y) * ease;
+    return { nx, ny, squeeze: motions.matches ? 0 : squeeze };
   }
 
   /* ---------- rAF motion engine ---------- */
@@ -808,7 +925,9 @@
     // Spring/damping with substeps keeps the integration stable at any refresh rate.
     const spring = intent.behavior === 'sleeping' ? 3.4 : 7;
     const damping = intent.behavior === 'sleeping' ? 6 : 4.4;
-    const speed = intent.behavior === 'sleeping' ? 44 : intent.behavior === 'guiding' ? 200 : 145;
+    const speed = intent.behavior === 'sleeping' ? 44
+      : motions.matches ? Math.min(106, Math.max(75, Math.max(world.w, world.h) * .095))
+      : intent.behavior === 'guiding' ? 200 : 145;
     const steps = Math.max(1, Math.ceil(dt * 120));
     const step = dt / steps;
     // Holding keeps the body settled; only a new intent may change the target.
@@ -840,9 +959,9 @@
     motion.y = clamp(motion.y, world.y + world.edge, Math.max(world.y + world.edge, world.y + world.h - world.edge - d));
     motion.targetX = clamp(motion.targetX, world.x + world.edge, Math.max(world.x + world.edge, world.x + world.w - world.edge - d));
     motion.targetY = clamp(motion.targetY, world.y + world.edge, Math.max(world.y + world.edge, world.y + world.h - world.edge - d));
-    positionLayer.style.transform = `translate3d(${motion.x.toFixed(2)}px, ${motion.y.toFixed(2)}px, 0)`;
-
     const speedNow = Math.hypot(motion.vx, motion.vy);
+    const { nx, ny, squeeze } = updateEdgeFlight(dt, speedNow);
+    positionLayer.style.transform = `translate3d(${(motion.x + edgeShift.x).toFixed(2)}px, ${(motion.y + edgeShift.y).toFixed(2)}px, 0)`;
     const stretch = Math.min(speedNow / 160, 1);
     const age = (world.now - pressAt) / 1000;
     const recoil = age < .55 ? .058 * Math.sin(age * 22) * Math.exp(-age * 7) : 0;
@@ -865,9 +984,9 @@
     const tilt = clamp(motion.vx / 135, -1, 1) * 5;
     const axis = speedNow > 5 ? Math.atan2(motion.vy, motion.vx) : 0;
     const c = Math.cos(axis), v = Math.sin(axis), k = stretch * .030, q = stretch * -.014;
-    const a = 1 + c*c*k + v*v*q + recoil*.45;
+    const a = 1 + c*c*k + v*v*q + recoil*.45 - nx*nx*squeeze + ny*ny*squeeze*.42;
     const b = c*v*(k-q);
-    const e = 1 + v*v*k + c*c*q - recoil + voiceLevel*.012;
+    const e = 1 + v*v*k + c*c*q - recoil + voiceLevel*.012 - ny*ny*squeeze + nx*nx*squeeze*.42;
     motionLayer.style.transform = `translateY(${drift.toFixed(2)}px) rotate(${tilt.toFixed(2)}deg) matrix(${a},${b},${b},${e},0,0)`;
     bodyLayer.style.setProperty('--voice', voiceLevel.toFixed(3));
 
@@ -879,7 +998,8 @@
       const userBox = !moving && signal.clicked && world.now - signal.clickedAt < 1800
         ? signal.clickedPoint : null;
       const recent = world.now - signal.lastPointerAt < 1450;
-      const look = tourBox
+      const look = (edgeFlight && edgeFlight.phase !== 'rebound' ? { x: cx + nx * 100, y: cy + ny * 100 } : null)
+        || tourBox
         || (emotion === 'thinking' ? { x: cx + 46, y: cy - 50 } : null)
         || (moving ? { x: motion.targetX + d / 2, y: motion.targetY + d / 2 } : null)
         || userBox
@@ -912,16 +1032,9 @@
       needsLayout = false;
     }
     updateTour(now);
-    if (motions.matches) {
-      motion.vx = motion.vy = 0;
-      if (tourFlight?.targeted || intent.task?.behavior === 'approaching') {
-        motion.x = motion.targetX;
-        motion.y = motion.targetY;
-      }
-      positionLayer.style.transform = `translate3d(${motion.x.toFixed(2)}px,${motion.y.toFixed(2)}px,0)`;
-    } else update(dt);
+    update(dt);
     if (open) placeBubble();
-    if (!motions.matches || (tourFlight && !tourFlight.revealed)) frame = requestAnimationFrame(tick);
+    frame = requestAnimationFrame(tick);
   }
 
   function scheduleFrame(layoutOnly = false) {
@@ -963,6 +1076,8 @@
       positionLayer.style.transform = `translate3d(${motion.x}px, ${motion.y}px, 0)`;
       signal.scrollY = window.scrollY;
     } else if (old.w !== view.w || old.h !== view.h || old.x !== view.x || old.y !== view.y) {
+      cancelEdgeFlight();
+      edgeShift.x = edgeShift.y = 0;
       const maxX = view.x + view.w - world.edge - d, maxY = view.y + view.h - world.edge - d;
       motion.x = clamp(motion.x, view.x + world.edge, maxX);
       motion.y = clamp(motion.y, view.y + world.edge, maxY);
@@ -1490,6 +1605,7 @@
   function togglePanel(show, restoreFocus = false) {
     if (show && (!ready || suppressed || userHidden)) return false;
     if (show && !open) {
+      cancelEdgeFlight();
       panelSide = null;
       motion.targetX = motion.x;
       motion.targetY = motion.y;
@@ -1997,6 +2113,9 @@
     layout(true);
     world.now = performance.now();
     intent.nextDecision = world.now + rand(1200, 2600);
+    // A preview/test may opt into an earlier first stunt without changing production cadence.
+    nextEdgeAt = world.now + (Number.isFinite(config.edgeTrickDelayMs)
+      ? clamp(config.edgeTrickDelayMs, 1200, 90000) : rand(18000, 33000));
     arbitrate();
     scheduleFrame();
   }
