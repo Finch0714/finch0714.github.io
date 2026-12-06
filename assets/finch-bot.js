@@ -1,0 +1,1683 @@
+/* Pearl is an autonomous 2D companion living in viewport coordinates.
+   window.Pearl is the primary API; window.FinchBot remains an alias.
+   Public API: setEmotion, moveTo, guide, setReplyProvider, home, applyDirective, getState.
+   home() requests a safe resting place; the bottom-right is only Pearl's birthplace.
+   Optional window.PEARL_CHAT_TRANSPORT(question, {signal, onDelta}) streams a reply.
+   Optional window.PEARL_CONFIG / window.FINCH_BOT_CONFIG values: diameter, inset,
+   sleepAfterMs, replyProvider. No letter-page question is ever sent to an external model. */
+(function () {
+  'use strict';
+
+  const script = document.currentScript;
+  if (window.Pearl || !script || !document.body.attachShadow) return;
+  const page = script.dataset.botPage;
+  const privatePage = page === 'letter';
+  const siteRoot = new URL('../', script.src);
+  const config = window.PEARL_CONFIG || window.FINCH_BOT_CONFIG || {};
+  const astrBot = privatePage ? null : createAstrBotTransport();
+  const motions = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const visualViewport = window.visualViewport;
+  const synthesis = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function'
+    ? window.speechSynthesis : null;
+  const emotions = ['idle', 'happy', 'thinking', 'listening', 'speaking', 'curious', 'sleeping', 'confused', 'surprised'];
+  const behaviors = ['wandering', 'hovering', 'observing', 'following', 'approaching', 'avoiding',
+    'guiding', 'interacting', 'resting', 'sleeping'];
+  const size = Number.isFinite(config.diameter) ? Math.max(40, config.diameter) : 64;
+  const inset = Number.isFinite(config.inset) ? Math.max(8, config.inset) : 24;
+  const sleepAfter = Number.isFinite(config.sleepAfterMs) ? Math.max(1000, config.sleepAfterMs) : 90000;
+  let provider = typeof config.replyProvider === 'function' && !privatePage ? config.replyProvider : null;
+
+  const publicPages = {
+    'index.html': ['网站入口', /入口|首页|home|index/i],
+    'about.html': ['关于 Finch', /关于|finch|简介|联系|工具|功能|about/i],
+    'startpage.html': ['起始页', /起始|搜索|磁贴|时钟|startpage/i],
+    'mcquery.html': ['MC \u667A\u80FD\u67E5\u8BE2', /minecraft|\bmc\b|\u6211\u7684\u4E16\u754C|\u6B63\u7248\u76AE\u80A4|\u73A9\u5BB6|mcquery/i],
+    'steaminfo.html': ['Steam 游戏库', /steam|游戏库|游戏时长/i],
+    'status.html': ['家庭服务器', /家庭服务器|服务器|主机|cpu|温度|容器|状态|status/i],
+    'stats.html': ['访客统计', /访客|浏览量|统计|stats/i],
+    'cps.html': ['点击速度测试', /cps|点击|手速/i],
+    'reactiontest.html': ['反应速度测试', /反应|reaction/i],
+    'rank.html': ['夯到拉排行生成器', /排行|排名|rank/i],
+    'changelog.html': ['更新日志', /更新|日志|版本|changelog/i],
+  };
+  const pageTargets = {
+    index: [['#init-btn', '进入网站', '从这里进入 About，查看站点的所有功能。']],
+    about: [
+      ['#intro-title', '关于 Finch', '这里有 Finch 的个人简介。'],
+      ['#features-title', '全部功能', '这里集中展示了站内的小工具和页面。'],
+      ['#visit-title', '访客统计', '在这里可以找到访客统计入口。'],
+    ],
+    startpage: [
+      ['#clock-toggle', '时钟', '这里显示时间和日期。'],
+      ['#search', '网页搜索', '在这里选择搜索引擎并搜索网页。'],
+      ['#board', '磁贴', '可以把常用网站的快捷方式放在磁贴区。'],
+    ],
+    '404': [['#logo-text', '返回入口', '点击 Finch 标志即可回到网站入口。']],
+    cps: [['#hint-text', '点击速度测试提示', '开始测试后，Pearl 会让出点击区域。']],
+    reactiontest: [['#main-text', '反应测试提示', '等测试区域变绿再点击。测试过程中 Pearl 会暂时收起。']],
+    stats: [['h1', '访客统计', '这页汇总浏览量、访问趋势和访问来源。']],
+  };
+  const watchedSelector = [
+    'p', 'article', 'section > h1, section > h2, h1, h2, h3', 'li', 'blockquote',
+    'pre', 'table', 'img', 'figure', 'video', 'iframe', 'canvas',
+    'input, textarea, select, [contenteditable="true"]', 'button, a[role="button"]',
+    'nav, header, [role="dialog"], [class*="dialog"], [class*="modal"]',
+    '[class*="card"], [class*="tile"], [class*="panel"], [class*="game"], [class*="test-area"]',
+    '#result-dialog', '#test-area', '#count-display', '#start-node',
+  ].join(',');
+
+  // An unknown element avoids light-DOM author rules overriding :host styles.
+  const host = document.createElement('pearl-world');
+  host.className = 'pearl-world';
+  host.hidden = true;
+  const shadow = host.attachShadow({ mode: 'open' });
+  const css = document.createElement('link');
+  css.rel = 'stylesheet';
+  css.href = new URL('finch-bot.css', script.src).href;
+  const template = document.createElement('template');
+  template.innerHTML = `
+    <div class="pearl-position" data-emotion="idle" data-behavior="resting">
+      <span class="bot-ground" aria-hidden="true"></span>
+      <div class="pearl-body">
+        <button class="bot-launcher" type="button" aria-label="${privatePage ? '打开 Pearl 导览' : '与 Pearl 聊天'}" aria-haspopup="dialog" aria-expanded="false" aria-controls="pearl-panel">
+          <span class="pearl-face"><span class="pearl-gaze"><i class="bot-eye"></i><i class="bot-eye"></i></span></span>
+        </button>
+      </div>
+    </div>
+    <div class="bot-marker" aria-hidden="true" hidden></div>
+    <section class="bot-panel" id="pearl-panel" role="dialog" aria-labelledby="pearl-title" hidden>
+      <header>
+        <span class="bot-avatar" aria-hidden="true"></span>
+        <h2 id="pearl-title">Pearl</h2>
+        <button class="bot-close" type="button" aria-label="关闭聊天"><span aria-hidden="true">×</span></button>
+      </header>
+      <div class="bot-log" role="log" aria-label="聊天记录" tabindex="0"></div>
+      <p class="bot-status" role="status"></p>
+      <div class="bot-footer">
+        <form class="bot-form">
+          <div class="bot-input">
+            <input aria-label="消息" placeholder="说声你好，或问问站内功能" maxlength="300" autocomplete="off" enterkeyhint="send" required />
+          </div>
+          <button class="bot-send" type="submit">发送</button>
+        </form>
+        <div class="bot-row bot-actions">
+          <button class="bot-tour-start" type="button">开始导览</button>
+          <button class="bot-directory" type="button">站点入口</button>
+          <button class="bot-read" type="button" hidden>朗读回复</button>
+        </div>
+      </div>
+      <div class="bot-tour" hidden>
+        <p class="bot-step" role="status" aria-atomic="true"></p>
+        <a class="bot-destination" hidden></a>
+        <div class="bot-row">
+          <button class="bot-prev" type="button">上一步</button>
+          <button class="bot-next" type="button">下一步</button>
+          <button class="bot-exit" type="button">退出导览</button>
+        </div>
+      </div>
+    </section>`;
+  shadow.append(css, template.content);
+  const find = (name) => shadow.querySelector(name);
+  const positionLayer = find('.pearl-position');
+  const bodyLayer = find('.pearl-body');
+  const launcher = find('.bot-launcher');
+  const face = find('.pearl-gaze');
+  const marker = find('.bot-marker');
+  const panel = find('.bot-panel');
+  const log = find('.bot-log');
+  const status = find('.bot-status');
+  const form = find('.bot-form');
+  const input = find('input');
+  const send = find('.bot-send');
+  const read = find('.bot-read');
+  const start = find('.bot-tour-start');
+  const tourPanel = find('.bot-tour');
+  const previous = find('.bot-prev');
+  const next = find('.bot-next');
+  const destination = find('.bot-destination');
+
+  // The single arbitration timer: it owns all timed-out, deadlines and intent decisions.
+  // requestAnimationFrame only integrates motion; it never starts a competing timer.
+  const motion = { x: 0, y: 0, vx: 0, vy: 0, targetX: 0, targetY: 0 };
+  const world = { x: 0, y: 0, w: 0, h: 0, diameter: size, edge: 8, now: 0 };
+  const eyes = { x: 0, y: 0, tx: 0, ty: 0 };
+  const signal = {
+    pointer: null, pointerSpeed: 0, hover: null, clicked: null, focus: null,
+    scrollY: window.scrollY, scrollDir: 0, scrollGlanceUntil: 0, scrollSettled: -Infinity,
+    lastPointerAt: 0, scrollPending: false,
+    route: location.href, reading: false, quietUntil: -Infinity, nextScanAt: 0,
+  };
+  const intent = {
+    behavior: 'resting', until: 0, gaze: null, gazeUntil: 0, deferUntil: 0,
+    nextDecision: 0, task: null, taskUntil: 0, holdUntil: 0,
+    suppressWander: false, lastClickSurprise: 0, lastApproachSurprise: 0,
+  };
+  const visible = new Set();
+  const rectCache = new WeakMap();
+  // Environment sensing is sampled, not recomputed on every mouse or scroll event.
+  const env = { avoid: [], reading: null, at: -Infinity, scrollAt: -Infinity, watched: 0 };
+  let ready = false;
+  let open = false;
+  let typing = false;
+  let expression = null;
+  let pending = null;
+  let voice = null;
+  let outputUntil = 0;
+  let timer = 0;
+  let lastReply = '';
+  let lastActivity = Date.now();
+  let tour = null;
+  let suppressed = false;
+  let frame = 0;
+  let lastFrame = 0;
+  let directiveOverride = null;
+  let streamBubble = null;
+  let streamText = '';
+  let blink = { until: 0, end: 0, duration: 130 };
+  let nextBlink = 0;
+  let needsLayout = false;
+  let emotion = 'idle';
+  let intersectionObserver = null;
+  let resizeObserver = null;
+  let routeObserver = null;
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+  /* ---------- environment ---------- */
+
+  function viewport() {
+    const root = document.documentElement;
+    const safe = getComputedStyle(host);
+    const left = visualViewport ? visualViewport.offsetLeft : 0;
+    const top = visualViewport ? visualViewport.offsetTop : 0;
+    const x = Math.max(left, parseFloat(safe.paddingLeft) || 0);
+    const y = Math.max(top, parseFloat(safe.paddingTop) || 0);
+    const right = Math.min(left + (visualViewport ? visualViewport.width : root.clientWidth),
+      root.clientWidth - (parseFloat(safe.paddingRight) || 0));
+    const bottom = Math.min(top + (visualViewport ? visualViewport.height : root.clientHeight),
+      root.clientHeight - (parseFloat(safe.paddingBottom) || 0));
+    return { x, y, w: Math.max(0, right - x), h: Math.max(0, bottom - y) };
+  }
+
+  function overlap(a, b) {
+    if (!b) return 0;
+    return Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x))
+      * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  }
+
+  function bounds(element, padding = 0) {
+    if (!element || !element.isConnected || !element.getClientRects().length) return null;
+    const r = element.getBoundingClientRect();
+    return { x: r.left - padding, y: r.top - padding, w: r.width + 2 * padding, h: r.height + 2 * padding };
+  }
+
+  function isBotNode(element) {
+    return element === host || element === launcher || Boolean(element && shadow.contains(element));
+  }
+
+  function important(element) {
+    if (!(element instanceof Element) || !element.isConnected) return null;
+    if (isBotNode(element) || element.closest('script, style')) return null;
+    const r = element.getBoundingClientRect();
+    if (r.width < 12 || r.height < 12 || r.bottom < world.y || r.top > world.y + world.h
+      || r.right < world.x || r.left > world.x + world.w) return null;
+    let weight = 0;
+    let text = false;
+    let focusable = false;
+    if (element.matches('#letter-password, input[type="password"], input, textarea, select, [contenteditable="true"], button, a[role="button"], video, iframe, canvas, [role="dialog"], [class*="dialog"], [class*="modal"], #test-area, #count-display, #start-node')) {
+      weight = 3.4;
+      focusable = true;
+    } else if (element.matches('nav, header, [class*="card"], [class*="tile"], [class*="panel"], img, figure, [class*="game"]')) {
+      weight = 2.4;
+    } else if (element.matches('h1, h2, h3, p, article, li, blockquote, pre, table')) {
+      weight = 2;
+      text = true;
+    }
+    if (!weight) return null;
+    const box = { x: r.left - (focusable ? 10 : 6), y: r.top - 6,
+      w: r.width + (focusable ? 20 : 12), h: r.height + 12 };
+    return { weight, text, box };
+  }
+
+  function sampleEnvironment() {
+    // Cached sampling: one pass over visible content per decision, not per pointer event.
+    if (world.now - env.at < 220 && world.now >= env.scrollAt) return env;
+    env.at = world.now;
+    env.scrollAt = signal.scrollSettled;
+    const avoid = [];
+    const blocks = [];
+    let count = 0;
+    for (const element of visible) {
+      if (count >= 110) break;
+      if (!(element instanceof Element)) continue;
+      const info = important(element);
+      if (!info) continue;
+      count++;
+      avoid.push({ ...info.box, weight: info.weight });
+      if (info.text && info.box.w > 100 && info.box.h > 24) blocks.push(info.box);
+    }
+    const add = (element, weight) => {
+      if (!element) return;
+      const box = bounds(element, 8);
+      if (box && overlap({ x: world.x, y: world.y, w: world.w, h: world.h }, box)) {
+        avoid.push({ ...box, weight });
+      }
+    };
+    if (open) add(panel, 4);
+    add(signal.focus, 3);
+    add(signal.hover, 2.5);
+    const step = tour && tour.steps[tour.index];
+    if (step && step.target) add(step.target, 4);
+    const gameSelectors = { cps: '#count-display, #result-dialog', reactiontest: '#test-area, #result-dialog', luckydraw: '#start-node' }[page];
+    if (gameSelectors) for (const node of document.querySelectorAll(gameSelectors)) add(node, 4);
+    // A reading region is a cluster of text currently in view.
+    let reading = null;
+    if (blocks.length) {
+      const x = Math.min.apply(null, blocks.map((b) => b.x));
+      const y = Math.min.apply(null, blocks.map((b) => b.y));
+      const right = Math.max.apply(null, blocks.map((b) => b.x + b.w));
+      const bottom = Math.max.apply(null, blocks.map((b) => b.y + b.h));
+      const region = { x, y, w: right - x, h: bottom - y };
+      if (overlap(region, { x: world.x, y: world.y, w: world.w, h: world.h }) > world.w * world.h * .16) reading = region;
+    }
+    env.avoid = avoid;
+    env.reading = reading;
+    env.watched = count;
+    return env;
+  }
+
+  function obstacles() {
+    return sampleEnvironment().avoid;
+  }
+
+  function readingRegion() {
+    return sampleEnvironment().reading;
+  }
+
+  function scorePoint(x, y, avoid, extra) {
+    const d = world.diameter;
+    const box = { x: x - 9, y: y - 9, w: d + 18, h: d + 18 };
+    if (x < world.x + world.edge || y < world.y + world.edge
+      || x + d > world.x + world.w - world.edge || y + d > world.y + world.h - world.edge) return -Infinity;
+    let score = 14;
+    for (const item of avoid) {
+      const area = overlap(box, item);
+      if (area > 0) score -= (item.weight || 2) * (2 + area / (d * d) * 9);
+    }
+    const reading = readingRegion();
+    if (reading && overlap(box, reading) > 0) score -= 8;
+    const cx = x + d / 2;
+    const cy = y + d / 2;
+    const edgeX = Math.min(cx - world.x, world.x + world.w - cx);
+    const edgeY = Math.min(cy - world.y, world.y + world.h - cy);
+    score += Math.min(6, Math.min(edgeX, edgeY) / 45); // prefer margins / card gaps
+    const distance = Math.hypot(cx - (motion.x + d / 2), cy - (motion.y + d / 2));
+    score -= Math.min(9, distance / 110); // no pointless long trips
+    const center = Math.hypot(cx - (world.x + world.w / 2), cy - (world.y + world.h / 2));
+    score -= Math.max(0, center - Math.min(world.w, world.h) * .42) / 160;
+    if (extra) score += extra;
+    return score;
+  }
+
+  /* ---------- where to go next ----------
+     A grid score alone has no motive, so every winner looks equally arbitrary.
+     Instead: pick a reason first (a thing to inspect, the band of content that
+     just scrolled in, a short stroll in the travel direction, or a rest spot),
+     then turn that reason into a landing point. */
+
+  function contentTargets() {
+    const found = [];
+    for (const element of visible) {
+      if (!(element instanceof Element)) continue;
+      if (!element.matches('[class*="card"], [class*="tile"], h1, h2, figure, img, [class*="button"]')) continue;
+      const box = bounds(element, 6);
+      if (!box || box.w < 40 || box.h < 24) continue;
+      if (overlap(box, { x: world.x, y: world.y, w: world.w, h: world.h }) <= 0) continue;
+      found.push({ element, box, area: box.w * box.h });
+    }
+    return found;
+  }
+
+  // Distance from the ball to a box's centre, used to keep trips reasonable.
+  function distanceTo(box) {
+    const d = world.diameter;
+    return Math.hypot(box.x + box.w / 2 - (motion.x + d / 2), box.y + box.h / 2 - (motion.y + d / 2));
+  }
+
+  // The strip of viewport that entered when the user scrolled, in the current
+  // travel direction. Landing here reads as "going along to see what's next".
+  function newBand() {
+    if (!signal.scrollDir) return null;
+    const margin = 46;
+    const depth = Math.min(world.h * .34, 260);
+    if (signal.scrollDir > 0) {
+      return { x: world.x, y: world.y + world.h - depth, w: world.w, h: depth - margin };
+    }
+    return { x: world.x, y: world.y + margin, w: world.w, h: depth - margin };
+  }
+
+  function chooseGoal(roll) {
+    const avoid = obstacles();
+    const d = world.diameter;
+    const band = newBand();
+    const content = contentTargets();
+
+    // 1) Something worth inspecting, if it is within a natural travelling distance.
+    const near = content
+      .filter((item) => distanceTo(item.box) < Math.min(world.w, world.h) * .72)
+      .sort((a, b) => distanceTo(a.box) - distanceTo(b.box));
+    if (roll < .34 && near.length) {
+      const pickOne = near[Math.floor(Math.random() * Math.min(3, near.length))];
+      const spot = safePoint(avoid, pickOne.box, null);
+      if (spot) {
+        return { spot, gaze: { x: pickOne.box.x + pickOne.box.w / 2, y: pickOne.box.y + pickOne.box.h / 2 },
+          behavior: 'approaching', hold: rand(7000, 13000) };
+      }
+    }
+
+    // 2) Follow the scroll: land inside the freshly revealed band.
+    if (roll < .58 && band) {
+      const mid = { x: band.x + band.w * (.2 + Math.random() * .6), y: band.y + band.h * (.35 + Math.random() * .3) };
+      const spot = safePoint(avoid, band, { x: mid.x - d / 2, y: mid.y - d / 2 });
+      if (spot) {
+        return { spot, gaze: mid, behavior: 'following', hold: rand(5000, 9000) };
+      }
+    }
+
+    // 3) A short stroll: keep travelling the way the page is moving, or a random-ish
+    //    direction that is still a real trip, not a twitch.
+    if (roll < .92) {
+      const dirX = (Math.random() - .5) * 2;
+      const dirY = signal.scrollDir || (Math.random() - .5) * 2;
+      const reach = rand(120, Math.min(320, Math.min(world.w, world.h) * .42));
+      const want = { x: motion.x + dirX * reach, y: motion.y + dirY * reach };
+      const spot = safePoint(avoid, null, want);
+      if (spot && Math.hypot(spot.x - motion.x, spot.y - motion.y) > 70) {
+        return { spot, behavior: 'wandering', hold: rand(8000, 16000) };
+      }
+    }
+
+    return null;
+  }
+
+  function safePoint(avoid, focus, near) {
+    const d = world.diameter;
+    const minX = world.x + world.edge;
+    const minY = world.y + world.edge;
+    const maxX = world.x + world.w - world.edge - d;
+    const maxY = world.y + world.h - world.edge - d;
+    if (maxX < minX || maxY < minY) return null;
+    const spots = [];
+    const cols = clamp(Math.round(world.w / 90), 3, 12);
+    const rows = clamp(Math.round(world.h / 90), 3, 10);
+    for (let i = 0; i < cols; i++) {
+      for (let j = 0; j < rows; j++) {
+        // Deterministic grid: jittering each cell made the whole score table
+        // shuffle between decisions, so the winner flipped to a far cell.
+        const x = clamp(minX + (maxX - minX) * (i + .5) / cols, minX, maxX);
+        const y = clamp(minY + (maxY - minY) * (j + .5) / rows, minY, maxY);
+        const bias = focus ? Math.max(0, 5 - Math.hypot(x + d / 2 - (focus.x + focus.w / 2),
+          y + d / 2 - (focus.y + focus.h / 2)) / 100) : 0;
+        const proximity = near ? Math.max(0, 3 - Math.hypot(x - near.x, y - near.y) / 160) : 0;
+        spots.push({ x, y, score: scorePoint(x, y, avoid, bias + proximity) });
+      }
+    }
+    // Also consider the margins of interesting content, where Pearl can observe it.
+    if (focus) {
+      const around = [
+        { x: focus.x + focus.w + 14, y: focus.y + focus.h / 2 - d / 2 },
+        { x: focus.x - d - 14, y: focus.y + focus.h / 2 - d / 2 },
+        { x: focus.x + focus.w / 2 - d / 2, y: focus.y - d - 14 },
+        { x: focus.x + focus.w / 2 - d / 2, y: focus.y + focus.h + 14 },
+      ];
+      for (const point of around) {
+        const x = clamp(point.x, minX, maxX);
+        const y = clamp(point.y, minY, maxY);
+        spots.push({ x, y, score: scorePoint(x, y, avoid, 7) });
+      }
+    }
+    spots.sort((a, b) => b.score - a.score);
+    const best = spots[0];
+    return best && Number.isFinite(best.score) ? { x: best.x, y: best.y } : null;
+  }
+
+  function resolveTarget(target) {
+    if (target == null) return null;
+    if (typeof target === 'string') {
+      let element = null;
+      try {
+        const named = pageTargets[target];
+        element = document.getElementById(target) || document.querySelector(target)
+          || (named && document.querySelector(named[0][0]));
+        if (!element) element = document.querySelector(`[id*="${target}" i], [data-section*="${target}" i]`);
+      } catch (error) { /* invalid selector */ }
+      if (element && bounds(element, 6)) return { element, box: bounds(element, 6) };
+      const file = Object.keys(publicPages).find((name) => name.startsWith(target + '.') || name === target)
+        || (pageTargets[target] && target + '.html');
+      if (file && publicPages[file]) return { file };
+      return null;
+    }
+    if (typeof target === 'object' && Number.isFinite(target.x) && Number.isFinite(target.y)) {
+      return { point: { x: target.x, y: target.y } };
+    }
+    if (target instanceof Element) {
+      const box = bounds(target, 6);
+      return box ? { element: target, box } : null;
+    }
+    return null;
+  }
+
+  /* ---------- behavior state machine ---------- */
+
+  // Review the situation every 3s, but a review is only a chance to change
+  // course — not an order to move. Short cycles without this rule read as
+  // constant twitching.
+  const DECISION_MS = 3000;
+
+  function setBehavior(name, duration, options = {}) {
+    if (!behaviors.includes(name)) return false;
+    intent.behavior = name;
+    intent.until = world.now + duration;
+    if (options.task || options.releaseTask) {
+      intent.task = options.task || null;
+      intent.taskUntil = options.task ? world.now + duration : 0;
+    }
+    intent.suppressWander = Boolean(intent.task);
+    intent.nextDecision = Math.min(intent.until, world.now + DECISION_MS);
+    if (options.gaze) {
+      intent.gaze = options.gaze;
+      intent.gazeUntil = world.now + Math.min(duration, 1400);
+    }
+    positionLayer.dataset.behavior = name;
+    host.dataset.behavior = name;
+    return true;
+  }
+
+  function glanceToward(x, y, ms = 900) {
+    intent.gaze = { x, y };
+    intent.gazeUntil = world.now + ms;
+  }
+
+  function aimAt(x, y, options = {}) {
+    const d = world.diameter;
+    const point = {
+      x: clamp(x, world.x + world.edge, world.x + world.w - world.edge - d),
+      y: clamp(y, world.y + world.edge, world.y + world.h - world.edge - d),
+    };
+    if (options.avoid !== false) {
+      const refined = safePoint(obstacles(), null, point);
+      if (refined && Math.hypot(refined.x - point.x, refined.y - point.y) < 190) point.x = refined.x, point.y = refined.y;
+    }
+    glanceToward(point.x + d / 2, point.y + d / 2);
+    // Ignore micro-corrections: resampling the grid on every decision used to
+    // retarget by tens of pixels and read as an occasional jump.
+    const moved = Math.hypot(point.x - motion.targetX, point.y - motion.targetY);
+    if (options.force !== true && moved < 26) return point;
+    // Eyes lead, body follows after a short, deliberate delay.
+    intent.holdUntil = 0;
+    intent.deferUntil = world.now + (options.delay == null ? 340 : options.delay);
+    motion.targetX = point.x;
+    motion.targetY = point.y;
+    return point;
+  }
+
+  function holdHere(duration) {
+    // Never yank the target back onto the body: that kills in-flight motion and
+    // looks like a snap. Just stop issuing new goals for a while.
+    intent.holdUntil = world.now + duration;
+  }
+
+  function chooseAutonomous() {
+    if (motions.matches || document.hidden || suppressed) {
+      setBehavior('resting', 3000);
+      return;
+    }
+    if (open || pending || typing || voice) {
+      setBehavior('interacting', 5000);
+      holdHere(2600);
+      return;
+    }
+    const idleFor = Date.now() - lastActivity;
+    if (idleFor > sleepAfter) {
+      const avoid = obstacles();
+      const spot = safePoint(avoid, null, { x: motion.x, y: motion.y }) || { x: motion.x, y: motion.y };
+      aimAt(spot.x, spot.y, { delay: 500 });
+      setBehavior('sleeping', 10000);
+      return;
+    }
+    const reading = readingRegion();
+    if (reading && signal.scrollPending) {
+      // Scroll just settled: observe the newly entered content and settle nearby.
+      signal.scrollPending = false;
+      const spot = safePoint(obstacles(), reading) || { x: motion.x, y: motion.y };
+      aimAt(spot.x, spot.y, { delay: 720 });
+      setBehavior('following', rand(5000, 8000));
+      return;
+    }
+    if (reading && Math.random() < .45) {
+      // Reading quietly: a long, still pause; no proactive bubbles, no text covering.
+      const spot = safePoint(obstacles(), reading) || { x: motion.x, y: motion.y };
+      aimAt(spot.x, spot.y, { delay: 700 });
+      holdHere(rand(5000, 9000));
+      setBehavior('resting', rand(8000, 13000));
+      return;
+    }
+
+    const roll = Math.random();
+    const avoid = obstacles();
+    const hovered = signal.hover && !isBotNode(signal.hover) ? bounds(signal.hover, 4) : null;
+    const travelling = Math.hypot(motion.vx, motion.vy) > 22
+      || Math.hypot(motion.targetX - motion.x, motion.targetY - motion.y) > 45;
+
+    // Still on the way somewhere: let it finish the trip instead of re-aiming.
+    if (travelling && roll < .78) {
+      intent.nextDecision = world.now + DECISION_MS;
+      return;
+    }
+
+    // Ducked out of the way of a fast pointer: a real reason to move.
+    if (signal.pointerSpeed > 900 && roll < .2) {
+      const spot = safePoint(avoid, null, { x: motion.x, y: motion.y });
+      if (spot) aimAt(spot.x, spot.y, { delay: 180 });
+      setBehavior('avoiding', rand(8000, 12000));
+      return;
+    }
+
+    // Resting and watching are ends in themselves; they break up the flying.
+    // At a 3s cadence this needs to win often, or Pearl never sits still.
+    if (roll < .42) {
+      const look = hovered || contentTargets().sort((a, b) => distanceTo(a.box) - distanceTo(b.box))[0];
+      if (look) glanceToward(look.box.x + look.box.w / 2, look.box.y + look.box.h / 2, rand(2400, 4000));
+      // Re-aim only if the current resting spot no longer sits in free space.
+      const spot = safePoint(avoid, null, { x: motion.x, y: motion.y });
+      if (spot && Math.hypot(spot.x - motion.x, spot.y - motion.y) > 60) aimAt(spot.x, spot.y, { delay: 700 });
+      else holdHere(rand(2600, 5200));
+      setBehavior('resting', rand(6000, 12000));
+      return;
+    }
+
+    const goal = chooseGoal(roll);
+    if (!goal) {
+      // Nowhere better to be: settle where we are and breathe.
+      holdHere(rand(3000, 6000));
+      setBehavior('hovering', rand(6000, 12000));
+      return;
+    }
+    aimAt(goal.spot.x, goal.spot.y, { delay: rand(320, 700) });
+    if (goal.gaze) glanceToward(goal.gaze.x, goal.gaze.y, rand(2400, 3600));
+    setBehavior(goal.behavior, goal.hold);
+  }
+
+  function releaseDirective() {
+    if (!intent.task) return;
+    intent.task = null;
+    intent.taskUntil = 0;
+    intent.suppressWander = false;
+    directiveOverride = null;
+    expression = null;
+    setBehavior('hovering', rand(1400, 2800), { releaseTask: true });
+    // No nested arbitrate(): the caller owns the single timer.
+  }
+
+  function arbitrate() {
+    clearTimeout(timer);
+    timer = 0;
+    world.now = performance.now();
+    const now = Date.now();
+
+    // Expiring low-level state (replies, voice, expressions, sleep, blinks).
+    if (pending && pending.until <= now) {
+      const request = pending;
+      pending = null; // before any awaits, so submit() cannot double-handle it
+      request.controller.abort();
+      const local = localReply(request.question);
+      finishLocalFallback(local, '回复超时，已切回本地导览。');
+    }
+    if (voice && voice.until <= now) stopVoice('朗读结束。');
+    if (expression && expression.until <= now) expression = null;
+    if (directiveOverride && directiveOverride.until <= now) directiveOverride = null;
+    if (intent.task && intent.taskUntil <= world.now) releaseDirective();
+    if (!blink.end && now >= nextBlink && !motions.matches && emotion !== 'sleeping') {
+      blink = { until: now, end: now + blink.duration, duration: rand(105, 165) };
+      nextBlink = now + rand(2600, 7200);
+    }
+    if (blink.end && now > blink.end) blink = { until: 0, end: 0, duration: blink.duration };
+    positionLayer.toggleAttribute('data-blink', Boolean(blink.end && now >= blink.until && now < blink.end));
+
+    const asleep = !typing && !pending && !voice && !open && !tour
+      && now >= lastActivity + sleepAfter;
+    // A model-sent emotion outranks the streaming placeholder while it lives,
+    // so the face actually changes during/after a reply instead of staying on
+    // thinking/speaking for the whole stream.
+    emotion = voice ? 'speaking'
+      : asleep ? 'sleeping'
+      : directiveOverride ? directiveOverride.name
+      : pending && !directiveOverride ? 'thinking'
+      : typing ? 'listening'
+      : outputUntil > now && !directiveOverride ? 'speaking'
+      : expression ? expression.name
+      : 'idle';
+    if (positionLayer.dataset.emotion !== emotion) positionLayer.dataset.emotion = emotion;
+    host.dataset.emotion = emotion;
+    signal.reading = Boolean(readingRegion()) || typing;
+    // Input/scroll quiet windows are merged into decision scheduling, not a permanent lock.
+    const quiet = typing || signal.focus && signal.focus.matches('input, textarea, select, [contenteditable="true"]')
+      || (Number.isFinite(signal.quietUntil) && world.now < signal.quietUntil);
+
+    // One place resolves behavior priority: task > chat/tour > reduced motion > sleep > idle.
+    if (intent.task && intent.behavior !== intent.task.behavior) {
+      setBehavior(intent.task.behavior, Math.max(0, intent.taskUntil - world.now), { task: intent.task });
+    } else if (tour) {
+      if (intent.behavior !== 'guiding') setBehavior('guiding', 4000);
+      intent.nextDecision = world.now + 4000;
+    } else if (open || pending || typing || voice) {
+      if (intent.behavior !== 'interacting') {
+        setBehavior('interacting', 5000);
+        holdHere(2600);
+      }
+      intent.nextDecision = world.now + 5000;
+    } else if (suppressed || motions.matches || document.hidden) {
+      if (intent.behavior !== 'resting') setBehavior('resting', 3000);
+      intent.nextDecision = world.now + 3000;
+    } else if (asleep) {
+      if (intent.behavior !== 'sleeping') {
+        const spot = safePoint(obstacles(), null, { x: motion.x, y: motion.y });
+        if (spot) aimAt(spot.x, spot.y, { delay: 500 });
+        setBehavior('sleeping', 10000);
+      }
+      intent.nextDecision = world.now + 10000;
+    } else if (quiet && world.now < intent.nextDecision) {
+      // Hold the current intention; the decision already scored away from text/inputs.
+      intent.nextDecision = Math.max(intent.nextDecision,
+        Number.isFinite(signal.quietUntil) ? signal.quietUntil : world.now + 900);
+    } else if (world.now >= intent.nextDecision
+      || (signal.scrollPending && world.now >= signal.scrollSettled + 900 && intent.behavior !== 'guiding')) {
+      chooseAutonomous();
+    }
+
+    send.disabled = Boolean(pending);
+    read.hidden = !synthesis || !lastReply;
+    read.disabled = Boolean(pending);
+    read.textContent = voice ? '停止朗读' : '朗读回复';
+
+    const deadlines = [pending && pending.until, voice && voice.until, outputUntil,
+      expression && expression.until, directiveOverride && directiveOverride.until,
+      blink.until || nextBlink, lastActivity + sleepAfter];
+    const wallDeadlines = deadlines.filter((value) => Number.isFinite(value) && value > now);
+    const stateDelay = Math.max(0, intent.nextDecision - world.now);
+    const quietDelay = signal.quietUntil > world.now ? signal.quietUntil - world.now : Infinity;
+    // All wall-clock deadlines and all intent deadlines are arbitrated by this one timer.
+    const nextDelay = Math.min(2000, stateDelay, quietDelay,
+      wallDeadlines.length ? Math.min.apply(null, wallDeadlines) - now : 2000);
+    timer = setTimeout(arbitrate, Math.max(40, nextDelay));
+  }
+
+  /* ---------- rAF motion engine ---------- */
+
+  function update(dt) {
+    const d = world.diameter;
+    // Spring/damping with substeps keeps the integration stable at any refresh rate.
+    const spring = intent.behavior === 'sleeping' ? 3.4 : 7;
+    const damping = intent.behavior === 'sleeping' ? 6 : 4.4;
+    const speed = intent.behavior === 'sleeping' ? 34 : intent.behavior === 'guiding' ? 150 : 118;
+    const steps = Math.max(1, Math.ceil(dt * 120));
+    const step = dt / steps;
+    // Holding keeps the body settled; only a new intent may change the target.
+    const deferred = world.now < intent.deferUntil || world.now < intent.holdUntil;
+    for (let i = 0; i < steps; i++) {
+      const tx = deferred ? motion.x : motion.targetX;
+      const ty = deferred ? motion.y : motion.targetY;
+      motion.vx += ((tx - motion.x) * spring - motion.vx * damping) * step;
+      motion.vy += ((ty - motion.y) * spring - motion.vy * damping) * step;
+      const magnitude = Math.hypot(motion.vx, motion.vy);
+      if (magnitude > speed) {
+        motion.vx *= speed / magnitude;
+        motion.vy *= speed / magnitude;
+      }
+      motion.x += motion.vx * step;
+      motion.y += motion.vy * step;
+    }
+    motion.x = clamp(motion.x, world.x + world.edge, Math.max(world.x + world.edge, world.x + world.w - world.edge - d));
+    motion.y = clamp(motion.y, world.y + world.edge, Math.max(world.y + world.edge, world.y + world.h - world.edge - d));
+    motion.targetX = clamp(motion.targetX, world.x + world.edge, Math.max(world.x + world.edge, world.x + world.w - world.edge - d));
+    motion.targetY = clamp(motion.targetY, world.y + world.edge, Math.max(world.y + world.edge, world.y + world.h - world.edge - d));
+    positionLayer.style.transform = `translate3d(${motion.x.toFixed(2)}px, ${motion.y.toFixed(2)}px, 0)`;
+
+    // Separate layers: position (above) / breathing bob (here, body layer) /
+    // face tilt (here) / gaze (face layer).
+    const drift = signal.scrollGlanceUntil > world.now ? signal.scrollDir * 2 : 0;
+    // Breathing bob belongs to the body layer, so it never fights the spring
+    // position. Louder while resting, fainter while travelling.
+    const speedNow = Math.hypot(motion.vx, motion.vy);
+    const bobAmp = speedNow > 26 ? 1.6
+      : emotion === 'sleeping' ? 4.8
+      : signal.reading ? 1.2
+      : 3.4;
+    bodyLayer.style.setProperty('--pearl-bob', (Math.sin(world.now / 1450) * bobAmp).toFixed(2) + 'px');
+    const tilt = clamp(motion.vx / 95, -1, 1) * 4.2;
+    const stretch = clamp(Math.hypot(motion.vx, motion.vy) / 150, 0, 1);
+    bodyLayer.style.setProperty('--pearl-tilt', tilt.toFixed(2) + 'deg');
+    bodyLayer.style.setProperty('--pearl-stretch', (1 + stretch * .018).toFixed(4));
+    bodyLayer.style.setProperty('--pearl-squash', (1 - stretch * .012).toFixed(4));
+    bodyLayer.style.setProperty('--pearl-drift', drift.toFixed(2) + 'px');
+    const cx = motion.x + d / 2;
+    const cy = motion.y + d / 2;
+    let gx = 0;
+    let gy = 0;
+    if (emotion !== 'sleeping' && !motions.matches) {
+      let lookX = signal.pointer ? signal.pointer.x : null;
+      let lookY = signal.pointer ? signal.pointer.y : null;
+      if (intent.gaze && world.now < intent.gazeUntil) {
+        lookX = intent.gaze.x;
+        lookY = intent.gaze.y;
+      } else if (signal.scrollGlanceUntil > world.now) {
+        lookY = cy + signal.scrollDir * 180;
+        lookX = cx;
+      }
+      if (lookX != null) {
+        // Normalise the direction, then scale it against the ball's own size so
+        // the pupils visibly travel instead of shifting a fraction of a pixel.
+        const dist = Math.max(40, Math.hypot(lookX - cx, lookY - cy));
+        const reach = Math.min(d * .11, 9);
+        gx = (lookX - cx) / dist * reach;
+        gy = (lookY - cy) / dist * reach;
+      }
+    }
+    eyes.tx = gx;
+    eyes.ty = gy;
+    const ease = 1 - Math.exp(-dt * 8);
+    eyes.x += (eyes.tx - eyes.x) * ease;
+    eyes.y += (eyes.ty - eyes.y) * ease;
+    face.style.setProperty('--gaze-x', eyes.x.toFixed(2) + 'px');
+    face.style.setProperty('--gaze-y', eyes.y.toFixed(2) + 'px');
+  }
+
+  function tick(now) {
+    frame = 0;
+    if (!ready) return;
+    const dt = lastFrame ? clamp((now - lastFrame) / 1000, 0, .032) : 1 / 60;
+    lastFrame = now;
+    world.now = now;
+    if (needsLayout) {
+      layout(false);
+      needsLayout = false;
+    }
+    if (motions.matches) {
+      // Reduced motion: a static, safe position; no continuous movement.
+      if (world.now >= signal.nextScanAt) {
+        signal.nextScanAt = world.now + 4000;
+        const spot = safePoint(obstacles(), null, { x: motion.x, y: motion.y });
+        if (spot && Math.hypot(spot.x - motion.x, spot.y - motion.y) > 24) {
+          motion.x = motion.targetX = spot.x;
+          motion.y = motion.targetY = spot.y;
+        }
+      }
+      motion.vx = motion.vy = 0;
+      positionLayer.style.transform = `translate3d(${motion.x.toFixed(2)}px, ${motion.y.toFixed(2)}px, 0)`;
+    } else {
+      update(dt);
+    }
+    frame = requestAnimationFrame(tick);
+  }
+
+  function scheduleFrame(layoutOnly = false) {
+    needsLayout = needsLayout || layoutOnly;
+    if (!ready || frame) return;
+    frame = requestAnimationFrame(tick);
+  }
+
+  /* ---------- layout / sensing ---------- */
+
+  function layout(initial = false) {
+    const view = viewport();
+    if (!view.w || !view.h) return;
+    const old = { w: world.w, h: world.h, diameter: world.diameter };
+    world.x = view.x;
+    world.y = view.y;
+    world.w = view.w;
+    world.h = view.h;
+    world.edge = Math.min(8, view.w / 8, view.h / 8);
+    world.diameter = Math.min(size, view.w - 2 * world.edge, view.h - 2 * world.edge);
+    const d = world.diameter;
+    positionLayer.style.setProperty('--diameter', d + 'px');
+    host.dataset.diameter = String(d);
+    if (initial) {
+      // Bottom-right 24px is only the birthplace.
+      motion.x = motion.targetX = view.x + view.w - d - inset;
+      motion.y = motion.targetY = view.y + view.h - d - inset;
+      motion.vx = motion.vy = 0;
+      positionLayer.style.transform = `translate3d(${motion.x}px, ${motion.y}px, 0)`;
+      lastFrame = 0;
+      signal.scrollY = window.scrollY;
+    } else {
+      // Keep the same relative place when the viewport changes; never teleport to a corner.
+      const rx = old.w ? (motion.x + old.diameter / 2 - world.x) / old.w : .5;
+      const ry = old.h ? (motion.y + old.diameter / 2 - world.y) / old.h : .5;
+      motion.x = clamp(view.x + rx * view.w - d / 2, view.x + world.edge, view.x + view.w - world.edge - d);
+      motion.y = clamp(view.y + ry * view.h - d / 2, view.y + world.edge, view.y + view.h - world.edge - d);
+      motion.targetX = clamp(motion.targetX, view.x + world.edge, view.x + view.w - world.edge - d);
+      motion.targetY = clamp(motion.targetY, view.y + world.edge, view.y + view.h - world.edge - d);
+    }
+
+    if (open) {
+      const edge = world.edge;
+      panel.style.setProperty('--panel-width', view.w - 2 * edge + 'px');
+      const available = view.h - 2 * edge;
+      const height = Math.min(510, Math.max(available - d - inset - 12, Math.min(300, available)));
+      panel.style.setProperty('--panel-height', height + 'px');
+      const w = panel.offsetWidth;
+      const h = panel.offsetHeight;
+      const cx = motion.x + d / 2;
+      const preferRight = cx > world.x + world.w * .5;
+      const x = clamp(preferRight ? motion.x - w - 12 : motion.x + d + 12,
+        world.x + edge, Math.max(world.x + edge, world.x + world.w - edge - w));
+      const y = clamp(motion.y + d / 2 - h / 2,
+        world.y + edge, Math.max(world.y + edge, world.y + world.h - edge - h));
+      panel.style.setProperty('--panel-x', x + 'px');
+      panel.style.setProperty('--panel-y', y + 'px');
+    }
+    const step = tour && tour.steps[tour.index];
+    const target = step && bounds(step.target, 6);
+    const shown = target && overlap({ x: view.x, y: view.y, w: view.w, h: view.h }, target) > 0;
+    marker.hidden = !shown;
+    if (shown) {
+      const x = Math.max(view.x, target.x);
+      const y = Math.max(view.y, target.y);
+      marker.style.transform = `translate(${x}px, ${y}px)`;
+      marker.style.width = Math.min(view.x + view.w, target.x + target.w) - x + 'px';
+      marker.style.height = Math.min(view.y + view.h, target.y + target.h) - y + 'px';
+    }
+    // The chat balloon needs room; bias the next autonomous decision away from it.
+    if (!initial && (old.w !== world.w || old.h !== world.h)) {
+      intent.nextDecision = Math.min(intent.nextDecision, world.now + 500);
+    }
+  }
+
+  function watchContent(root) {
+    if (!intersectionObserver) return;
+    if (!root || root === host || (root instanceof Element && isBotNode(root))) return;
+    const nodes = root instanceof Element && root.matches(watchedSelector) ? [root] : [];
+    if (root instanceof Element || root instanceof Document) {
+      for (const node of root.querySelectorAll(watchedSelector)) nodes.push(node);
+    }
+    for (const node of nodes) {
+      if (isBotNode(node) || rectCache.has(node)) continue;
+      rectCache.set(node, true);
+      intersectionObserver.observe(node);
+    }
+  }
+
+  function observeRoute() {
+    if (!window.MutationObserver) return;
+    // SPA route/content swaps should be sensed, not used to recreate Pearl.
+    routeObserver = new MutationObserver((records) => {
+      let changed = false;
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof Element) || isBotNode(node)) continue;
+          watchContent(node);
+          changed = true;
+        }
+      }
+      if (location.href !== signal.route) {
+        signal.route = location.href;
+        changed = true;
+      }
+      if (changed) {
+        signal.quietUntil = world.now + 2200;
+        intent.nextDecision = Math.min(intent.nextDecision, world.now + 2200);
+        scheduleFrame();
+      }
+    });
+    routeObserver.observe(document.body, { childList: true, subtree: true });
+  }
+
+  /* ---------- AstrBot bridge ---------- */
+
+  function createAstrBotTransport() {
+    const endpoint = 'https://nav.classdisk.dynv6.net:9443/api/chat';
+
+    async function sendMessage(message, { signal: abortSignal, onDelta, onEmotion }) {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+        body: JSON.stringify({ message }),
+        signal: abortSignal,
+      });
+      if (!response.ok || !/^text\/event-stream(?:\s*;|$)/i.test(response.headers.get('Content-Type') || '') || !response.body) {
+        if (response.body) response.body.cancel().catch(() => {});
+        const error = new Error('Chat response unavailable');
+        error.status = response.status;
+        throw error;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let data = [];
+      let buffer = '';
+
+      function readLine(line) {
+        if (line !== '') {
+          if (line === 'data') data.push('');
+          else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
+          return false;
+        }
+        if (!data.length) return false;
+        const frame = JSON.parse(data.join('\n'));
+        data = [];
+        if (typeof frame.error === 'string') throw new Error('Chat stream reported an error');
+        if (typeof frame.delta === 'string') onDelta(frame.delta);
+        if (typeof frame.emotion === 'string' && typeof onEmotion === 'function') onEmotion(frame.emotion);
+        return frame.done === true;
+      }
+
+      try {
+        while (!abortSignal.aborted) {
+          const { done, value } = await reader.read();
+          if (abortSignal.aborted) break;
+          buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+          let cursor = 0;
+          const newline = /\r\n|\n|\r/g;
+          let match;
+          while ((match = newline.exec(buffer))) {
+            // A trailing CR may belong to a CRLF split across reads.
+            if (!done && match[0] === '\r' && newline.lastIndex === buffer.length) break;
+            if (readLine(buffer.slice(cursor, match.index))) return;
+            cursor = newline.lastIndex;
+          }
+          buffer = buffer.slice(cursor);
+          if (done) break;
+        }
+        if (abortSignal.aborted) throw new DOMException('Chat cancelled', 'AbortError');
+        throw new Error('Chat stream ended before completion');
+      } finally {
+        reader.cancel().catch(() => {});
+        reader.releaseLock();
+      }
+    }
+
+    return { sendMessage };
+  }
+
+  /* ---------- existing chat / tour / TTS features (renamed to Pearl) ---------- */
+
+  function activity() {
+    const now = Date.now();
+    const wasSleeping = emotion === 'sleeping' || intent.behavior === 'sleeping';
+    lastActivity = now;
+    if (expression && expression.name === 'sleeping') expression = null;
+    if (wasSleeping) {
+      intent.nextDecision = world.now + rand(500, 1400);
+      intent.hold = 0;
+      intent.holdUntil = 0;
+    }
+    if (wasSleeping || !timer) arbitrate();
+  }
+
+  function setEmotion(name, duration = 1800) {
+    if (!emotions.includes(name)) return false;
+    activity();
+    expression = name === 'idle' ? null : {
+      name,
+      until: name === 'sleeping' ? Infinity : Date.now() + (Number.isFinite(duration) ? Math.max(0, duration) : 1800),
+    };
+    arbitrate();
+    return true;
+  }
+
+  function catalogEntry(file) {
+    const entry = publicPages[file];
+    const features = Array.isArray(window.SITE_FEATURES) ? window.SITE_FEATURES : [];
+    const feature = features.find((item) => item && !item.hide && !item.external && item.url === './' + file);
+    return {
+      file,
+      title: feature && typeof feature.title === 'string' ? feature.title : entry[0],
+      text: feature && typeof feature.desc === 'string' ? feature.desc : '',
+    };
+  }
+
+  function linkFor(file) {
+    return new URL(file, siteRoot).href;
+  }
+
+  function localReply(question) {
+    const files = Object.keys(publicPages);
+    if (/^(\u4F60\u597D|\u55E8|hi|hello)[!\uFF01\u3002\s]*$/i.test(question)) {
+      return { text: '你好！可以问我站内功能在哪里，或者从「开始导览」探索这一页。', links: [] };
+    }
+    const matches = files.filter((file) => publicPages[file][1].test(question) || question.includes(catalogEntry(file).title))
+      .map(catalogEntry);
+    if (matches.length === 1) return { text: matches[0].text || '可以从这个入口打开。', links: matches };
+    if (matches.length > 1) return { text: '这些站内入口可能符合你的问题。', links: matches };
+    return { text: '我可以帮你查找站内功能。试试问「Steam 游戏库在哪里」，或看看这些常用入口。',
+      links: ['about.html', 'startpage.html', 'steaminfo.html'].map(catalogEntry) };
+  }
+
+  function addMessage(text, links = [], visitor = false) {
+    const message = document.createElement('p');
+    message.className = visitor ? 'bot-message bot-message--visitor' : 'bot-message';
+    const speaker = document.createElement('span');
+    speaker.className = 'bot-speaker';
+    speaker.textContent = visitor ? '你：' : 'Pearl：';
+    message.append(speaker, text);
+    if (links.length) {
+      const destinations = document.createElement('span');
+      destinations.className = 'bot-links';
+      for (const link of links) {
+        const a = document.createElement('a');
+        a.href = linkFor(link.file);
+        a.textContent = link.title;
+        destinations.appendChild(a);
+      }
+      message.appendChild(destinations);
+    }
+    log.appendChild(message);
+    if (log.childElementCount > 30) log.firstElementChild.remove();
+    log.scrollTop = log.scrollHeight;
+    return message;
+  }
+
+  function finishReply(reply, notice = '') {
+    lastReply = reply.text;
+    addMessage(reply.text, reply.links);
+    status.textContent = notice;
+    lastActivity = Date.now();
+    outputUntil = lastActivity + Math.min(1600, 550 + reply.text.length * 18);
+    expression = null;
+  }
+
+  function beginStream() {
+    streamText = '';
+    streamBubble = addMessage('', [], false);
+    streamBubble.classList.add('bot-message--streaming');
+    status.textContent = '正在等待回复…';
+  }
+
+  function appendDelta(delta) {
+    if (!streamBubble || typeof delta !== 'string' || !delta) return;
+    // One bubble, updated delta by delta; textContent keeps any model output inert.
+    streamText = (streamText + delta).slice(0, 3000);
+    const speaker = streamBubble.querySelector('.bot-speaker');
+    for (const node of Array.from(streamBubble.childNodes)) {
+      if (node !== speaker) node.remove();
+    }
+    streamBubble.append(document.createTextNode(streamText));
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function readModelDirective(text) {
+    const json = text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, '$1');
+    if (!json.startsWith('{')) return null;
+    try {
+      const value = JSON.parse(json);
+      if (!value || typeof value.message !== 'string' || !value.message.trim()) return null;
+      const emotion = emotions.includes(value.emotion) ? value.emotion : undefined;
+      const behavior = behaviors.includes(value.behavior) ? value.behavior : undefined;
+      let target;
+      if (value.target === 'projects') target = page === 'about' ? '#features-title' : 'about.html';
+      else if (typeof value.target === 'string') {
+        const file = value.target.endsWith('.html') ? value.target : value.target + '.html';
+        if (Object.prototype.hasOwnProperty.call(publicPages, file)) target = file;
+      }
+      if (!emotion && !behavior && !target) return null;
+      return { message: value.message.trim().slice(0, 3000), emotion, behavior, target };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function finishStream(text) {
+    if (streamBubble) {
+      streamBubble.classList.remove('bot-message--streaming');
+      const speaker = streamBubble.querySelector('.bot-speaker');
+      for (const node of Array.from(streamBubble.childNodes)) {
+        if (node !== speaker) node.remove();
+      }
+      streamBubble.append(document.createTextNode(text));
+      streamBubble = null;
+    }
+    lastReply = text;
+    status.textContent = '';
+    lastActivity = Date.now();
+    outputUntil = lastActivity + Math.min(1600, 550 + lastReply.length * 18);
+    expression = null;
+    streamText = '';
+  }
+
+  function finishLocalFallback(reply, notice) {
+    if (streamBubble) streamBubble.remove();
+    streamBubble = null;
+    streamText = '';
+    finishReply(reply, notice);
+  }
+
+  async function fallbackReply(request) {
+    if (privatePage) return localReply(request.question);
+    try {
+      if (provider) {
+        const text = await provider(request.question, { page, signal: request.controller.signal });
+        if (typeof text === 'string' && text.trim()) return { text: text.trim().slice(0, 3000), links: [] };
+      }
+    } catch (error) { /* fall through to local answers */ }
+    return localReply(request.question);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (privatePage || pending || !open) return;
+    const question = input.value.trim();
+    if (!question) return;
+    activity();
+    stopVoice();
+    outputUntil = 0;
+    typing = false;
+    input.value = '';
+    addMessage(question, [], true);
+    const transport = typeof window.PEARL_CHAT_TRANSPORT === 'function'
+      ? window.PEARL_CHAT_TRANSPORT : provider ? null : astrBot.sendMessage;
+    const request = { question, controller: new AbortController(), until: Date.now() + 20000 };
+    pending = request;
+    if (transport) beginStream();
+    else status.textContent = '正在等待回复…';
+    arbitrate();
+    try {
+      if (transport) {
+        // Transport streams via onDelta and may return a final string; both update one bubble.
+        const result = await transport(question, {
+          signal: request.controller.signal,
+          onDelta(delta) {
+            if (pending === request && !request.controller.signal.aborted) appendDelta(delta);
+          },
+          onEmotion(name) {
+            if (pending !== request || request.controller.signal.aborted) return;
+            if (!emotions.includes(name) || name === 'sleeping') return;
+            directiveOverride = { name, until: Date.now() + 8000 };
+          },
+        });
+        if (pending !== request) return;
+        if (typeof result === 'string' && result.trim()) {
+          const full = result.trim().slice(0, 3000);
+          const missing = full.startsWith(streamText) ? full.slice(streamText.length) : '';
+          appendDelta(missing || (streamText ? '' : full));
+        }
+        if (!streamText.trim()) throw new TypeError('Empty streamed reply');
+        const directive = readModelDirective(streamText);
+        finishStream(directive ? directive.message : streamText);
+        if (directive) {
+          const { target, emotion, behavior } = directive;
+          if (behavior === 'guiding' && target === '#features-title') guide(target);
+          applyDirective({ target, emotion, behavior });
+        }
+      } else {
+        const reply = await fallbackReply(request);
+        if (pending !== request) return;
+        finishReply(reply);
+      }
+    } catch (error) {
+      if (pending !== request) return;
+      if (error && error.status === 409) {
+        if (streamBubble) streamBubble.remove();
+        streamBubble = null;
+        streamText = '';
+        status.textContent = '正在回复，请稍后再试。';
+        pending = null;
+        arbitrate();
+        return;
+      }
+      // Fallback gets its own deadline so arbitration can still enforce a total timeout.
+      const fallback = { question, controller: new AbortController(), until: Date.now() + 12000 };
+      pending = fallback;
+      arbitrate();
+      const reply = await fallbackReply(fallback);
+      if (pending !== fallback) return;
+      finishLocalFallback(reply, error && error.status === 429
+        ? '请求太频繁，请稍后再试。' : '回复服务暂不可用，已切回本地导览。');
+    }
+    pending = null;
+    arbitrate();
+  }
+
+  function stopVoice(notice = '') {
+    if (!voice) return;
+    voice = null;
+    synthesis.cancel();
+    status.textContent = notice;
+  }
+
+  function speak() {
+    if (!synthesis || !lastReply) return;
+    activity();
+    if (voice) {
+      stopVoice();
+      outputUntil = 0;
+      arbitrate();
+      return;
+    }
+    const text = lastReply.slice(0, 1200);
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'zh-CN';
+    const request = { utterance, until: Date.now() + 90000 };
+    voice = request;
+    const end = (notice) => {
+      if (voice !== request) return;
+      voice = null;
+      outputUntil = 0;
+      lastActivity = Date.now();
+      status.textContent = notice;
+      arbitrate();
+    };
+    utterance.onstart = () => { if (voice === request) status.textContent = '正在朗读…'; };
+    utterance.onend = () => end('');
+    utterance.onerror = () => end('无法朗读，仍可查看文字回复。');
+    try { synthesis.speak(utterance); } catch (error) { utterance.onerror(); }
+    arbitrate();
+  }
+
+  function togglePanel(show, restoreFocus = false) {
+    if (show && (!ready || suppressed)) return false;
+    open = show;
+    panel.hidden = !open;
+    launcher.setAttribute('aria-expanded', String(open));
+    if (show) {
+      activity();
+      signal.focus = null;
+      if (!log.childElementCount) addMessage(privatePage
+        ? '这里提供公开页面的入口和导览。'
+        : '你好，我是 Pearl。可以给我发消息，或者从「开始导览」逛逛这个网站。');
+    } else {
+      exitTour(false);
+      typing = false;
+      input.value = '';
+      const request = pending;
+      pending = null;
+      if (request) {
+        request.controller.abort();
+        if (streamBubble && streamText.trim()) streamBubble.classList.remove('bot-message--streaming');
+        else if (streamBubble) streamBubble.remove();
+      }
+      stopVoice();
+      status.textContent = '';
+      outputUntil = 0;
+      expression = null;
+      streamBubble = null;
+      streamText = '';
+      if (restoreFocus && !suppressed) launcher.focus({ preventScroll: true });
+    }
+    arbitrate();
+    scheduleFrame(true);
+    return true;
+  }
+
+  function showTourStep() {
+    const step = tour.steps[tour.index];
+    find('.bot-step').textContent = `${tour.index + 1} / ${tour.steps.length} · ${step.title}。${step.text}`;
+    previous.setAttribute('aria-disabled', String(tour.index === 0));
+    next.textContent = tour.index + 1 === tour.steps.length ? '完成' : '下一步';
+    destination.hidden = !step.file;
+    if (step.file) {
+      destination.href = linkFor(step.file);
+      destination.textContent = '打开' + step.title;
+    } else {
+      destination.removeAttribute('href');
+    }
+    if (step.target) {
+      step.target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: motions.matches ? 'instant' : 'smooth' });
+      const box = bounds(step.target, 6);
+      if (box) {
+        const spot = safePoint(obstacles(), box);
+        if (spot) aimAt(spot.x, spot.y, { delay: 420 });
+        glanceToward(box.x + box.w / 2, box.y + box.h / 2, 2600);
+      }
+    }
+    setEmotion('curious');
+    scheduleFrame(true);
+  }
+
+  function guide(target) {
+    const steps = [];
+    if (target != null) {
+      if (privatePage) return false;
+      let element;
+      try { element = typeof target === 'string' ? document.querySelector(target) : target; } catch (error) { return false; }
+      if (!(element instanceof Element) || !bounds(element) || element.matches('input[type="password"]')) return false;
+      steps.push({ target: element, title: '指定位置', text: 'Pearl 会移动到这个位置附近。' });
+    } else {
+      const selectors = pageTargets[page] || (privatePage ? [] : [['h1', '当前页面', '这里是当前页面的功能入口。']]);
+      for (const [selector, title, text] of selectors) {
+        const element = document.querySelector(selector);
+        if (bounds(element)) steps.push({ target: element, title, text });
+      }
+      const outgoing = page === 'about' ? ['mcquery.html', 'steaminfo.html', 'startpage.html'] : ['about.html', 'startpage.html'];
+      for (const file of outgoing) {
+        if (file === page + '.html') continue;
+        steps.push({ ...catalogEntry(file), text: '点击下方链接进入这个公开页面。' });
+      }
+    }
+    if (!togglePanel(true)) return false;
+    stopVoice();
+    outputUntil = 0;
+    typing = false;
+    tour = { steps, index: 0 };
+    showTourMode(true);
+    showTourStep();
+    next.focus({ preventScroll: true });
+    setBehavior('guiding', 6000);
+    intent.task = { behavior: 'guiding' };
+    intent.taskUntil = world.now + 120000;
+    intent.suppressWander = true;
+    arbitrate();
+    return true;
+  }
+
+  function showTourMode(active) {
+    tourPanel.hidden = !active;
+    log.hidden = active;
+    status.hidden = active;
+    find('.bot-actions').hidden = active;
+    form.hidden = active || privatePage;
+  }
+
+  function exitTour(restoreFocus) {
+    if (!tour) return;
+    tour = null;
+    expression = null;
+    marker.hidden = true;
+    intent.task = null;
+    intent.taskUntil = 0;
+    intent.suppressWander = false;
+    showTourMode(false);
+    if (restoreFocus) start.focus({ preventScroll: true });
+    intent.nextDecision = world.now + rand(800, 1800);
+    arbitrate();
+    scheduleFrame(true);
+  }
+
+  function bindGame() {
+    const targets = {
+      cps: ['#count-display', '#result-dialog'],
+      reactiontest: ['#test-area'],
+      luckydraw: ['#start-node'],
+    }[page];
+    if (!targets) return;
+    const nodes = targets.map((selector) => document.querySelector(selector)).filter(Boolean);
+    function sync() {
+      if (!nodes.length) return;
+      const active = page === 'cps' ? window.isRunning === true
+        : page === 'reactiontest' ? nodes[0].matches('.state-waiting, .state-ready')
+        : nodes[0].classList.contains('disabled');
+      if (active === suppressed) return;
+      suppressed = active;
+      if (active && open) togglePanel(false);
+      host.hidden = suppressed;
+      intent.nextDecision = world.now + 600;
+      arbitrate();
+      scheduleFrame(true);
+    }
+    const observer = new MutationObserver(sync);
+    for (const node of nodes) observer.observe(node, { attributes: true, childList: true });
+    sync();
+  }
+
+  /* ---------- public high-level directive & compatibility API ---------- */
+
+  function moveTo(x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    activity();
+    const point = aimAt(x, y, { delay: 120 });
+    setBehavior('approaching', 4200, { task: { behavior: 'approaching' } });
+    intent.taskUntil = world.now + 4200;
+    arbitrate();
+    return point;
+  }
+
+  function home() {
+    // Not a fixed corner: request a quiet, unobstructed resting place near the current spot.
+    activity();
+    if (tour) exitTour(false);
+    const spot = safePoint(obstacles(), null, { x: motion.x, y: motion.y });
+    if (spot) aimAt(spot.x, spot.y, { delay: 260 });
+    setBehavior('resting', 5000, { task: { behavior: 'resting' } });
+    intent.taskUntil = world.now + 5000;
+    arbitrate();
+    return spot || { x: motion.x, y: motion.y };
+  }
+
+  function applyDirective(directive) {
+    if (privatePage || !directive || typeof directive !== 'object') return false;
+    let applied = false;
+    if (typeof directive.emotion === 'string' && emotions.includes(directive.emotion)) {
+      directiveOverride = { name: directive.emotion, until: Date.now() + 5000 };
+      applied = true;
+    }
+    const name = typeof directive.behavior === 'string' && behaviors.includes(directive.behavior)
+      ? directive.behavior : directive.target != null ? 'approaching' : directive.emotion === 'speaking' ? 'interacting' : null;
+    const resolved = directive.target != null ? resolveTarget(directive.target) : null;
+    const fileTarget = resolved && resolved.file;
+    if (name || fileTarget) activity();
+    if (resolved && resolved.point) aimAt(resolved.point.x, resolved.point.y);
+    else if (resolved && resolved.box) {
+      const spot = safePoint(obstacles(), resolved.box);
+      if (spot) aimAt(spot.x, spot.y);
+      glanceToward(resolved.box.x + resolved.box.w / 2, resolved.box.y + resolved.box.h / 2, 2600);
+    }
+    if (typeof directive.message === 'string' && directive.message.trim()) {
+      const text = directive.message.trim().slice(0, 3000);
+      if (!privatePage) {
+        finishReply({ text, links: [] });
+        outputUntil = Date.now() + Math.min(3200, 600 + text.length * 20);
+      }
+      applied = true;
+    }
+    if (fileTarget) {
+      // A named public page becomes a one-step tour; the message is already in the panel.
+      if (guide()) {
+        tour.steps = [{ ...catalogEntry(fileTarget), text: '点击下方链接进入这个公开页面。' }];
+        tour.index = 0;
+        showTourStep();
+        applied = true;
+      }
+    }
+    if (name && !tour) {
+      const duration = name === 'guiding' ? 12000 : 6000;
+      setBehavior(name, duration, { task: { behavior: name } });
+      intent.taskUntil = world.now + duration;
+      applied = true;
+    }
+    if (applied) arbitrate();
+    return applied;
+  }
+
+  const api = Object.freeze({
+    setEmotion,
+    moveTo,
+    home,
+    guide,
+    applyDirective,
+    setReplyProvider(nextProvider) {
+      if (privatePage || (nextProvider !== null && typeof nextProvider !== 'function')) return false;
+      provider = nextProvider;
+      return true;
+    },
+    getState() {
+      return { emotion, behavior: intent.behavior, x: motion.x, y: motion.y,
+        targetX: motion.targetX, targetY: motion.targetY, open, page, reducedMotion: motions.matches };
+    },
+  });
+  window.Pearl = api;
+  window.FinchBot = api; // compatibility; scripts still reference finch-bot.js
+
+  /* ---------- events ---------- */
+
+  launcher.addEventListener('click', () => {
+    if (open) togglePanel(false, true);
+    else if (togglePanel(true)) {
+      setEmotion('happy');
+      find('.bot-close').focus({ preventScroll: true });
+    }
+  });
+  find('.bot-close').addEventListener('click', () => togglePanel(false, true));
+  start.addEventListener('click', () => guide());
+  find('.bot-directory').addEventListener('click', () => {
+    activity();
+    finishReply({ text: '公开页面入口', links: Object.keys(publicPages).map(catalogEntry) });
+    arbitrate();
+  });
+  previous.addEventListener('click', () => {
+    if (!tour || tour.index === 0) return;
+    tour.index--;
+    showTourStep();
+  });
+  next.addEventListener('click', () => {
+    if (!tour) return;
+    if (tour.index + 1 === tour.steps.length) exitTour(true);
+    else {
+      tour.index++;
+      showTourStep();
+    }
+  });
+  find('.bot-exit').addEventListener('click', () => exitTour(true));
+  read.addEventListener('click', speak);
+  form.addEventListener('submit', submit);
+  input.addEventListener('input', () => {
+    typing = input.value.trim() !== '';
+    activity();
+    arbitrate();
+  });
+  input.addEventListener('blur', () => {
+    typing = false;
+    arbitrate();
+  });
+  shadow.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !open) return;
+    event.stopPropagation();
+    if (tour) exitTour(true);
+    else togglePanel(false, true);
+  });
+  document.addEventListener('focusin', (event) => {
+    if (!ready || isBotNode(event.target)) return;
+    signal.focus = event.target;
+    if (open && event.target.matches('input, textarea, select, [contenteditable="true"]')) togglePanel(false);
+    activity();
+    scheduleFrame();
+  });
+  document.addEventListener('focusout', (event) => {
+    if (event.target === signal.focus) signal.focus = null;
+    scheduleFrame();
+  });
+  document.addEventListener('pointermove', (event) => {
+    if (suppressed || event.pointerType === 'touch') return;
+    const now = performance.now();
+    const point = { x: event.clientX, y: event.clientY };
+    if (signal.pointer) {
+      const dt = Math.max(16, now - (signal.pointer.time || now - 16));
+      const speed = Math.hypot(point.x - signal.pointer.x, point.y - signal.pointer.y) / dt * 1000;
+      signal.pointerSpeed = signal.pointerSpeed * .75 + speed * .25;
+      const distance = Math.hypot(point.x - (motion.x + world.diameter / 2), point.y - (motion.y + world.diameter / 2));
+      if (signal.pointerSpeed > 1600 && distance < 130 && now - intent.lastApproachSurprise > 3000) {
+        intent.lastApproachSurprise = now;
+        setEmotion(pick(['curious', 'surprised']), 900);
+        if (intent.behavior !== 'guiding' && intent.behavior !== 'interacting') setBehavior('avoiding', 2000);
+      }
+    }
+    signal.pointer = { ...point, time: now };
+    signal.lastPointerAt = now;
+    signal.hover = event.target instanceof Element && !isBotNode(event.target) ? event.target : null;
+    activity();
+    scheduleFrame();
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => {
+    signal.pointer = null;
+    signal.hover = null;
+  });
+  document.addEventListener('pointerdown', (event) => {
+    activity();
+    signal.clicked = event.target instanceof Element && !isBotNode(event.target) ? event.target : null;
+    const now = performance.now();
+    if (!isBotNode(event.target) && now - intent.lastClickSurprise > 1800) {
+      intent.lastClickSurprise = now;
+      setEmotion(pick(['surprised', 'happy']), 900);
+    }
+  }, { passive: true });
+  document.addEventListener('keydown', activity, { passive: true });
+  window.addEventListener('scroll', (event) => {
+    if (event.target !== document && event.target !== window && event.target instanceof Element) return;
+    const delta = window.scrollY - signal.scrollY;
+    signal.scrollY = window.scrollY;
+    if (delta) {
+      signal.scrollDir = Math.sign(delta);
+      signal.scrollGlanceUntil = world.now + 420;
+      // Eyes and a tiny inertial glance acknowledge the scroll; no repositioning per event.
+      signal.scrollPending = true;
+    }
+    signal.scrollSettled = world.now;
+    activity();
+  }, { passive: true, capture: true });
+  const onResize = () => { layout(false); scheduleFrame(); };
+  window.addEventListener('resize', onResize, { passive: true });
+  if (visualViewport) {
+    visualViewport.addEventListener('resize', onResize, { passive: true });
+    visualViewport.addEventListener('scroll', onResize, { passive: true });
+  }
+  if (motions.addEventListener) motions.addEventListener('change', () => { layout(false); arbitrate(); });
+  else if (motions.addListener) motions.addListener(() => { layout(false); arbitrate(); });
+  document.addEventListener('visibilitychange', () => { activity(); arbitrate(); });
+  window.addEventListener('pagehide', () => {
+    togglePanel(false);
+    log.textContent = '';
+    lastReply = '';
+  });
+  window.addEventListener('pageshow', () => { activity(); layout(false); arbitrate(); });
+  // SPA history changes: keep the very same instance and state.
+  window.addEventListener('popstate', () => {
+    signal.route = location.href;
+    signal.quietUntil = world.now + 2200;
+    intent.nextDecision = world.now + 2200;
+    arbitrate();
+  });
+  if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+    window.navigation.addEventListener('navigate', () => {
+      signal.route = location.href;
+      signal.quietUntil = world.now + 2200;
+      arbitrate();
+    });
+  }
+
+  /* ---------- mount ---------- */
+
+  function mount() {
+    ready = true;
+    host.hidden = false;
+    showTourMode(false);
+    if (window.IntersectionObserver) {
+      intersectionObserver = new IntersectionObserver((entries) => {
+        let changed = false;
+        for (const entry of entries) {
+          if (entry.isIntersecting && !visible.has(entry.target)) { visible.add(entry.target); changed = true; }
+          else if (!entry.isIntersecting && visible.delete(entry.target)) changed = true;
+        }
+        // Only a newly visible region nudges the next decision; no churn on every callback.
+        if (changed) intent.nextDecision = Math.min(intent.nextDecision, world.now + 1200);
+      }, { rootMargin: '10% 0px 10% 0px', threshold: [0, .25] });
+      watchContent(document.body);
+    }
+    if (window.ResizeObserver) {
+      resizeObserver = new ResizeObserver(() => scheduleFrame(true));
+      resizeObserver.observe(document.body);
+      resizeObserver.observe(panel);
+    }
+    observeRoute();
+    bindGame();
+    layout(true);
+    world.now = performance.now();
+    intent.nextDecision = world.now + rand(1200, 2600);
+    arbitrate();
+    frame = requestAnimationFrame(tick);
+  }
+
+  css.addEventListener('load', mount, { once: true });
+  css.addEventListener('error', () => host.remove(), { once: true });
+  document.body.appendChild(host);
+})();
+

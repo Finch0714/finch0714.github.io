@@ -143,3 +143,11 @@ window.SITE_FEATURES = [
     tags: ["Changelog"],
   },
 ];
+
+(function mountPearl() {
+  var siteScript = document.currentScript;
+  var pearl = document.createElement("script");
+  pearl.src = new URL("finch-bot.js", siteScript.src).href;
+  pearl.dataset.botPage = (location.pathname.split("/").pop() || "index").replace(/\.html$/i, "");
+  document.head.appendChild(pearl);
+})();
