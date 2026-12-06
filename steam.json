@@ -3,9 +3,9 @@
     "avatar": "./assets/steam/avatar.jpg",
     "state": 0,
     "game_ingame": null,
-    "total_hours": 1033.9,
+    "total_hours": 1034.2,
     "game_count": 12,
-    "updated_at": 1796408127,
+    "updated_at": 1796487168,
     "games_list": [
         {
             "appid": "manual_02",
@@ -40,7 +40,7 @@
         {
             "appid": 431960,
             "name": "Wallpaper Engine",
-            "playtime": 14.9,
+            "playtime": 15.2,
             "icon": "./assets/steam/431960.jpg"
         },
         {
@@ -79,5 +79,23 @@
             "playtime": 0.9,
             "icon": "./assets/steam/438100.jpg"
         }
-    ]
+    ],
+    "image_cdn": {
+        "revision": "2c59fda8298884ceaab21ceecd07469296d1ccaa",
+        "files": [
+            "2358720.jpg",
+            "245390.jpg",
+            "2567870.jpg",
+            "271590.jpg",
+            "322330.jpg",
+            "3240220.jpg",
+            "413150.jpg",
+            "431960.jpg",
+            "438100.jpg",
+            "730.jpg",
+            "avatar.jpg",
+            "manual_01.jpg",
+            "manual_02.jpg"
+        ]
+    }
 }
