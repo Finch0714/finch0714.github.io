@@ -146,8 +146,27 @@ window.SITE_FEATURES = [
 
 (function mountPearl() {
   var siteScript = document.currentScript;
-  var pearl = document.createElement("script");
-  pearl.src = new URL("finch-bot.js", siteScript.src).href;
-  pearl.dataset.botPage = (location.pathname.split("/").pop() || "index").replace(/\.html$/i, "");
-  document.head.appendChild(pearl);
+  if (!siteScript) return;
+  var src = new URL("finch-bot.js", siteScript.src).href;
+  var botPage = (location.pathname.split("/").pop() || "index").replace(/\.html$/i, "");
+  function inject() {
+    if (window.Pearl) return;
+    var pearl = document.createElement("script");
+    pearl.src = src;
+    pearl.async = true;
+    pearl.dataset.botPage = botPage;
+    document.head.appendChild(pearl);
+  }
+  function schedule() {
+    if ("requestIdleCallback" in window) {
+      requestIdleCallback(inject, { timeout: 1500 });
+    } else {
+      setTimeout(inject, 300);
+    }
+  }
+  if (document.readyState === "complete") {
+    schedule();
+  } else {
+    window.addEventListener("load", schedule, { once: true });
+  }
 })();

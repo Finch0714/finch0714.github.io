@@ -4,24 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SYSTEM ACCESS | THE MACHINE</title>
+    <meta name="description" content="Finch0714 的个人网站入口 —— 实用小工具、MC 查询、Steam 游戏库、家庭服务器状态与随笔。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Finch0714" />
+    <meta property="og:title" content="Finch0714 · 个人主页" />
+    <meta property="og:description" content="Finch0714 的个人网站入口 —— 实用小工具、MC 查询、Steam 游戏库、家庭服务器状态与随笔。" />
+    <meta property="og:url" content="https://finch.xn--0iv.gay/" />
+    <meta property="og:image" content="https://finch.xn--0iv.gay/avatar.jpg" />
+    <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/png" sizes="64x64" href="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/Favicon.png" onerror="this.onerror=null;this.href='Favicon.png'" />
     <link rel="apple-touch-icon" href="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/apple-touch-icon.png" onerror="this.onerror=null;this.href='apple-touch-icon.png'" />
     <link rel="prefetch" href="./assets/fonts/jinkai.css" />
-    <!-- 门页的下一站：点 Enter 才跳，但趁在门页上的这段时间先把它抓进缓存。
-         不预取的话，冷缓存点下去要现下 about.html + md.css；而本页开了跨文档
-         view transition，新页面没准备好之前浏览器会一直停在门页的静止快照上，
-         用户看到的就是「点了半天不跳转」。 -->
     <link rel="prefetch" href="./about.html" />
     <link rel="prefetch" href="./assets/md.css" />
-    <!-- 原来这里加载的是 Tailwind 的 Play CDN（cdn.tailwindcss.com）——
-         那是「浏览器内实时编译」版，实测 398KB，官方明确标注不要用于生产：
-         它会阻塞解析、然后在浏览器里现场编译 CSS，首屏要 2 秒多。
-         本页实际只用到下面这一组工具类，这里把等价 CSS 直接写出来，
-         去掉整包依赖（净省约 398KB，且不再依赖国外 CDN）。 -->
+    <link rel="stylesheet" href="./assets/theme.css" />
     <style>
-      /* 进入首页时用一次跨文档交叉淡变（仅 180ms）：
-         终端门页（深色）→ 明色主页，直接瞬切会「啪」一下。
-         不支持的浏览器会自动忽略，行为与现在完全一致。 */
       @view-transition {
         navigation: auto;
       }
@@ -32,465 +29,699 @@
         animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
       }
 
-      /* ---- 基础重置：等价于 Tailwind preflight 中本页会用到的部分 ---- */
-      *,
-      ::before,
-      ::after {
-        box-sizing: border-box;
-        border-width: 0;
-        border-style: solid;
-        border-color: #e5e7eb;
-      }
-
-      html {
-        line-height: 1.5;
-        -webkit-text-size-adjust: 100%;
-      }
-
-      body {
-        margin: 0;
-        line-height: inherit;
-      }
-
-      h1,
-      h2,
-      h3,
-      h4,
-      h5,
-      h6 {
-        margin: 0;
-        font-size: inherit;
-        font-weight: inherit;
-      }
-
-      p {
-        margin: 0;
-      }
-
-      button {
-        margin: 0;
-        padding: 0;
-        font-family: inherit;
-        font-size: 100%;
-        font-weight: inherit;
-        line-height: inherit;
-        color: inherit;
-        text-transform: none;
-        background-color: transparent;
-        background-image: none;
-        cursor: pointer;
-        -webkit-appearance: button;
-      }
-
-      /* ---- 本页用到的工具类 ---- */
-      /* 布局 */
-      .absolute {
-        position: absolute;
-      }
-      .inset-0 {
-        top: 0;
-        right: 0;
-        bottom: 0;
-        left: 0;
-      }
-      .flex {
-        display: flex;
-      }
-      .hidden {
-        display: none;
-      }
-      .items-center {
-        align-items: center;
-      }
-      .justify-between {
-        justify-content: space-between;
-      }
-      .justify-center {
-        justify-content: center;
-      }
-
-      /* 尺寸 */
-      .w-full {
-        width: 100%;
-      }
-      .w-0 {
-        width: 0;
-      }
-      .h-full {
-        height: 100%;
-      }
-      .h-1 {
-        height: 0.25rem;
-      }
-
-      /* 间距 */
-      .mt-4 {
-        margin-top: 1rem;
-      }
-      .mt-12 {
-        margin-top: 3rem;
-      }
-      .pt-6 {
-        padding-top: 1.5rem;
-      }
-      .pb-2 {
-        padding-bottom: 0.5rem;
-      }
-      .px-2 {
-        padding-left: 0.5rem;
-        padding-right: 0.5rem;
-      }
-      .py-3 {
-        padding-top: 0.75rem;
-        padding-bottom: 0.75rem;
-      }
-      .space-y-1 > * + * {
-        margin-top: 0.25rem;
-      }
-      .space-y-2 > * + * {
-        margin-top: 0.5rem;
-      }
-      .space-y-6 > * + * {
-        margin-top: 1.5rem;
-      }
-
-      /* 文字 */
-      .text-\[9px\] {
-        font-size: 9px;
-      }
-      .text-\[10px\] {
-        font-size: 10px;
-      }
-      .text-xs {
-        font-size: 0.75rem;
-        line-height: 1rem;
-      }
-      .text-2xl {
-        font-size: 1.5rem;
-        line-height: 2rem;
-      }
-      .font-bold {
-        font-weight: 700;
-      }
-      .italic {
-        font-style: italic;
-      }
-      .uppercase {
-        text-transform: uppercase;
-      }
-      .text-center {
-        text-align: center;
-      }
-      .tracking-tighter {
-        letter-spacing: -0.05em;
-      }
-      .tracking-wider {
-        letter-spacing: 0.05em;
-      }
-      .tracking-widest {
-        letter-spacing: 0.1em;
-      }
-      .tracking-\[0\.2em\] {
-        letter-spacing: 0.2em;
-      }
-
-      /* 颜色 */
-      .text-white {
-        color: #fff;
-      }
-      .text-black {
-        color: #000;
-      }
-      .text-red-500 {
-        color: #ef4444;
-      }
-      .text-yellow-500 {
-        color: #eab308;
-      }
-      .text-gray-500 {
-        color: #6b7280;
-      }
-      .bg-red-600 {
-        background-color: #dc2626;
-      }
-      .bg-gray-900 {
-        background-color: #111827;
-      }
-
-      /* 描边 */
-      .border {
-        border-width: 1px;
-      }
-      .border-b {
-        border-bottom-width: 1px;
-      }
-      .border-red-600 {
-        border-color: #dc2626;
-      }
-      .border-red-900 {
-        border-color: #7f1d1d;
-      }
-
-      /* 动效 */
-      .transition-all {
-        transition-property: all;
-        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-        transition-duration: 150ms;
-      }
-      .duration-700 {
-        transition-duration: 700ms;
-      }
-      .animate-pulse {
-        animation: tw-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-      }
-      @keyframes tw-pulse {
-        0%,
-        100% {
-          opacity: 1;
-        }
-        50% {
-          opacity: 0.5;
-        }
-      }
-
-      /* 交互态 */
-      .hover\:bg-red-600:hover {
-        background-color: #dc2626;
-      }
-      .active\:scale-95:active {
-        transform: scale(0.95);
-      }
-
-      /* ---- 动效令牌 + 修掉两处手感问题 ---- */
       :root {
+        --poi-bg: #050608;
+        --poi-surface: rgba(12, 14, 18, 0.82);
+        --poi-yellow: #f5c518;
+        --poi-yellow-soft: rgba(245, 197, 24, 0.22);
+        --poi-red: #ef3038;
+        --poi-red-dim: rgba(239, 48, 56, 0.32);
+        --poi-ink: #f3f5f8;
+        --poi-muted: #7c8594;
+        --poi-line: rgba(255, 255, 255, 0.08);
+        --poi-mono:
+          "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", ui-monospace,
+          Consolas, "Courier New", monospace;
         --dur-instant: 90ms;
         --dur-fast: 180ms;
         --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
         --ease-out-circ: cubic-bezier(0, 0.55, 0.45, 1);
       }
 
-      /* 进度条：原来动的是 width（每帧触发布局），改成 scaleX 只走合成层 */
+      *,
+      ::before,
+      ::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+
+      body {
+        position: relative;
+        background-color: var(--poi-bg);
+        background-image:
+          radial-gradient(56% 48% at 50% 44%, rgba(245, 197, 24, 0.055), transparent 72%),
+          radial-gradient(64% 64% at 50% 55%, rgba(239, 48, 56, 0.04), transparent 74%),
+          linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+        background-position: center;
+        color: var(--poi-ink);
+        font-family: var(--poi-mono);
+        font-variant-numeric: tabular-nums;
+        overflow: hidden;
+        perspective: 1100px;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* 极细 CRT 扫描线 + 镜头暗角 */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background:
+          linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.22) 50%),
+          radial-gradient(circle at 50% 50%, transparent 54%, rgba(0, 0, 0, 0.72) 100%);
+        background-size: 100% 4px, 100% 100%;
+        z-index: 90;
+        pointer-events: none;
+      }
+
+      h1,
+      p {
+        margin: 0;
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* ---- 全屏监控 HUD 边角 ---- */
+      .hud-layer {
+        position: fixed;
+        inset: clamp(14px, 2.6vw, 28px);
+        z-index: 20;
+        pointer-events: none;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto 1fr auto;
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(243, 245, 248, 0.56);
+      }
+
+      .hud-corner {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .hud-tr,
+      .hud-br {
+        align-items: flex-end;
+        text-align: right;
+      }
+
+      .hud-bl,
+      .hud-br {
+        grid-row: 3;
+        justify-content: flex-end;
+      }
+
+      .hud-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .hud-accent {
+        color: var(--poi-yellow);
+      }
+
+      .hud-dim {
+        color: var(--poi-muted);
+      }
+
+      .rec-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--poi-red);
+        box-shadow: 0 0 8px rgba(239, 48, 56, 0.85);
+        animation: rec-blink 1.4s ease-in-out infinite;
+      }
+
+      @keyframes rec-blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.22;
+        }
+      }
+
+      /* ---- 场景与 3D 终端卡片 ---- */
+      .scene {
+        position: relative;
+        z-index: 30;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+      }
+
+      .machine-card {
+        --spot-x: 50%;
+        --spot-y: 30%;
+        width: min(420px, calc(100vw - 2rem));
+        padding: 2.15rem 2rem 1.85rem;
+        background:
+          radial-gradient(
+            260px circle at var(--spot-x) var(--spot-y),
+            rgba(245, 197, 24, 0.08),
+            transparent 70%
+          ),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 36%),
+          var(--poi-surface);
+        border: 1px solid var(--poi-line);
+        box-shadow:
+          0 28px 80px rgba(0, 0, 0, 0.72),
+          0 0 0 1px rgba(0, 0, 0, 0.6),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        position: relative;
+        transform-style: preserve-3d;
+        /* transform 由 JS 帧率无关逼近写入，不叠加 CSS transition */
+      }
+
+      /* 卡片四角极细工业刻度 */
+      .card-tick {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        pointer-events: none;
+      }
+      .card-tick.tl { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+      .card-tick.tr { top: -1px; right: -1px; border-left: 0; border-bottom: 0; }
+      .card-tick.bl { bottom: -1px; left: -1px; border-right: 0; border-top: 0; }
+      .card-tick.br { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+
+      /* ---- Person of Interest 标志性黄色捕捉框 ---- */
+      .target-box {
+        position: absolute;
+        width: 148px;
+        height: 148px;
+        top: -74px;
+        left: 50%;
+        transform: translateX(-50%) translateZ(62px);
+        animation: pulse-target 2600ms cubic-bezier(0.76, 0, 0.24, 1) infinite;
+        transition: filter 220ms var(--ease-out-expo);
+      }
+
+      /* 内侧虚线取景框 + 十字准星 */
+      .target-inner {
+        position: absolute;
+        inset: 12px;
+        border: 1px dashed rgba(245, 197, 24, 0.26);
+        overflow: hidden;
+      }
+
+      .target-inner::before,
+      .target-inner::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        background: rgba(245, 197, 24, 0.34);
+        transform: translate(-50%, -50%);
+      }
+
+      .target-inner::before {
+        width: 14px;
+        height: 1px;
+      }
+
+      .target-inner::after {
+        width: 1px;
+        height: 14px;
+      }
+
+      /* 取景框内缓慢扫过的识别光束 */
+      .target-scan {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 22px;
+        background: linear-gradient(
+          180deg,
+          transparent,
+          rgba(245, 197, 24, 0.16),
+          rgba(245, 197, 24, 0.55) 95%,
+          transparent
+        );
+        animation: reticle-scan 3.2s linear infinite;
+      }
+
+      @keyframes reticle-scan {
+        0% {
+          transform: translateY(-24px);
+          opacity: 0;
+        }
+        12%,
+        88% {
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(124px);
+          opacity: 0;
+        }
+      }
+
+      .corner {
+        position: absolute;
+        width: 24px;
+        height: 24px;
+        border: 3px solid var(--poi-yellow);
+        filter: drop-shadow(0 0 8px rgba(245, 197, 24, 0.35));
+        transition:
+          border-color 200ms var(--ease-out-expo),
+          width 200ms var(--ease-out-expo),
+          height 200ms var(--ease-out-expo);
+      }
+      .top-left { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+      .top-right { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+      .bottom-left { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+      .bottom-right { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+
+      .target-label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 8px;
+        text-transform: uppercase;
+        pointer-events: none;
+      }
+
+      .target-tag {
+        font-size: 9px;
+        letter-spacing: 0.14em;
+        color: rgba(245, 197, 24, 0.72);
+      }
+
+      .target-main {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: var(--poi-yellow);
+        background: rgba(5, 6, 8, 0.78);
+        padding: 2px 6px;
+        border: 1px solid rgba(245, 197, 24, 0.28);
+      }
+
+      /* 悬停按钮或点击进站时：目标锁定收紧 */
+      .machine-card.is-locking .target-box {
+        animation: none;
+        transform: translateX(-50%) translateZ(68px) scale(0.95);
+      }
+      .machine-card.is-locking .corner {
+        width: 30px;
+        height: 30px;
+      }
+      .machine-card.is-connecting .corner {
+        border-color: var(--poi-red);
+        filter: drop-shadow(0 0 10px rgba(239, 48, 56, 0.55));
+      }
+      .machine-card.is-connecting .target-main {
+        color: var(--poi-red);
+        border-color: rgba(239, 48, 56, 0.45);
+      }
+
+      @keyframes pulse-target {
+        0%,
+        100% {
+          transform: translateX(-50%) translateZ(62px) scale(1);
+          opacity: 1;
+        }
+        50% {
+          transform: translateX(-50%) translateZ(62px) scale(1.06);
+          opacity: 0.78;
+        }
+      }
+
+      /* ---- 卡片主体内容 ---- */
+      .card-body {
+        margin-top: 3.1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.4rem;
+      }
+
+      .status-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 0.65rem;
+        border-bottom: 1px solid var(--poi-red-dim);
+        font-size: 10px;
+      }
+
+      .machine-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--poi-red);
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .status-pulse {
+        width: 6px;
+        height: 6px;
+        background: var(--poi-red);
+        box-shadow: 0 0 8px var(--poi-red);
+        animation: rec-blink 1.8s ease-in-out infinite;
+      }
+
+      .badge-safe {
+        background: var(--poi-red);
+        color: #050608;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        padding: 2px 8px;
+        font-size: 10px;
+      }
+
+      .id-block {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+      }
+
+      .id-kicker {
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        color: var(--poi-muted);
+        font-style: italic;
+      }
+
+      .id-name {
+        font-size: clamp(1.32rem, 5.2vw, 1.62rem);
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #ffffff;
+        line-height: 1.25;
+        min-height: 1.3em;
+        text-shadow: 0 0 18px rgba(255, 255, 255, 0.14);
+      }
+
+      .cursor {
+        display: inline-block;
+        width: 9px;
+        height: 1.08em;
+        background: var(--poi-red);
+        margin-left: 5px;
+        animation: blink 1s steps(1, end) infinite;
+        vertical-align: -0.14em;
+        box-shadow: 0 0 8px rgba(239, 48, 56, 0.6);
+      }
+
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+
+      .telemetry {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
+        padding-top: 0.85rem;
+        border-top: 1px dashed rgba(255, 255, 255, 0.08);
+        font-size: 9.5px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .telemetry-item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .telemetry-label {
+        color: var(--poi-muted);
+        font-size: 8.5px;
+      }
+
+      .telemetry-val {
+        color: rgba(243, 245, 248, 0.88);
+        font-weight: 600;
+      }
+
+      .telemetry-val.is-yellow {
+        color: var(--poi-yellow);
+      }
+
+      /* ---- Enter 按钮与连接进度 ---- */
+      .action-area {
+        padding-top: 0.4rem;
+      }
+
+      #init-btn {
+        position: relative;
+        overflow: hidden;
+        width: 100%;
+        padding: 0.82rem 1rem;
+        border: 1px solid var(--poi-red);
+        background: rgba(239, 48, 56, 0.06);
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        transition:
+          color var(--dur-fast) var(--ease-out-expo),
+          border-color var(--dur-fast) var(--ease-out-expo),
+          box-shadow var(--dur-fast) var(--ease-out-expo),
+          transform var(--dur-instant) var(--ease-out-circ);
+      }
+
+      #init-btn::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--poi-red);
+        transform: scaleX(0);
+        transform-origin: left center;
+        transition: transform 240ms var(--ease-out-expo);
+        z-index: 0;
+      }
+
+      #init-btn > span {
+        position: relative;
+        z-index: 1;
+      }
+
+      .btn-key {
+        font-size: 9px;
+        letter-spacing: 0.08em;
+        padding: 1px 5px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        color: rgba(255, 255, 255, 0.72);
+        transition:
+          border-color var(--dur-fast) var(--ease-out-expo),
+          color var(--dur-fast) var(--ease-out-expo);
+      }
+
+      #init-btn:hover::before,
+      #init-btn:focus-visible::before {
+        transform: scaleX(1);
+      }
+
+      #init-btn:hover,
+      #init-btn:focus-visible {
+        color: #050608;
+        box-shadow: 0 0 24px rgba(239, 48, 56, 0.35);
+      }
+
+      #init-btn:hover .btn-key,
+      #init-btn:focus-visible .btn-key {
+        border-color: rgba(5, 6, 8, 0.45);
+        color: #050608;
+      }
+
+      #init-btn:focus-visible {
+        outline: 2px solid var(--poi-yellow);
+        outline-offset: 4px;
+      }
+
+      #init-btn:active {
+        transform: scale(0.97);
+      }
+
+      #loader {
+        margin-top: 0.4rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+      }
+
+      .bar-track {
+        width: 100%;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+
       #bar {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, #b91c1c, var(--poi-red) 75%, #ff8a8a);
+        box-shadow: 0 0 12px rgba(239, 48, 56, 0.7);
         transform: scaleX(0);
         transform-origin: left center;
         transition: transform 900ms var(--ease-out-circ);
         will-change: transform;
       }
 
-      /* 按钮：原来 transition-all 会把颜色/阴影/缩放全带上（还包含布局属性），
-         收窄成背景色 + 缩放，并补上键盘可达的焦点环 */
-      #init-btn {
-        transition:
-          background-color var(--dur-fast) var(--ease-out-expo),
-          color var(--dur-fast) var(--ease-out-expo),
-          transform var(--dur-instant) var(--ease-out-circ);
+      .loader-tip {
+        font-size: 9.5px;
+        letter-spacing: 0.14em;
+        color: var(--poi-red);
+        text-transform: uppercase;
+        text-align: center;
+        font-weight: 700;
+        animation: tip-pulse 1.5s ease-in-out infinite;
       }
 
-      #init-btn:hover {
-        background-color: #dc2626;
-        color: #000;
-      }
-
-      #init-btn:focus-visible {
-        outline: 3px solid var(--poi-yellow);
-        outline-offset: 3px;
-      }
-
-      #init-btn:active {
-        transform: scale(0.95);
-      }
-
-      /* 捕捉框的呼吸：改用 in-out 缓动，幅度收一点，别抢戏 */
-      .target-box {
-        animation: pulse-target 2400ms cubic-bezier(0.76, 0, 0.24, 1) infinite;
-      }
-
-      /* 入口页不跟随系统的「减弱动效」偏好。
-         这一页的「活气」几乎全在打字机 + 呼吸框 + 光标闪烁上；而 Windows 的
-         「设置 → 辅助功能 → 视觉效果 → 动画效果」一关，浏览器就报
-         prefers-reduced-motion: reduce —— 实测那一档下整页会变成一张静止的图
-         （CSS 动画 0 个、名字一次性出现、微倾也不绑）。
-         站点其它页面的动效层（md.css）仍然照常按 reduce 降级。 */
-    </style>
-    <style>
-      :root {
-        --poi-red: #ff0000;
-        --poi-yellow: #ffcc00;
-        --poi-bg: #050505;
-      }
-
-      body {
-        background-color: var(--poi-bg);
-        color: white;
-        font-family: "Courier New", Courier, monospace;
-        overflow: hidden;
-        height: 100vh;
-        perspective: 1000px;
-      }
-
-      /* 扫描线 */
-      body::before {
-        content: " ";
-        position: fixed;
-        top: 0;
-        left: 0;
-        bottom: 0;
-        right: 0;
-        background:
-          linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
-          linear-gradient(
-            90deg,
-            rgba(255, 0, 0, 0.05),
-            rgba(0, 255, 0, 0.02),
-            rgba(0, 0, 255, 0.05)
-          );
-        background-size:
-          100% 4px,
-          3px 100%;
-        z-index: 100;
-        pointer-events: none;
-      }
-
-      .scene {
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .machine-card {
-        width: 400px;
-        padding: 2rem;
-        background: rgba(15, 15, 15, 0.95);
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        position: relative;
-        transform-style: preserve-3d;
-        /* 注意：这里的 transform 由 JS 每帧写（帧率无关的逼近），
-           所以不能再挂 CSS transition —— 两个滤波器叠加会变成「慢半拍还抖」。 */
-      }
-
-      /* 💡 修复后的捕捉框：物理定位四个 L 型角 */
-      .target-box {
-        position: absolute;
-        width: 140px;
-        height: 140px;
-        top: -70px;
-        left: 50%;
-        transform: translateX(-50%) translateZ(60px);
-        animation: pulse-target 2.5s infinite;
-      }
-
-      /* L 型角通用样式 */
-      .corner {
-        position: absolute;
-        width: 25px;
-        height: 25px;
-        border: 3px solid var(--poi-yellow);
-      }
-      .top-left {
-        top: 0;
-        left: 0;
-        border-right: 0;
-        border-bottom: 0;
-      }
-      .top-right {
-        top: 0;
-        right: 0;
-        border-left: 0;
-        border-bottom: 0;
-      }
-      .bottom-left {
-        bottom: 0;
-        left: 0;
-        border-right: 0;
-        border-top: 0;
-      }
-      .bottom-right {
-        bottom: 0;
-        right: 0;
-        border-left: 0;
-        border-top: 0;
-      }
-
-      @keyframes pulse-target {
+      @keyframes tip-pulse {
         0%,
         100% {
-          transform: translateX(-50%) translateZ(60px) scale(1);
           opacity: 1;
         }
         50% {
-          transform: translateX(-50%) translateZ(60px) scale(1.08);
-          opacity: 0.7;
+          opacity: 0.45;
         }
       }
 
-      .cursor {
-        display: inline-block;
-        width: 10px;
-        height: 1.2em;
-        background: var(--poi-red);
-        margin-left: 5px;
-        animation: blink 1s infinite;
-        vertical-align: middle;
-      }
-      @keyframes blink {
-        50% {
-          opacity: 0;
+      @media (max-width: 560px) {
+        .hud-layer {
+          font-size: 9px;
+          letter-spacing: 0.1em;
+        }
+        .hud-tr,
+        .hud-br {
+          display: none;
+        }
+        .machine-card {
+          padding: 1.9rem 1.35rem 1.55rem;
+        }
+        .target-box {
+          width: 132px;
+          height: 132px;
+          top: -66px;
+        }
+        .btn-key {
+          display: none;
         }
       }
     </style>
-    <link rel="stylesheet" href="./assets/theme.css" />
     <script defer src="./assets/click-effects.js"></script>
     <script src="./assets/legacy-webview-notice.js" defer></script>
   </head>
   <body>
+    <div class="hud-layer" aria-hidden="true">
+      <div class="hud-corner hud-tl">
+        <div class="hud-row">
+          <span class="rec-dot"></span>
+          <span class="hud-accent">REC</span>
+          <span>CAM 04 // NORTHERN LIGHTS</span>
+        </div>
+        <div class="hud-dim" id="hud-clock">--.--.-- --:--:--.---</div>
+      </div>
+      <div class="hud-corner hud-tr">
+        <div>NODE <span class="hud-accent">FINCH-0714</span></div>
+        <div class="hud-dim">FEED: ENCRYPTED // TLS</div>
+      </div>
+      <div class="hud-corner hud-bl">
+        <div>CLASSIFICATION: <span class="hud-accent">IRRELEVANT</span></div>
+        <div class="hud-dim">THREAT ASSESSMENT: ZERO</div>
+      </div>
+      <div class="hud-corner hud-br">
+        <div id="hud-coords">TRACK X: 0000 Y: 0000</div>
+        <div class="hud-dim">THE MACHINE // STANDBY</div>
+      </div>
+    </div>
+
     <div class="scene" id="scene">
       <div class="machine-card" id="card">
-        <div class="target-box">
+        <span class="card-tick tl" aria-hidden="true"></span>
+        <span class="card-tick tr" aria-hidden="true"></span>
+        <span class="card-tick bl" aria-hidden="true"></span>
+        <span class="card-tick br" aria-hidden="true"></span>
+
+        <div class="target-box" aria-hidden="true">
+          <div class="target-inner">
+            <div class="target-scan"></div>
+          </div>
           <div class="corner top-left"></div>
           <div class="corner top-right"></div>
           <div class="corner bottom-left"></div>
           <div class="corner bottom-right"></div>
-          <div
-            class="absolute inset-0 flex items-center justify-center text-[10px] text-yellow-500 font-bold tracking-tighter uppercase"
-          >
-            Access Detected
+          <div class="target-label">
+            <span class="target-tag">ID // 0714</span>
+            <span class="target-main" id="target-status">Access Detected</span>
+            <span class="target-tag">LOCK 99.8%</span>
           </div>
         </div>
 
-        <div class="mt-12 space-y-6">
-          <div
-            class="flex justify-between items-center border-b border-red-900 pb-2 text-[10px]"
-          >
-            <span class="text-red-500 font-bold uppercase tracking-wider"
-              >The Machine: Active</span
-            >
-            <span class="bg-red-600 px-2 text-black font-bold">SAFE</span>
+        <div class="card-body">
+          <div class="status-bar">
+            <span class="machine-status">
+              <span class="status-pulse" aria-hidden="true"></span>
+              The Machine: Active
+            </span>
+            <span class="badge-safe">SAFE</span>
           </div>
 
-          <div class="space-y-1">
-            <p class="text-[10px] text-gray-500 italic">IDENTIFICATION:</p>
-            <h1
-              class="text-2xl font-bold tracking-widest uppercase text-white"
-              id="typed-name"
-            ></h1>
+          <div class="id-block">
+            <p class="id-kicker">IDENTIFICATION:</p>
+            <h1 class="id-name" id="typed-name"></h1>
           </div>
 
-          <div class="pt-6">
-            <button
-              id="init-btn"
-              onclick="startSequence()"
-              class="w-full border border-red-600 py-3 hover:bg-red-600 transition-all text-xs tracking-[0.2em] font-bold text-white active:scale-95"
-            >
-              Enter
+          <div class="telemetry" aria-hidden="true">
+            <div class="telemetry-item">
+              <span class="telemetry-label">SUBJECT</span>
+              <span class="telemetry-val is-yellow">GUEST</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="telemetry-label">CLEARANCE</span>
+              <span class="telemetry-val">PUBLIC</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="telemetry-label">DESTINATION</span>
+              <span class="telemetry-val">/ABOUT</span>
+            </div>
+          </div>
+
+          <div class="action-area">
+            <button id="init-btn" type="button" onclick="startSequence()">
+              <span>Enter</span>
+              <span class="btn-key" aria-hidden="true">↵</span>
             </button>
-            <div id="loader" class="hidden mt-4 space-y-2">
-              <div class="w-full bg-gray-900 h-1">
-                <div id="bar" class="bg-red-600 h-full w-0"></div>
+            <div id="loader" class="hidden">
+              <div class="bar-track">
+                <div id="bar"></div>
               </div>
-              <p
-                class="text-[9px] text-red-500 animate-pulse uppercase text-center font-bold"
-              >
+              <p class="loader-tip" id="loader-tip">
                 Establishing Secure Connection...
               </p>
             </div>
@@ -502,14 +733,26 @@
     <script>
       const card = document.getElementById("card");
       const typedName = document.getElementById("typed-name");
+      const initBtn = document.getElementById("init-btn");
+      const targetStatus = document.getElementById("target-status");
+      const hudClock = document.getElementById("hud-clock");
+      const hudCoords = document.getElementById("hud-coords");
       const nameText = "IRRELEVANT_GUEST";
 
-      // 💡 新增：锁机制
       let isProcessing = false;
 
-      /* 打字机：原来用 innerHTML += 逐字拼（每字重解析一次 HTML），
-         改成「一个纯文本节点装名字 + 一个独立光标 span」——每字只写文本，
-         没有元素级 DOM 变动。无动画偏好时不做逐字，直接整段出现。 */
+      /* ---- 实时监控时间戳（每 100ms 跳动一次，低开销又有监控感） ---- */
+      function updateHudClock() {
+        const d = new Date();
+        const pad = (n, l = 2) => String(n).padStart(l, "0");
+        hudClock.textContent =
+          `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ` +
+          `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
+      }
+      updateHudClock();
+      setInterval(updateHudClock, 97);
+
+      /* ---- 打字机（纯文本节点 + 独立光标） ---- */
       const nameNode = document.createTextNode("");
       typedName.appendChild(nameNode);
       typedName.appendChild(document.createElement("span")).className = "cursor";
@@ -519,29 +762,32 @@
         if (i < nameText.length) {
           nameNode.nodeValue += nameText.charAt(i);
           i++;
-          setTimeout(typeWriter, 120);
+          setTimeout(typeWriter, 110);
         }
       }
-      /* 打字机无条件跑：这是门页唯一的入场叙事（一次性、不晃眼），
-         不该被系统的「减弱动效」关掉 —— 之前跟着 canTilt 一起关，
-         结果开了那个开关的人看到的是一个静止的页面。 */
-      window.onload = () => {
-        typeWriter();
-      };
+      window.addEventListener("load", typeWriter, { once: true });
 
-      /* ---- 卡片跟随鼠标微倾（带纵深：卡片里那个捕捉框在 translateZ(60px)，
-              所以倾斜时会有真实视差，不是平面歪一下） ----
-         规则来自 motion-web：凡是「跟随」的东西，都不能把鼠标坐标直接写进
-         transform —— 那样帧率越高越抖、而且永远停不下来。正确做法是每帧用
-         1 - exp(-k·dt) 逼近目标：
-           · k 与帧率无关，60Hz / 120Hz 手感一致；
-           · 逼近到阈值就直接吸附到目标并停掉 rAF（静止时零开销，不会一直微晃）；
-           · 指针离开窗口时回到中位，同样是「到达并停住」。 */
-      const TILT_MAX = 8; // 最大倾角（度）
-      const TILT_K = 14; // 逼近速度：越大越跟手，越小越飘
-      const TILT_EPS = 0.02; // 何时算「到位」
-      /* 微倾同样不受「减弱动效」影响：这一页的纵深全靠它，
-         关掉之后卡片就是一张钉死的平面图（站长明确要求入口页保留动效）。 */
+      /* ---- 悬停 Enter 时收紧黄色捕捉框 ---- */
+      initBtn.addEventListener("pointerenter", () => {
+        if (!isProcessing) card.classList.add("is-locking");
+      });
+      initBtn.addEventListener("pointerleave", () => {
+        if (!isProcessing) card.classList.remove("is-locking");
+      });
+
+      /* ---- 键盘回车/空格直接进站 ---- */
+      document.addEventListener("keydown", (e) => {
+        if (isProcessing || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === "Enter" || (e.key === " " && document.activeElement !== initBtn)) {
+          e.preventDefault();
+          startSequence();
+        }
+      });
+
+      /* ---- 卡片 3D 微倾 + 表面聚光 + HUD 坐标追踪 ---- */
+      const TILT_MAX = 8;
+      const TILT_K = 14;
+      const TILT_EPS = 0.02;
 
       let tiltTargetX = 0;
       let tiltTargetY = 0;
@@ -551,11 +797,9 @@
       let tiltRaf = 0;
 
       function tiltStep(now) {
-        /* dt 必须夹在 [0, 0.05]：rAF 给的时间戳可能比 tiltTo 里的 performance.now()
-           还早一点点（同一帧内），负的 dt 会让逼近系数变成负数（反着跑） */
         const dt = Math.max(0, Math.min((now - tiltLast) / 1000, 0.05));
         tiltLast = now;
-        const a = 1 - Math.exp(-TILT_K * dt); // 帧率无关的逼近系数
+        const a = 1 - Math.exp(-TILT_K * dt);
 
         tiltX += (tiltTargetX - tiltX) * a;
         tiltY += (tiltTargetY - tiltY) * a;
@@ -564,7 +808,6 @@
           Math.abs(tiltTargetX - tiltX) <= TILT_EPS &&
           Math.abs(tiltTargetY - tiltY) <= TILT_EPS
         ) {
-          /* 到位：吸附 + 写最后一次 + 收工（停 rAF、摘掉 will-change） */
           tiltX = tiltTargetX;
           tiltY = tiltTargetY;
           card.style.transform = `rotateY(${tiltX}deg) rotateX(${tiltY}deg)`;
@@ -581,38 +824,35 @@
         tiltTargetX = x;
         tiltTargetY = y;
         if (tiltRaf) return;
-        card.style.willChange = "transform"; // 只在真正动的时候挂
+        card.style.willChange = "transform";
         tiltLast = performance.now();
         tiltRaf = requestAnimationFrame(tiltStep);
       }
 
       document.addEventListener("pointermove", (e) => {
-        const nx = (e.clientX / window.innerWidth) * 2 - 1; // -1 .. 1
+        const nx = (e.clientX / window.innerWidth) * 2 - 1;
         const ny = (e.clientY / window.innerHeight) * 2 - 1;
         tiltTo(-nx * TILT_MAX, ny * TILT_MAX);
+
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--spot-x", `${(e.clientX - rect.left).toFixed(0)}px`);
+        card.style.setProperty("--spot-y", `${(e.clientY - rect.top).toFixed(0)}px`);
+
+        if (hudCoords) {
+          hudCoords.textContent =
+            `TRACK X: ${String(Math.round(e.clientX)).padStart(4, "0")} ` +
+            `Y: ${String(Math.round(e.clientY)).padStart(4, "0")}`;
+        }
       });
 
-      /* 指针离开窗口：回到正前方，同样会停在 0 */
       document.addEventListener("pointerleave", () => tiltTo(0, 0));
       window.addEventListener("blur", () => tiltTo(0, 0));
 
-      /* ---- 进站：点 Enter 之后那段「建立安全连接」的动画 ----
-
-         用户的反馈是「有时候点了半天不动」。原来这段的逻辑有三处问题：
-         ① 动画 1.4 秒走完，还要再干等 200ms 才跳（写死 1600ms）；
-         ② 跳转目标没预取 —— 冷缓存时要现下 about.html + md.css，而本页开了
-            跨文档 view transition，新页面没准备好之前浏览器一直停在门页的
-            静止快照上，看起来就是「点了没反应」；
-         ③ 从主页按「后退」回来时，浏览器从 bfcache 恢复这一页：按钮藏着、
-            isProcessing 还是 true、上一轮的跳转定时器还活着 —— 于是这一页
-            彻底点不动，还会自己弹回主页。
-
-         现在：进度条走完（900ms）就跳，导航目标预取，bfcache 回来把状态复位，
-         另外加一个看门狗，导航真没提交时把按钮还回去。 */
-
-      let navTimer = 0; // 兜底 / 看门狗
-      let barEnded = null; // transitionend 监听器引用
-      let leaving = false; // 已经离开这一页（导航提交了）
+      /* ---- 进站动画 + 预取 + bfcache 复位 + 超时看门狗 ---- */
+      let navTimer = 0;
+      let phaseTimer = 0;
+      let barEnded = null;
+      let leaving = false;
 
       function go() {
         if (navTimer) {
@@ -622,17 +862,19 @@
         window.location.href = "about.html";
       }
 
-      /* 把门页复位成「可以再点一次」的样子 */
       function resetDoor(hint) {
         if (navTimer) {
           clearTimeout(navTimer);
           navTimer = 0;
         }
+        if (phaseTimer) {
+          clearTimeout(phaseTimer);
+          phaseTimer = 0;
+        }
 
-        const btn = document.getElementById("init-btn");
         const loader = document.getElementById("loader");
         const bar = document.getElementById("bar");
-        const tip = loader && loader.querySelector("p");
+        const tip = document.getElementById("loader-tip");
 
         if (barEnded) {
           bar.removeEventListener("transitionend", barEnded);
@@ -641,12 +883,13 @@
 
         isProcessing = false;
         leaving = false;
+        card.classList.remove("is-locking", "is-connecting");
+        if (targetStatus) targetStatus.textContent = "Access Detected";
 
-        if (btn) btn.classList.remove("hidden");
+        if (initBtn) initBtn.classList.remove("hidden");
         if (bar) bar.style.transform = "scaleX(0)";
 
         if (hint && loader && tip) {
-          /* 保留 loader 当提示条，同时把按钮还回去，别让人干等 */
           tip.textContent = hint;
         } else {
           if (loader) loader.classList.add("hidden");
@@ -658,22 +901,27 @@
         if (isProcessing) return;
         isProcessing = true;
 
-        const btn = document.getElementById("init-btn");
         const loader = document.getElementById("loader");
         const bar = document.getElementById("bar");
+        const tip = document.getElementById("loader-tip");
 
-        btn.classList.add("hidden");
+        card.classList.add("is-locking", "is-connecting");
+        if (targetStatus) targetStatus.textContent = "Routing Asset";
+
+        initBtn.classList.add("hidden");
         loader.classList.remove("hidden");
+        tip.textContent = "Establishing Secure Connection...";
 
-        /* loader 刚从 display:none 变可见，得先让浏览器画一帧，
-           下一帧再改 transform，过渡才会真的跑起来 */
+        phaseTimer = setTimeout(() => {
+          if (isProcessing && !leaving) tip.textContent = "Access Granted // Redirecting";
+        }, 520);
+
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             bar.style.transform = "scaleX(1)";
           });
         });
 
-        /* 进度条走完就进站 —— 动画结束本身就是跳转信号 */
         barEnded = (event) => {
           if (event.target !== bar) return;
           bar.removeEventListener("transitionend", barEnded);
@@ -682,34 +930,30 @@
         };
         bar.addEventListener("transitionend", barEnded);
 
-        /* 兜底：过渡没跑起来（比如被系统动效开关吃掉）也照样进站 */
-        navTimer = setTimeout(go, 1600);
+        navTimer = setTimeout(go, 1400);
 
-        /* 看门狗：6 秒后还停在这一页、而且导航没提交，说明真的没跳成
-           （断网 / 目标打不开）。把按钮还回去，别对着转圈的页面干等。 */
         setTimeout(() => {
           if (leaving || !isProcessing) return;
           resetDoor("连接超时 · 再点一次 Enter");
         }, 6000);
       }
 
-      /* 导航提交时把待办定时器清掉，标记已离开 */
       window.addEventListener("pagehide", () => {
         leaving = true;
-
         if (navTimer) {
           clearTimeout(navTimer);
           navTimer = 0;
         }
+        if (phaseTimer) {
+          clearTimeout(phaseTimer);
+          phaseTimer = 0;
+        }
       });
 
-      /* 从 bfcache 回来（按了「后退」）：整页复位，否则门页永久点不动，
-         而且上一轮遗留的跳转定时器会立刻把人又弹回主页 */
       window.addEventListener("pageshow", (event) => {
         if (!event.persisted) return;
         resetDoor();
       });
     </script>
-    <script src="./assets/finch-bot.js" data-bot-page="index" defer></script>
   </body>
 </html>

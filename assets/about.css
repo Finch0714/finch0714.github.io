@@ -164,6 +164,7 @@ body.about-editorial .ed-terminal__body { padding: 26px var(--terminal-gutter) 0
 body.about-editorial .ed-command { font: 12px/1.8 var(--md-font-mono); }
 body.about-editorial .ed-command > span:first-child { color: var(--muted); }
 body.about-editorial .ed-wave { margin: 28px 0 22px; width: 100%; overflow: hidden; }
+body.about-editorial .ed-wave img,
 body.about-editorial .ed-wave svg { width: 100%; height: auto; display: block; }
 body.about-editorial .ed-terminal__caption { color: var(--muted); font-size: 14px; }
 body.about-editorial .ed-art {
