@@ -54,6 +54,8 @@
 
   document.addEventListener("pointerdown", function (event) {
     if (event.button !== 0 || event.isPrimary === false) return;
+    // Pearl provides its own spring feedback without the site's star particles.
+    if (event.target instanceof Element && event.target.closest("pearl-world")) return;
     var now = Date.now();
     if (now - last < 40) return;
     last = now;

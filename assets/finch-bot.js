@@ -1,7 +1,7 @@
 /* Pearl is an autonomous 2D companion living in viewport coordinates.
    window.Pearl is the primary API; window.FinchBot remains an alias.
    Public API: setEmotion, moveTo, guide, setReplyProvider, home, applyDirective, getState.
-   home() requests a safe resting place; the bottom-right is only Pearl's birthplace.
+   Preferences and normalized position are kept per site; the document owns the live instance.
    Optional window.PEARL_CHAT_TRANSPORT(question, {signal, onDelta}) streams a reply.
    Optional window.PEARL_CONFIG / window.FINCH_BOT_CONFIG values: diameter, inset,
    sleepAfterMs, replyProvider. No letter-page question is ever sent to an external model. */
@@ -9,7 +9,7 @@
   'use strict';
 
   const script = document.currentScript;
-  if (window.Pearl || !script || !document.body.attachShadow) return;
+  if (window.Pearl || !script || !document.body?.attachShadow) return;
   const page = script.dataset.botPage;
   const privatePage = page === 'letter';
   const siteRoot = new URL('../', script.src);
@@ -60,7 +60,7 @@
   const watchedSelector = [
     'p', 'article', 'section > h1, section > h2, h1, h2, h3', 'li', 'blockquote',
     'pre', 'table', 'img', 'figure', 'video', 'iframe', 'canvas',
-    'input, textarea, select, [contenteditable="true"]', 'button, a[role="button"]',
+    'input, textarea, select, [contenteditable="true"]', 'button, a[href]',
     'nav, header, [role="dialog"], [class*="dialog"], [class*="modal"]',
     '[class*="card"], [class*="tile"], [class*="panel"], [class*="game"], [class*="test-area"]',
     '#result-dialog', '#test-area', '#count-display', '#start-node',
@@ -69,6 +69,7 @@
   // An unknown element avoids light-DOM author rules overriding :host styles.
   const host = document.createElement('pearl-world');
   host.className = 'pearl-world';
+  if (page === 'about') host.setAttribute('data-dark-page', '');
   host.hidden = true;
   const shadow = host.attachShadow({ mode: 'open' });
   const css = document.createElement('link');
@@ -77,20 +78,16 @@
   const template = document.createElement('template');
   template.innerHTML = `
     <div class="pearl-position" data-emotion="idle" data-behavior="resting">
-      <span class="bot-ground" aria-hidden="true"></span>
-      <div class="pearl-body">
+      <div class="pearl-motion"><div class="pearl-body">
         <button class="bot-launcher" type="button" aria-label="${privatePage ? '打开 Pearl 导览' : '与 Pearl 聊天'}" aria-haspopup="dialog" aria-expanded="false" aria-controls="pearl-panel">
-          <span class="pearl-face"><span class="pearl-gaze"><i class="bot-eye"></i><i class="bot-eye"></i></span></span>
+          <span class="pearl-face"><span class="pearl-gaze">${[0, 1].map(() => '<i class="bot-eye"><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M2 8 Q8 -2 14 8"/></svg></i>').join('')}</span></span>
         </button>
-      </div>
+      </div></div>
     </div>
     <div class="bot-marker" aria-hidden="true" hidden></div>
     <section class="bot-panel" id="pearl-panel" role="dialog" aria-labelledby="pearl-title" hidden>
-      <header>
-        <span class="bot-avatar" aria-hidden="true"></span>
-        <h2 id="pearl-title">Pearl</h2>
-        <button class="bot-close" type="button" aria-label="关闭聊天"><span aria-hidden="true">×</span></button>
-      </header>
+      <h2 id="pearl-title" class="bot-speaker">与 Pearl 交流</h2>
+      <button class="bot-close" type="button" aria-label="关闭聊天"><span aria-hidden="true">×</span></button>
       <div class="bot-log" role="log" aria-label="聊天记录" tabindex="0"></div>
       <p class="bot-status" role="status"></p>
       <div class="bot-footer">
@@ -100,11 +97,6 @@
           </div>
           <button class="bot-send" type="submit">发送</button>
         </form>
-        <div class="bot-row bot-actions">
-          <button class="bot-tour-start" type="button">开始导览</button>
-          <button class="bot-directory" type="button">站点入口</button>
-          <button class="bot-read" type="button" hidden>朗读回复</button>
-        </div>
       </div>
       <div class="bot-tour" hidden>
         <p class="bot-step" role="status" aria-atomic="true"></p>
@@ -112,14 +104,18 @@
         <div class="bot-row">
           <button class="bot-prev" type="button">上一步</button>
           <button class="bot-next" type="button">下一步</button>
+          <button class="bot-tour-read" type="button" hidden>朗读讲解</button>
           <button class="bot-exit" type="button">退出导览</button>
         </div>
       </div>
-    </section>`;
+    </section>
+    <button class="bot-restore" type="button" hidden>显示 Pearl</button>`;
   shadow.append(css, template.content);
   const find = (name) => shadow.querySelector(name);
   const positionLayer = find('.pearl-position');
   const bodyLayer = find('.pearl-body');
+  const motionLayer = find('.pearl-motion');
+  const restoreButton = find('.bot-restore');
   const launcher = find('.bot-launcher');
   const face = find('.pearl-gaze');
   const marker = find('.bot-marker');
@@ -129,8 +125,6 @@
   const form = find('.bot-form');
   const input = find('input');
   const send = find('.bot-send');
-  const read = find('.bot-read');
-  const start = find('.bot-tour-start');
   const tourPanel = find('.bot-tour');
   const previous = find('.bot-prev');
   const next = find('.bot-next');
@@ -162,7 +156,57 @@
   let expression = null;
   let pending = null;
   let voice = null;
-  let outputUntil = 0;
+  let voiceLevel = 0;
+  let pressAt = -Infinity;
+  let nextSecondBlink = 0;
+  let tourFlight = null;
+  let panelSize = { w: 0, h: 0 };
+  let panelSide = null;
+  let firstFlight = true;
+  let forcedSleep = false;
+  const prefs = readStorage('localStorage', 'pearl:preferences') || {};
+  let wanderEnabled = prefs.wander !== false;
+  let userHidden = prefs.hidden === true;
+  let audioContext;
+  const audioNodes = new WeakMap();
+
+  function readStorage(type, key) {
+    try { return JSON.parse(window[type].getItem(key)); } catch { return null; }
+  }
+
+  function saveStorage(type, key, value) {
+    try { window[type].setItem(key, JSON.stringify(value)); } catch { /* storage can be disabled */ }
+  }
+
+  function setWandering(enabled) {
+    wanderEnabled = Boolean(enabled);
+    if (!wanderEnabled && !tour && !intent.task) holdHere(Infinity);
+    else if (wanderEnabled) {
+      intent.holdUntil = 0;
+      intent.nextDecision = performance.now() + 500;
+    }
+    syncPrefs();
+    arbitrate();
+    scheduleFrame();
+    return wanderEnabled;
+  }
+
+  function setHidden(hidden) {
+    userHidden = Boolean(hidden);
+    if (userHidden && open) togglePanel(false);
+    syncPrefs();
+    arbitrate();
+    scheduleFrame();
+    if (userHidden) restoreButton.focus({ preventScroll: true });
+    else if (!suppressed) launcher.focus({ preventScroll: true });
+    return userHidden;
+  }
+
+  function syncPrefs() {
+    saveStorage('localStorage', 'pearl:preferences', { wander: wanderEnabled, hidden: userHidden });
+    host.toggleAttribute('data-companion-hidden', userHidden);
+    restoreButton.hidden = !userHidden;
+  }
   let timer = 0;
   let lastReply = '';
   let lastActivity = Date.now();
@@ -173,6 +217,18 @@
   let directiveOverride = null;
   let streamBubble = null;
   let streamText = '';
+  // Hermes CLI-style kaomoji paired with short Chinese status phrases.
+  const thinkingFrames = [
+    ['(◔_◔)', '正在想怎么回答'],
+    ['(´･_･`)', '正在整理思路'],
+    ['(⌐■_■)', '正在挑重点'],
+    ['(⊙_⊙)', '正在斟酌措辞'],
+    ['(¬‿¬)', '正在组织答案'],
+  ];
+  const thinkingFrameMs = 2500;
+  let thinkingBubble = null;
+  let thinkingStarted = 0;
+  let thinkingFrame = -1;
   let blink = { until: 0, end: 0, duration: 130 };
   let nextBlink = 0;
   let needsLayout = false;
@@ -226,7 +282,7 @@
     let weight = 0;
     let text = false;
     let focusable = false;
-    if (element.matches('#letter-password, input[type="password"], input, textarea, select, [contenteditable="true"], button, a[role="button"], video, iframe, canvas, [role="dialog"], [class*="dialog"], [class*="modal"], #test-area, #count-display, #start-node')) {
+    if (element.matches('#letter-password, input[type="password"], input, textarea, select, [contenteditable="true"], button, a[href], video, iframe, canvas, [role="dialog"], [class*="dialog"], [class*="modal"], #test-area, #count-display, #start-node')) {
       weight = 3.4;
       focusable = true;
     } else if (element.matches('nav, header, [class*="card"], [class*="tile"], [class*="panel"], img, figure, [class*="game"]')) {
@@ -251,7 +307,7 @@
     let count = 0;
     for (const element of visible) {
       if (count >= 110) break;
-      if (!(element instanceof Element)) continue;
+      if (!(element instanceof Element) || !element.isConnected) continue;
       const info = important(element);
       if (!info) continue;
       count++;
@@ -314,7 +370,7 @@
     const edgeY = Math.min(cy - world.y, world.y + world.h - cy);
     score += Math.min(6, Math.min(edgeX, edgeY) / 45); // prefer margins / card gaps
     const distance = Math.hypot(cx - (motion.x + d / 2), cy - (motion.y + d / 2));
-    score -= Math.min(9, distance / 110); // no pointless long trips
+    score -= Math.min(5, distance / 180); // no pointless long trips
     const center = Math.hypot(cx - (world.x + world.w / 2), cy - (world.y + world.h / 2));
     score -= Math.max(0, center - Math.min(world.w, world.h) * .42) / 160;
     if (extra) score += extra;
@@ -420,7 +476,7 @@
         const y = clamp(minY + (maxY - minY) * (j + .5) / rows, minY, maxY);
         const bias = focus ? Math.max(0, 5 - Math.hypot(x + d / 2 - (focus.x + focus.w / 2),
           y + d / 2 - (focus.y + focus.h / 2)) / 100) : 0;
-        const proximity = near ? Math.max(0, 3 - Math.hypot(x - near.x, y - near.y) / 160) : 0;
+        const proximity = near ? Math.max(-9, 9 - Math.hypot(x - near.x, y - near.y) / 24) : 0;
         spots.push({ x, y, score: scorePoint(x, y, avoid, bias + proximity) });
       }
     }
@@ -435,7 +491,7 @@
       for (const point of around) {
         const x = clamp(point.x, minX, maxX);
         const y = clamp(point.y, minY, maxY);
-        spots.push({ x, y, score: scorePoint(x, y, avoid, 7) });
+        spots.push({ x, y, score: scorePoint(x, y, avoid, 10) });
       }
     }
     spots.sort((a, b) => b.score - a.score);
@@ -513,6 +569,7 @@
     glanceToward(point.x + d / 2, point.y + d / 2);
     // Ignore micro-corrections: resampling the grid on every decision used to
     // retarget by tens of pixels and read as an occasional jump.
+    intent.arrivalGaze = null;
     const moved = Math.hypot(point.x - motion.targetX, point.y - motion.targetY);
     if (options.force !== true && moved < 26) return point;
     // Eyes lead, body follows after a short, deliberate delay.
@@ -530,7 +587,7 @@
   }
 
   function chooseAutonomous() {
-    if (motions.matches || document.hidden || suppressed) {
+    if (motions.matches || document.hidden || suppressed || userHidden || !wanderEnabled) {
       setBehavior('resting', 3000);
       return;
     }
@@ -547,38 +604,58 @@
       setBehavior('sleeping', 10000);
       return;
     }
+    if (firstFlight && !signal.scrollPending) {
+      firstFlight = false;
+      const goal = chooseGoal(.16) || chooseGoal(.7);
+      const spot = goal ? goal.spot : safePoint(obstacles(), null, {
+        x: world.x + world.w * .49 - world.diameter / 2,
+        y: world.y + world.h * .48 - world.diameter / 2,
+      });
+      if (spot && Math.hypot(spot.x - motion.x, spot.y - motion.y) > 55) {
+        aimAt(spot.x, spot.y, { delay: 460, avoid: false });
+        setBehavior(goal ? goal.behavior : 'wandering', 6500);
+        intent.nextDecision = world.now + 6500;
+        return;
+      }
+    }
     const reading = readingRegion();
-    if (reading && signal.scrollPending) {
+    if (signal.scrollPending && world.now >= signal.scrollSettled + 900) {
       // Scroll just settled: observe the newly entered content and settle nearby.
       signal.scrollPending = false;
-      const spot = safePoint(obstacles(), reading) || { x: motion.x, y: motion.y };
-      aimAt(spot.x, spot.y, { delay: 720 });
+      const goal = chooseGoal(.48);
+      const spot = goal?.spot || safePoint(obstacles(), reading);
+      if (spot) aimAt(spot.x, spot.y, { delay: 540, avoid: false });
       setBehavior('following', rand(5000, 8000));
       return;
     }
     if (reading && Math.random() < .45) {
-      // Reading quietly: a long, still pause; no proactive bubbles, no text covering.
-      const spot = safePoint(obstacles(), reading) || { x: motion.x, y: motion.y };
-      aimAt(spot.x, spot.y, { delay: 700 });
-      holdHere(rand(5000, 9000));
-      setBehavior('resting', rand(8000, 13000));
+      // Quiet while reading: only fly out of the way if we currently cover content.
+      const avoid = obstacles();
+      const d = world.diameter;
+      const current = { x: motion.x, y: motion.y, w: d, h: d };
+      if (avoid.some((item) => overlap(item, current) > d*d*.18)) {
+        const spot = safePoint(avoid, reading, current);
+        if (spot) aimAt(spot.x, spot.y, { delay: 540, avoid: false });
+      } else holdHere(rand(5000, 7000));
+      setBehavior('resting', rand(7500, 11500));
+      intent.nextDecision = intent.until;
       return;
     }
 
     const roll = Math.random();
     const avoid = obstacles();
-    const hovered = signal.hover && !isBotNode(signal.hover) ? bounds(signal.hover, 4) : null;
+    const hovered = signal.hover && !isBotNode(signal.hover) ? { box: bounds(signal.hover, 4) } : null;
     const travelling = Math.hypot(motion.vx, motion.vy) > 22
       || Math.hypot(motion.targetX - motion.x, motion.targetY - motion.y) > 45;
 
     // Still on the way somewhere: let it finish the trip instead of re-aiming.
-    if (travelling && roll < .78) {
+    if (travelling && world.now >= intent.holdUntil) {
       intent.nextDecision = world.now + DECISION_MS;
       return;
     }
 
     // Ducked out of the way of a fast pointer: a real reason to move.
-    if (signal.pointerSpeed > 900 && roll < .2) {
+    if (world.now - signal.lastPointerAt < 450 && signal.pointerSpeed > 900 && roll < .2) {
       const spot = safePoint(avoid, null, { x: motion.x, y: motion.y });
       if (spot) aimAt(spot.x, spot.y, { delay: 180 });
       setBehavior('avoiding', rand(8000, 12000));
@@ -588,26 +665,30 @@
     // Resting and watching are ends in themselves; they break up the flying.
     // At a 3s cadence this needs to win often, or Pearl never sits still.
     if (roll < .42) {
-      const look = hovered || contentTargets().sort((a, b) => distanceTo(a.box) - distanceTo(b.box))[0];
-      if (look) glanceToward(look.box.x + look.box.w / 2, look.box.y + look.box.h / 2, rand(2400, 4000));
+      const look = hovered?.box ? hovered : contentTargets().sort((a, b) => distanceTo(a.box) - distanceTo(b.box))[0];
+      if (look?.box) glanceToward(look.box.x + look.box.w / 2, look.box.y + look.box.h / 2, rand(2400, 4000));
       // Re-aim only if the current resting spot no longer sits in free space.
       const spot = safePoint(avoid, null, { x: motion.x, y: motion.y });
       if (spot && Math.hypot(spot.x - motion.x, spot.y - motion.y) > 60) aimAt(spot.x, spot.y, { delay: 700 });
       else holdHere(rand(2600, 5200));
-      setBehavior('resting', rand(6000, 12000));
+      setBehavior(look ? 'observing' : 'resting', rand(6000, 12000));
+      intent.nextDecision = intent.until;
       return;
     }
 
-    const goal = chooseGoal(roll);
+    const goal = chooseGoal(Math.random());
     if (!goal) {
       // Nowhere better to be: settle where we are and breathe.
       holdHere(rand(3000, 6000));
       setBehavior('hovering', rand(6000, 12000));
       return;
     }
-    aimAt(goal.spot.x, goal.spot.y, { delay: rand(320, 700) });
-    if (goal.gaze) glanceToward(goal.gaze.x, goal.gaze.y, rand(2400, 3600));
+    aimAt(goal.spot.x, goal.spot.y, { delay: rand(320, 560), avoid: false });
     setBehavior(goal.behavior, goal.hold);
+    if (goal.gaze) {
+      intent.arrivalGaze = goal.gaze;
+    }
+    intent.nextDecision = intent.until;
   }
 
   function releaseDirective() {
@@ -639,27 +720,33 @@
     if (expression && expression.until <= now) expression = null;
     if (directiveOverride && directiveOverride.until <= now) directiveOverride = null;
     if (intent.task && intent.taskUntil <= world.now) releaseDirective();
-    if (!blink.end && now >= nextBlink && !motions.matches && emotion !== 'sleeping') {
-      blink = { until: now, end: now + blink.duration, duration: rand(105, 165) };
-      nextBlink = now + rand(2600, 7200);
-    }
-    if (blink.end && now > blink.end) blink = { until: 0, end: 0, duration: blink.duration };
-    positionLayer.toggleAttribute('data-blink', Boolean(blink.end && now >= blink.until && now < blink.end));
-
     const asleep = !typing && !pending && !voice && !open && !tour
-      && now >= lastActivity + sleepAfter;
-    // A model-sent emotion outranks the streaming placeholder while it lives,
-    // so the face actually changes during/after a reply instead of staying on
-    // thinking/speaking for the whole stream.
-    emotion = voice ? 'speaking'
+      && (forcedSleep || now >= lastActivity + sleepAfter);
+    const visibleUI = !document.hidden && !suppressed && !userHidden;
+    if (asleep || motions.matches || !visibleUI) {
+      blink.end = 0;
+      nextSecondBlink = 0;
+      nextBlink = now + rand(3000, 8000);
+    } else if (!blink.end && now >= nextBlink) {
+      blink.end = now + rand(105, 155);
+      if (nextSecondBlink) {
+        nextSecondBlink = 0;
+        nextBlink = now + rand(3000, 8000);
+      } else if (Math.random() < .16) {
+        nextSecondBlink = now + 270;
+        nextBlink = nextSecondBlink;
+      } else nextBlink = now + rand(3000, 8000);
+    } else if (blink.end && now >= blink.end) blink.end = 0;
+    positionLayer.toggleAttribute('data-blink', Boolean(blink.end));
+    emotion = voice?.started ? 'speaking'
       : asleep ? 'sleeping'
       : directiveOverride ? directiveOverride.name
-      : pending && !directiveOverride ? 'thinking'
+      : pending ? 'thinking'
       : typing ? 'listening'
-      : outputUntil > now && !directiveOverride ? 'speaking'
       : expression ? expression.name
       : 'idle';
     if (positionLayer.dataset.emotion !== emotion) positionLayer.dataset.emotion = emotion;
+    positionLayer.toggleAttribute('data-world-paused', !visibleUI);
     host.dataset.emotion = emotion;
     signal.reading = Boolean(readingRegion()) || typing;
     // Input/scroll quiet windows are merged into decision scheduling, not a permanent lock.
@@ -675,10 +762,10 @@
     } else if (open || pending || typing || voice) {
       if (intent.behavior !== 'interacting') {
         setBehavior('interacting', 5000);
-        holdHere(2600);
+        holdHere(Infinity);
       }
       intent.nextDecision = world.now + 5000;
-    } else if (suppressed || motions.matches || document.hidden) {
+    } else if (suppressed || userHidden || motions.matches || document.hidden || (!wanderEnabled && !asleep)) {
       if (intent.behavior !== 'resting') setBehavior('resting', 3000);
       intent.nextDecision = world.now + 3000;
     } else if (asleep) {
@@ -688,28 +775,28 @@
         setBehavior('sleeping', 10000);
       }
       intent.nextDecision = world.now + 10000;
-    } else if (quiet && world.now < intent.nextDecision) {
+    } else if (quiet || (signal.scrollPending && world.now < signal.scrollSettled + 900)) {
       // Hold the current intention; the decision already scored away from text/inputs.
-      intent.nextDecision = Math.max(intent.nextDecision,
-        Number.isFinite(signal.quietUntil) ? signal.quietUntil : world.now + 900);
+      intent.nextDecision = Math.max(intent.nextDecision, world.now + 300, signal.scrollSettled + 900,
+        Number.isFinite(signal.quietUntil) ? signal.quietUntil : 0);
     } else if (world.now >= intent.nextDecision
       || (signal.scrollPending && world.now >= signal.scrollSettled + 900 && intent.behavior !== 'guiding')) {
       chooseAutonomous();
     }
 
     send.disabled = Boolean(pending);
-    read.hidden = !synthesis || !lastReply;
-    read.disabled = Boolean(pending);
-    read.textContent = voice ? '停止朗读' : '朗读回复';
+    find('.bot-tour-read').textContent = voice ? '停止朗读' : '朗读讲解';
 
-    const deadlines = [pending && pending.until, voice && voice.until, outputUntil,
+    const nextThinkingFrame = syncThinking(now);
+    const deadlines = [pending && pending.until, voice && voice.until, nextThinkingFrame,
       expression && expression.until, directiveOverride && directiveOverride.until,
-      blink.until || nextBlink, lastActivity + sleepAfter];
+      blink.end || nextBlink, lastActivity + sleepAfter];
     const wallDeadlines = deadlines.filter((value) => Number.isFinite(value) && value > now);
     const stateDelay = Math.max(0, intent.nextDecision - world.now);
     const quietDelay = signal.quietUntil > world.now ? signal.quietUntil - world.now : Infinity;
     // All wall-clock deadlines and all intent deadlines are arbitrated by this one timer.
-    const nextDelay = Math.min(2000, stateDelay, quietDelay,
+    const scrollDelay = signal.scrollPending && signal.scrollSettled + 900 > world.now ? signal.scrollSettled + 900 - world.now : Infinity;
+    const nextDelay = Math.min(2000, stateDelay, quietDelay, scrollDelay,
       wallDeadlines.length ? Math.min.apply(null, wallDeadlines) - now : 2000);
     timer = setTimeout(arbitrate, Math.max(40, nextDelay));
   }
@@ -721,7 +808,7 @@
     // Spring/damping with substeps keeps the integration stable at any refresh rate.
     const spring = intent.behavior === 'sleeping' ? 3.4 : 7;
     const damping = intent.behavior === 'sleeping' ? 6 : 4.4;
-    const speed = intent.behavior === 'sleeping' ? 34 : intent.behavior === 'guiding' ? 150 : 118;
+    const speed = intent.behavior === 'sleeping' ? 44 : intent.behavior === 'guiding' ? 200 : 145;
     const steps = Math.max(1, Math.ceil(dt * 120));
     const step = dt / steps;
     // Holding keeps the body settled; only a new intent may change the target.
@@ -739,50 +826,70 @@
       motion.x += motion.vx * step;
       motion.y += motion.vy * step;
     }
+    if (!deferred && Math.hypot(motion.targetX - motion.x, motion.targetY - motion.y) < .55
+      && Math.hypot(motion.vx, motion.vy) < 3) {
+      motion.x = motion.targetX;
+      motion.y = motion.targetY;
+      motion.vx = motion.vy = 0;
+      if (intent.arrivalGaze) {
+        glanceToward(intent.arrivalGaze.x, intent.arrivalGaze.y, 3200);
+        intent.arrivalGaze = null;
+      }
+    }
     motion.x = clamp(motion.x, world.x + world.edge, Math.max(world.x + world.edge, world.x + world.w - world.edge - d));
     motion.y = clamp(motion.y, world.y + world.edge, Math.max(world.y + world.edge, world.y + world.h - world.edge - d));
     motion.targetX = clamp(motion.targetX, world.x + world.edge, Math.max(world.x + world.edge, world.x + world.w - world.edge - d));
     motion.targetY = clamp(motion.targetY, world.y + world.edge, Math.max(world.y + world.edge, world.y + world.h - world.edge - d));
     positionLayer.style.transform = `translate3d(${motion.x.toFixed(2)}px, ${motion.y.toFixed(2)}px, 0)`;
 
-    // Separate layers: position (above) / breathing bob (here, body layer) /
-    // face tilt (here) / gaze (face layer).
-    const drift = signal.scrollGlanceUntil > world.now ? signal.scrollDir * 2 : 0;
-    // Breathing bob belongs to the body layer, so it never fights the spring
-    // position. Louder while resting, fainter while travelling.
     const speedNow = Math.hypot(motion.vx, motion.vy);
-    const bobAmp = speedNow > 26 ? 1.6
-      : emotion === 'sleeping' ? 4.8
-      : signal.reading ? 1.2
-      : 3.4;
-    bodyLayer.style.setProperty('--pearl-bob', (Math.sin(world.now / 1450) * bobAmp).toFixed(2) + 'px');
-    const tilt = clamp(motion.vx / 95, -1, 1) * 4.2;
-    const stretch = clamp(Math.hypot(motion.vx, motion.vy) / 150, 0, 1);
-    bodyLayer.style.setProperty('--pearl-tilt', tilt.toFixed(2) + 'deg');
-    bodyLayer.style.setProperty('--pearl-stretch', (1 + stretch * .018).toFixed(4));
-    bodyLayer.style.setProperty('--pearl-squash', (1 - stretch * .012).toFixed(4));
-    bodyLayer.style.setProperty('--pearl-drift', drift.toFixed(2) + 'px');
-    const cx = motion.x + d / 2;
-    const cy = motion.y + d / 2;
-    let gx = 0;
-    let gy = 0;
-    if (emotion !== 'sleeping' && !motions.matches) {
-      let lookX = signal.pointer ? signal.pointer.x : null;
-      let lookY = signal.pointer ? signal.pointer.y : null;
-      if (intent.gaze && world.now < intent.gazeUntil) {
-        lookX = intent.gaze.x;
-        lookY = intent.gaze.y;
-      } else if (signal.scrollGlanceUntil > world.now) {
-        lookY = cy + signal.scrollDir * 180;
-        lookX = cx;
-      }
-      if (lookX != null) {
-        // Normalise the direction, then scale it against the ball's own size so
-        // the pupils visibly travel instead of shifting a fraction of a pixel.
-        const dist = Math.max(40, Math.hypot(lookX - cx, lookY - cy));
-        const reach = Math.min(d * .11, 9);
-        gx = (lookX - cx) / dist * reach;
-        gy = (lookY - cy) / dist * reach;
+    const stretch = Math.min(speedNow / 160, 1);
+    const age = (world.now - pressAt) / 1000;
+    const recoil = age < .55 ? .058 * Math.sin(age * 22) * Math.exp(-age * 7) : 0;
+    let level = 0;
+    if (voice?.started && !voice.utterance) {
+      if (voice.node) {
+        const { analyser, samples } = voice.node;
+        analyser.getByteTimeDomainData(samples);
+        let sum = 0;
+        for (const n of samples) sum += ((n - 128) / 128) ** 2;
+        level = Math.min(1, Math.max(0, Math.sqrt(sum / samples.length) - .008) * 5);
+      } else level = .15;
+    } else if (voice?.started) {
+      // SpeechSynthesis does not expose a MediaStream. Word events drive a short accent.
+      level = .1 + .55 * Math.exp(-Math.max(0, world.now - voice.boundaryAt) / 110);
+    }
+    voiceLevel = voice?.started ? voiceLevel + (level - voiceLevel) * (1 - Math.exp(-dt * 13)) : 0;
+    const drift = signal.scrollGlanceUntil > world.now
+      ? signal.scrollDir * 1.5 * clamp((signal.scrollGlanceUntil - world.now) / 420, 0, 1) : 0;
+    const tilt = clamp(motion.vx / 135, -1, 1) * 5;
+    const axis = speedNow > 5 ? Math.atan2(motion.vy, motion.vx) : 0;
+    const c = Math.cos(axis), v = Math.sin(axis), k = stretch * .030, q = stretch * -.014;
+    const a = 1 + c*c*k + v*v*q + recoil*.45;
+    const b = c*v*(k-q);
+    const e = 1 + v*v*k + c*c*q - recoil + voiceLevel*.012;
+    motionLayer.style.transform = `translateY(${drift.toFixed(2)}px) rotate(${tilt.toFixed(2)}deg) matrix(${a},${b},${b},${e},0,0)`;
+    bodyLayer.style.setProperty('--voice', voiceLevel.toFixed(3));
+
+    const cx = motion.x + d / 2, cy = motion.y + d / 2;
+    let gx = 0, gy = 0;
+    if (emotion !== 'sleeping') {
+      const tourBox = tourFlight?.gaze;
+      const moving = world.now < intent.deferUntil || speedNow > 24;
+      const userBox = !moving && signal.clicked && world.now - signal.clickedAt < 1800
+        ? signal.clickedPoint : null;
+      const recent = world.now - signal.lastPointerAt < 1450;
+      const look = tourBox
+        || (emotion === 'thinking' ? { x: cx + 46, y: cy - 50 } : null)
+        || (moving ? { x: motion.targetX + d / 2, y: motion.targetY + d / 2 } : null)
+        || userBox
+        || (signal.scrollGlanceUntil > world.now ? { x: cx, y: cy + signal.scrollDir * 120 } : null)
+        || ((recent || open) && signal.pointer)
+        || (intent.gazeUntil > world.now && intent.gaze);
+      if (look) {
+        const dist = Math.max(30, Math.hypot(look.x - cx, look.y - cy));
+        gx = (look.x - cx) / dist * d * .115;
+        gy = (look.y - cy) / dist * d * .115;
       }
     }
     eyes.tx = gx;
@@ -796,7 +903,7 @@
 
   function tick(now) {
     frame = 0;
-    if (!ready) return;
+    if (!ready || document.hidden || userHidden || suppressed) { lastFrame = 0; return; }
     const dt = lastFrame ? clamp((now - lastFrame) / 1000, 0, .032) : 1 / 60;
     lastFrame = now;
     world.now = now;
@@ -804,27 +911,22 @@
       layout(false);
       needsLayout = false;
     }
+    updateTour(now);
     if (motions.matches) {
-      // Reduced motion: a static, safe position; no continuous movement.
-      if (world.now >= signal.nextScanAt) {
-        signal.nextScanAt = world.now + 4000;
-        const spot = safePoint(obstacles(), null, { x: motion.x, y: motion.y });
-        if (spot && Math.hypot(spot.x - motion.x, spot.y - motion.y) > 24) {
-          motion.x = motion.targetX = spot.x;
-          motion.y = motion.targetY = spot.y;
-        }
-      }
       motion.vx = motion.vy = 0;
-      positionLayer.style.transform = `translate3d(${motion.x.toFixed(2)}px, ${motion.y.toFixed(2)}px, 0)`;
-    } else {
-      update(dt);
-    }
-    frame = requestAnimationFrame(tick);
+      if (tourFlight?.targeted || intent.task?.behavior === 'approaching') {
+        motion.x = motion.targetX;
+        motion.y = motion.targetY;
+      }
+      positionLayer.style.transform = `translate3d(${motion.x.toFixed(2)}px,${motion.y.toFixed(2)}px,0)`;
+    } else update(dt);
+    if (open) placeBubble();
+    if (!motions.matches || (tourFlight && !tourFlight.revealed)) frame = requestAnimationFrame(tick);
   }
 
   function scheduleFrame(layoutOnly = false) {
     needsLayout = needsLayout || layoutOnly;
-    if (!ready || frame) return;
+    if (!ready || frame || document.hidden || userHidden || suppressed) return;
     frame = requestAnimationFrame(tick);
   }
 
@@ -833,7 +935,7 @@
   function layout(initial = false) {
     const view = viewport();
     if (!view.w || !view.h) return;
-    const old = { w: world.w, h: world.h, diameter: world.diameter };
+    const old = { x: world.x, y: world.y, w: world.w, h: world.h, diameter: world.diameter };
     world.x = view.x;
     world.y = view.y;
     world.w = view.w;
@@ -844,55 +946,64 @@
     positionLayer.style.setProperty('--diameter', d + 'px');
     host.dataset.diameter = String(d);
     if (initial) {
-      // Bottom-right 24px is only the birthplace.
-      motion.x = motion.targetX = view.x + view.w - d - inset;
-      motion.y = motion.targetY = view.y + view.h - d - inset;
+      const saved = readStorage('sessionStorage', 'pearl:position');
+      const resume = saved && Number.isFinite(saved.x) && Number.isFinite(saved.y);
+      motion.x = motion.targetX = resume
+        ? clamp(view.x + saved.x * view.w - d / 2, view.x + world.edge, view.x + view.w - d - world.edge)
+        : Math.max(view.x + world.edge, view.x + view.w - d - inset);
+      motion.y = motion.targetY = resume
+        ? clamp(view.y + saved.y * view.h - d / 2, view.y + world.edge, view.y + view.h - d - world.edge)
+        : Math.max(view.y + world.edge, view.y + view.h - d - inset);
+      firstFlight = !resume;
+      if (motions.matches) {
+        const spot = safePoint(obstacles(), null, { x: motion.x, y: motion.y });
+        if (spot) { motion.x = motion.targetX = spot.x; motion.y = motion.targetY = spot.y; }
+      }
       motion.vx = motion.vy = 0;
       positionLayer.style.transform = `translate3d(${motion.x}px, ${motion.y}px, 0)`;
-      lastFrame = 0;
       signal.scrollY = window.scrollY;
-    } else {
-      // Keep the same relative place when the viewport changes; never teleport to a corner.
-      const rx = old.w ? (motion.x + old.diameter / 2 - world.x) / old.w : .5;
-      const ry = old.h ? (motion.y + old.diameter / 2 - world.y) / old.h : .5;
-      motion.x = clamp(view.x + rx * view.w - d / 2, view.x + world.edge, view.x + view.w - world.edge - d);
-      motion.y = clamp(view.y + ry * view.h - d / 2, view.y + world.edge, view.y + view.h - world.edge - d);
-      motion.targetX = clamp(motion.targetX, view.x + world.edge, view.x + view.w - world.edge - d);
-      motion.targetY = clamp(motion.targetY, view.y + world.edge, view.y + view.h - world.edge - d);
+    } else if (old.w !== view.w || old.h !== view.h || old.x !== view.x || old.y !== view.y) {
+      const maxX = view.x + view.w - world.edge - d, maxY = view.y + view.h - world.edge - d;
+      motion.x = clamp(motion.x, view.x + world.edge, maxX);
+      motion.y = clamp(motion.y, view.y + world.edge, maxY);
+      motion.targetX = clamp(motion.targetX, view.x + world.edge, maxX);
+      motion.targetY = clamp(motion.targetY, view.y + world.edge, maxY);
     }
 
     if (open) {
-      const edge = world.edge;
-      panel.style.setProperty('--panel-width', view.w - 2 * edge + 'px');
-      const available = view.h - 2 * edge;
-      const height = Math.min(510, Math.max(available - d - inset - 12, Math.min(300, available)));
-      panel.style.setProperty('--panel-height', height + 'px');
-      const w = panel.offsetWidth;
-      const h = panel.offsetHeight;
-      const cx = motion.x + d / 2;
-      const preferRight = cx > world.x + world.w * .5;
-      const x = clamp(preferRight ? motion.x - w - 12 : motion.x + d + 12,
-        world.x + edge, Math.max(world.x + edge, world.x + world.w - edge - w));
-      const y = clamp(motion.y + d / 2 - h / 2,
-        world.y + edge, Math.max(world.y + edge, world.y + world.h - edge - h));
-      panel.style.setProperty('--panel-x', x + 'px');
-      panel.style.setProperty('--panel-y', y + 'px');
-    }
-    const step = tour && tour.steps[tour.index];
-    const target = step && bounds(step.target, 6);
-    const shown = target && overlap({ x: view.x, y: view.y, w: view.w, h: view.h }, target) > 0;
-    marker.hidden = !shown;
-    if (shown) {
-      const x = Math.max(view.x, target.x);
-      const y = Math.max(view.y, target.y);
-      marker.style.transform = `translate(${x}px, ${y}px)`;
-      marker.style.width = Math.min(view.x + view.w, target.x + target.w) - x + 'px';
-      marker.style.height = Math.min(view.y + view.h, target.y + target.h) - y + 'px';
+      panel.style.setProperty('--panel-width', Math.max(0, view.w - 2 * world.edge) + 'px');
+      panel.style.setProperty('--panel-height', Math.max(96, Math.min(340, view.h - 2 * world.edge - (view.w < 540 && view.h > 240 ? d + 16 : 0))) + 'px');
+      panelSize = { w: panel.offsetWidth, h: panel.offsetHeight };
+      placeBubble();
     }
     // The chat balloon needs room; bias the next autonomous decision away from it.
     if (!initial && (old.w !== world.w || old.h !== world.h)) {
       intent.nextDecision = Math.min(intent.nextDecision, world.now + 500);
     }
+  }
+
+  function placeBubble() {
+    const { w, h } = panelSize;
+    if (!w || !h) return;
+    const d = world.diameter, m = world.edge, gap = 12;
+    const left = world.x + m, top = world.y + m;
+    const right = world.x + world.w - m, bottom = world.y + world.h - m;
+    const cx = motion.x + d / 2, cy = motion.y + d / 2;
+    const sides = [
+      ['left', motion.x - w - gap, cy - h / 2, motion.x - left - w - gap],
+      ['right', motion.x + d + gap, cy - h / 2, right - motion.x - d - w - gap],
+      ['above', cx - w / 2, motion.y - h - gap, motion.y - top - h - gap],
+      ['below', cx - w / 2, motion.y + d + gap, bottom - motion.y - d - h - gap],
+    ];
+    const old = sides.find(([side]) => side === panelSide);
+    const pick = old && old[3] >= -4 ? old : sides.reduce((a, b) => b[3] > a[3] ? b : a);
+    panelSide = pick[0];
+    const x = clamp(pick[1], left, Math.max(left, right - w));
+    let y = clamp(pick[2], top, Math.max(top, bottom - h));
+    // When the mobile keyboard leaves too little space, keep the composer in view.
+    if (world.h < 260 && typing) y = Math.max(top, bottom - h);
+    panel.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+    panel.style.setProperty('--bubble-origin', `${clamp(cx - x, 0, w)}px ${clamp(cy - y, 0, h)}px`);
   }
 
   function watchContent(root) {
@@ -915,6 +1026,16 @@
     routeObserver = new MutationObserver((records) => {
       let changed = false;
       for (const record of records) {
+        for (const node of record.removedNodes) {
+          if (!intersectionObserver || !(node instanceof Element) || node.isConnected || isBotNode(node)) continue;
+          const stale = [node, ...node.querySelectorAll(watchedSelector)];
+          for (const item of stale) {
+            if (item.isConnected || !rectCache.has(item)) continue;
+            visible.delete(item);
+            rectCache.delete(item);
+            intersectionObserver.unobserve(item);
+          }
+        }
         for (const node of record.addedNodes) {
           if (!(node instanceof Element) || isBotNode(node)) continue;
           watchContent(node);
@@ -1017,7 +1138,7 @@
   }
 
   function setEmotion(name, duration = 1800) {
-    if (!emotions.includes(name)) return false;
+    if (!emotions.includes(name) || (name === 'speaking' && !voice?.started)) return false;
     activity();
     expression = name === 'idle' ? null : {
       name,
@@ -1045,7 +1166,7 @@
   function localReply(question) {
     const files = Object.keys(publicPages);
     if (/^(\u4F60\u597D|\u55E8|hi|hello)[!\uFF01\u3002\s]*$/i.test(question)) {
-      return { text: '你好！可以问我站内功能在哪里，或者从「开始导览」探索这一页。', links: [] };
+      return { text: '你好！可以问我站内功能在哪里。', links: [] };
     }
     const matches = files.filter((file) => publicPages[file][1].test(question) || question.includes(catalogEntry(file).title))
       .map(catalogEntry);
@@ -1084,21 +1205,52 @@
     addMessage(reply.text, reply.links);
     status.textContent = notice;
     lastActivity = Date.now();
-    outputUntil = lastActivity + Math.min(1600, 550 + reply.text.length * 18);
     expression = null;
+  }
+
+  function syncThinking(now = Date.now()) {
+    const waiting = open && pending && !streamText.trim();
+    if (!waiting) {
+      thinkingBubble?.remove();
+      thinkingBubble = null;
+      thinkingFrame = -1;
+      return Infinity;
+    }
+    if (!thinkingBubble) {
+      thinkingStarted = now;
+      thinkingBubble = document.createElement('p');
+      thinkingBubble.className = 'bot-message bot-thinking';
+      thinkingBubble.innerHTML = '<span class="bot-speaker">Pearl 正在思考。</span><span class="bot-thinking-face" aria-hidden="true"></span><span class="bot-thinking-copy" aria-hidden="true"></span>';
+      // Place it where the reply will appear, rather than in a detached status row.
+      log.insertBefore(thinkingBubble, streamBubble);
+      log.scrollTop = log.scrollHeight;
+    }
+    const step = motions.matches ? 0 : Math.floor((now - thinkingStarted) / thinkingFrameMs);
+    const index = step % thinkingFrames.length;
+    if (!document.hidden && index !== thinkingFrame) {
+      thinkingFrame = index;
+      const [faceText, copy] = thinkingFrames[index];
+      thinkingBubble.querySelector('.bot-thinking-face').textContent = faceText;
+      thinkingBubble.querySelector('.bot-thinking-copy').textContent = copy;
+    }
+    if (streamBubble) streamBubble.hidden = true;
+    return document.hidden || motions.matches ? Infinity : thinkingStarted + (step + 1) * thinkingFrameMs;
   }
 
   function beginStream() {
     streamText = '';
     streamBubble = addMessage('', [], false);
     streamBubble.classList.add('bot-message--streaming');
-    status.textContent = '正在等待回复…';
+    streamBubble.hidden = true;
   }
 
   function appendDelta(delta) {
     if (!streamBubble || typeof delta !== 'string' || !delta) return;
     // One bubble, updated delta by delta; textContent keeps any model output inert.
     streamText = (streamText + delta).slice(0, 3000);
+    if (!streamText.trim()) return;
+    syncThinking();
+    streamBubble.hidden = false;
     const speaker = streamBubble.querySelector('.bot-speaker');
     for (const node of Array.from(streamBubble.childNodes)) {
       if (node !== speaker) node.remove();
@@ -1141,7 +1293,6 @@
     lastReply = text;
     status.textContent = '';
     lastActivity = Date.now();
-    outputUntil = lastActivity + Math.min(1600, 550 + lastReply.length * 18);
     expression = null;
     streamText = '';
   }
@@ -1171,7 +1322,6 @@
     if (!question) return;
     activity();
     stopVoice();
-    outputUntil = 0;
     typing = false;
     input.value = '';
     addMessage(question, [], true);
@@ -1180,7 +1330,7 @@
     const request = { question, controller: new AbortController(), until: Date.now() + 20000 };
     pending = request;
     if (transport) beginStream();
-    else status.textContent = '正在等待回复…';
+    status.textContent = '';
     arbitrate();
     try {
       if (transport) {
@@ -1192,8 +1342,9 @@
           },
           onEmotion(name) {
             if (pending !== request || request.controller.signal.aborted) return;
-            if (!emotions.includes(name) || name === 'sleeping') return;
+            if (!emotions.includes(name) || ['sleeping', 'speaking'].includes(name)) return;
             directiveOverride = { name, until: Date.now() + 8000 };
+            arbitrate();
           },
         });
         if (pending !== request) return;
@@ -1204,11 +1355,16 @@
         }
         if (!streamText.trim()) throw new TypeError('Empty streamed reply');
         const directive = readModelDirective(streamText);
-        finishStream(directive ? directive.message : streamText);
+        const deferredGuide = directive?.behavior === 'guiding' && directive?.target === '#features-title';
+        if (deferredGuide) {
+          streamBubble?.remove();
+          streamBubble = null;
+          streamText = '';
+          status.textContent = '';
+        } else finishStream(directive ? directive.message : streamText);
         if (directive) {
           const { target, emotion, behavior } = directive;
-          if (behavior === 'guiding' && target === '#features-title') guide(target);
-          applyDirective({ target, emotion, behavior });
+          applyDirective({ target, emotion, behavior, message: behavior === 'guiding' && target === '#features-title' ? directive.message : undefined });
         }
       } else {
         const reply = await fallbackReply(request);
@@ -1241,42 +1397,104 @@
 
   function stopVoice(notice = '') {
     if (!voice) return;
+    const request = voice;
     voice = null;
-    synthesis.cancel();
+    voiceLevel = 0;
+    bodyLayer.style.setProperty('--voice', '0');
+    if (request.audio) {
+      request.listeners.abort();
+      request.audio.pause();
+    } else synthesis?.cancel();
     status.textContent = notice;
   }
 
-  function speak() {
-    if (!synthesis || !lastReply) return;
+  function speak(source = lastReply) {
+    if (!ready || userHidden || suppressed) return false;
+    if (source instanceof HTMLMediaElement) return playAudio(source);
+    if (!synthesis || typeof source !== 'string' || !source.trim()) return false;
+    stopVoice();
     activity();
-    if (voice) {
-      stopVoice();
-      outputUntil = 0;
-      arbitrate();
-      return;
-    }
-    const text = lastReply.slice(0, 1200);
-    const utterance = new SpeechSynthesisUtterance(text);
+    const utterance = new SpeechSynthesisUtterance(source.trim().slice(0, 1200));
     utterance.lang = 'zh-CN';
-    const request = { utterance, until: Date.now() + 90000 };
+    const request = { utterance, until: Date.now() + 90000, started: false, boundaryAt: -Infinity };
     voice = request;
     const end = (notice) => {
       if (voice !== request) return;
       voice = null;
-      outputUntil = 0;
       lastActivity = Date.now();
       status.textContent = notice;
       arbitrate();
     };
-    utterance.onstart = () => { if (voice === request) status.textContent = '正在朗读…'; };
+    const start = () => {
+      if (voice !== request) return;
+      request.started = true;
+      request.boundaryAt = performance.now();
+      status.textContent = '正在朗读…';
+      arbitrate();
+      scheduleFrame();
+    };
+    utterance.onstart = utterance.onresume = start;
+    utterance.onpause = () => { if (voice === request) { request.started = false; arbitrate(); } };
+    utterance.onboundary = () => { request.boundaryAt = performance.now(); };
     utterance.onend = () => end('');
     utterance.onerror = () => end('无法朗读，仍可查看文字回复。');
-    try { synthesis.speak(utterance); } catch (error) { utterance.onerror(); }
+    try { synthesis.speak(utterance); } catch { utterance.onerror(); }
     arbitrate();
+    return true;
+  }
+
+  // Optional frontend bridge for a playable audio response. Never connect a
+  // non-CORS cross-origin stream to Web Audio, which would mute its audio.
+  function playAudio(audio) {
+    stopVoice();
+    activity();
+    const request = { audio, until: Date.now() + 90000, started: false, listeners: new AbortController() };
+    voice = request;
+    try {
+      const url = new URL(audio.currentSrc || audio.src, location.href);
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (Audio && (url.origin === location.origin || url.protocol === 'data:' || audio.crossOrigin != null || audio.srcObject)) {
+        audioContext ||= new Audio();
+        if (!audioNodes.has(audio)) {
+          const analyser = audioContext.createAnalyser();
+          analyser.fftSize = 256;
+          audioContext.createMediaElementSource(audio).connect(analyser);
+          analyser.connect(audioContext.destination);
+          audioNodes.set(audio, { analyser, samples: new Uint8Array(analyser.fftSize) });
+        }
+        request.node = audioNodes.get(audio);
+        audioContext.resume().catch(() => {});
+      }
+    } catch { /* Browser/platform cannot expose samples; preserve playback. */ }
+    const sync = (playing) => {
+      if (voice !== request) return;
+      request.started = playing;
+      arbitrate();
+      scheduleFrame();
+    };
+    const finish = () => {
+      if (voice !== request) return;
+      request.listeners.abort();
+      voice = null;
+      arbitrate();
+    };
+    for (const [event, handler] of Object.entries({
+      playing: () => sync(true), pause: () => sync(false), waiting: () => sync(false), ended: finish, error: finish,
+    })) audio.addEventListener(event, handler, { signal: request.listeners.signal });
+    if (!audio.paused && !audio.ended && audio.readyState >= 3) sync(true);
+    else audio.play().catch(finish);
+    arbitrate();
+    return true;
   }
 
   function togglePanel(show, restoreFocus = false) {
-    if (show && (!ready || suppressed)) return false;
+    if (show && (!ready || suppressed || userHidden)) return false;
+    if (show && !open) {
+      panelSide = null;
+      motion.targetX = motion.x;
+      motion.targetY = motion.y;
+      intent.holdUntil = Infinity;
+    }
     open = show;
     panel.hidden = !open;
     launcher.setAttribute('aria-expanded', String(open));
@@ -1284,10 +1502,13 @@
       activity();
       signal.focus = null;
       if (!log.childElementCount) addMessage(privatePage
-        ? '这里提供公开页面的入口和导览。'
-        : '你好，我是 Pearl。可以给我发消息，或者从「开始导览」逛逛这个网站。');
+        ? '这里是一些公开页面的入口。'
+        : '你好，我是 Pearl。可以给我发消息，或问问站内功能。',
+      privatePage ? Object.keys(publicPages).map(catalogEntry) : []);
     } else {
       exitTour(false);
+      intent.holdUntil = 0;
+      intent.nextDecision = world.now + rand(1300, 2500);
       typing = false;
       input.value = '';
       const request = pending;
@@ -1299,7 +1520,6 @@
       }
       stopVoice();
       status.textContent = '';
-      outputUntil = 0;
       expression = null;
       streamBubble = null;
       streamText = '';
@@ -1312,27 +1532,77 @@
 
   function showTourStep() {
     const step = tour.steps[tour.index];
+    const box = bounds(step.target, 6);
+    tourFlight = { step, since: performance.now(), last: null, settledSince: 0,
+      scanned: 0, targeted: false, gaze: null, revealed: false };
+    find('.bot-tour-read').hidden = true;
+    next.disabled = Boolean(box);
+    previous.disabled = Boolean(box) || tour.index === 0;
+    destination.hidden = true;
+    if (!box) { revealStep(); return; }
+    glanceToward(box.x + box.w / 2, box.y + box.h / 2, 1400);
+    tourFlight.gaze = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+    find('.bot-step').textContent = 'Pearl 正在靠近…';
+    setEmotion('curious', 2400);
+    scheduleFrame(true);
+  }
+
+  function revealStep() {
+    if (!tour || !tourFlight) return;
+    tourFlight.revealed = true;
+    const step = tourFlight.step;
     find('.bot-step').textContent = `${tour.index + 1} / ${tour.steps.length} · ${step.title}。${step.text}`;
-    previous.setAttribute('aria-disabled', String(tour.index === 0));
+    previous.disabled = tour.index === 0;
+    next.disabled = false;
     next.textContent = tour.index + 1 === tour.steps.length ? '完成' : '下一步';
     destination.hidden = !step.file;
     if (step.file) {
       destination.href = linkFor(step.file);
       destination.textContent = '打开' + step.title;
-    } else {
-      destination.removeAttribute('href');
+    } else destination.removeAttribute('href');
+    if (tourFlight.message && !tourFlight.delivered) {
+      tourFlight.delivered = true;
+      lastReply = tourFlight.message;
+      find('.bot-step').append(' ', tourFlight.message);
+      find('.bot-tour-read').hidden = !synthesis;
+      arbitrate();
     }
-    if (step.target) {
-      step.target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: motions.matches ? 'instant' : 'smooth' });
-      const box = bounds(step.target, 6);
-      if (box) {
-        const spot = safePoint(obstacles(), box);
-        if (spot) aimAt(spot.x, spot.y, { delay: 420 });
-        glanceToward(box.x + box.w / 2, box.y + box.h / 2, 2600);
-      }
+  }
+
+  function updateTour(now) {
+    const flight = tourFlight;
+    if (!flight?.step.target || now - flight.scanned < 120) return;
+    flight.scanned = now;
+    const node = flight.step.target;
+    const box = bounds(node, 6);
+    if (!box) { marker.hidden = true; revealStep(); return; }
+    flight.gaze = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+    const view = { x: world.x, y: world.y, w: world.w, h: world.h };
+    const offscreen = overlap(view, box) < Math.min(box.w * box.h, view.w * view.h) * .12;
+    if (!flight.scrolled && (motions.matches || now - flight.since > 180)) {
+      flight.scrolled = true;
+      if (offscreen) node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: motions.matches ? 'instant' : 'smooth' });
     }
-    setEmotion('curious');
-    scheduleFrame(true);
+    if (!flight.last || Math.hypot(flight.last.x - box.x, flight.last.y - box.y) > 3) {
+      flight.last = box;
+      flight.settledSince = now;
+      if (!flight.revealed) flight.targeted = false;
+    }
+    marker.hidden = offscreen;
+    if (!offscreen) {
+      const x = Math.max(view.x, box.x), y = Math.max(view.y, box.y);
+      marker.style.transform = `translate3d(${x}px,${y}px,0)`;
+      marker.style.width = Math.min(view.x + view.w, box.x + box.w) - x + 'px';
+      marker.style.height = Math.min(view.y + view.h, box.y + box.h) - y + 'px';
+    }
+    if (flight.revealed) { if (offscreen) flight.gaze = null; return; }
+    if (!flight.targeted && ((!offscreen && flight.scrolled && (motions.matches || now - flight.settledSince > 160)) || now - flight.since > 2200)) {
+      const spot = safePoint(obstacles(), offscreen ? null : box);
+      if (spot) aimAt(spot.x, spot.y, { delay: motions.matches ? 0 : 100, avoid: false, force: true });
+      flight.targeted = true;
+    }
+    if (flight.targeted && Math.hypot(motion.x - motion.targetX, motion.y - motion.targetY) < 5
+      && Math.hypot(motion.vx, motion.vy) < 12) revealStep();
   }
 
   function guide(target) {
@@ -1357,12 +1627,11 @@
     }
     if (!togglePanel(true)) return false;
     stopVoice();
-    outputUntil = 0;
     typing = false;
     tour = { steps, index: 0 };
     showTourMode(true);
     showTourStep();
-    next.focus({ preventScroll: true });
+    (next.disabled ? find('.bot-exit') : next).focus({ preventScroll: true });
     setBehavior('guiding', 6000);
     intent.task = { behavior: 'guiding' };
     intent.taskUntil = world.now + 120000;
@@ -1375,20 +1644,23 @@
     tourPanel.hidden = !active;
     log.hidden = active;
     status.hidden = active;
-    find('.bot-actions').hidden = active;
     form.hidden = active || privatePage;
   }
 
   function exitTour(restoreFocus) {
     if (!tour) return;
     tour = null;
+    tourFlight = null;
+    stopVoice();
     expression = null;
     marker.hidden = true;
     intent.task = null;
     intent.taskUntil = 0;
     intent.suppressWander = false;
+    intent.holdUntil = open ? Infinity : 0;
+    if (open) { motion.targetX = motion.x; motion.targetY = motion.y; }
     showTourMode(false);
-    if (restoreFocus) start.focus({ preventScroll: true });
+    if (restoreFocus && open) (privatePage ? find('.bot-close') : input).focus({ preventScroll: true });
     intent.nextDecision = world.now + rand(800, 1800);
     arbitrate();
     scheduleFrame(true);
@@ -1447,14 +1719,19 @@
   function applyDirective(directive) {
     if (privatePage || !directive || typeof directive !== 'object') return false;
     let applied = false;
-    if (typeof directive.emotion === 'string' && emotions.includes(directive.emotion)) {
+    if (typeof directive.emotion === 'string' && emotions.includes(directive.emotion) && directive.emotion !== 'speaking') {
       directiveOverride = { name: directive.emotion, until: Date.now() + 5000 };
       applied = true;
     }
     const name = typeof directive.behavior === 'string' && behaviors.includes(directive.behavior)
-      ? directive.behavior : directive.target != null ? 'approaching' : directive.emotion === 'speaking' ? 'interacting' : null;
+      ? directive.behavior : directive.target != null ? 'approaching' : null;
     const resolved = directive.target != null ? resolveTarget(directive.target) : null;
     const fileTarget = resolved && resolved.file;
+    if (name === 'guiding' && resolved?.element && guide(resolved.element)) {
+      const message = typeof directive.message === 'string' ? directive.message.trim().slice(0, 3000) : '';
+      if (message && tourFlight) { tourFlight.message = message; if (tourFlight.revealed) revealStep(); }
+      return true;
+    }
     if (name || fileTarget) activity();
     if (resolved && resolved.point) aimAt(resolved.point.x, resolved.point.y);
     else if (resolved && resolved.box) {
@@ -1466,7 +1743,6 @@
       const text = directive.message.trim().slice(0, 3000);
       if (!privatePage) {
         finishReply({ text, links: [] });
-        outputUntil = Date.now() + Math.min(3200, 600 + text.length * 20);
       }
       applied = true;
     }
@@ -1492,6 +1768,35 @@
   const api = Object.freeze({
     setEmotion,
     moveTo,
+    lookAt(target) {
+      const item = resolveTarget(target);
+      if (!item?.box && !item?.point) return false;
+      const point = item.point || { x: item.box.x + item.box.w / 2, y: item.box.y + item.box.h / 2 };
+      glanceToward(point.x, point.y, 2400);
+      scheduleFrame();
+      return true;
+    },
+    approach(target) {
+      const item = resolveTarget(target);
+      if (!item?.box) return false;
+      const spot = safePoint(obstacles(), item.box);
+      if (!spot) return false;
+      return moveTo(spot.x, spot.y);
+    },
+    observe(target) {
+      if (!api.lookAt(target)) return false;
+      holdHere(2400);
+      setBehavior('observing', 2400, { task: { behavior: 'observing' } });
+      arbitrate();
+      return true;
+    },
+    speak,
+    wander() { return setWandering(true); },
+    rest: home,
+    sleep() { if (open) togglePanel(false); forcedSleep = true; arbitrate(); scheduleFrame(); },
+    wake() { forcedSleep = false; activity(); scheduleFrame(); },
+    setWandering,
+    setHidden,
     home,
     guide,
     applyDirective,
@@ -1502,7 +1807,7 @@
     },
     getState() {
       return { emotion, behavior: intent.behavior, x: motion.x, y: motion.y,
-        targetX: motion.targetX, targetY: motion.targetY, open, page, reducedMotion: motions.matches };
+        targetX: motion.targetX, targetY: motion.targetY, open, page, reducedMotion: motions.matches, wanderEnabled, hidden: userHidden };
     },
   });
   window.Pearl = api;
@@ -1511,19 +1816,16 @@
   /* ---------- events ---------- */
 
   launcher.addEventListener('click', () => {
+    pressAt = performance.now();
+    forcedSleep = false;
     if (open) togglePanel(false, true);
     else if (togglePanel(true)) {
       setEmotion('happy');
-      find('.bot-close').focus({ preventScroll: true });
+      const focusTarget = !privatePage && matchMedia('(pointer: fine)').matches ? input : find('.bot-close');
+      focusTarget.focus({ preventScroll: true });
     }
   });
   find('.bot-close').addEventListener('click', () => togglePanel(false, true));
-  start.addEventListener('click', () => guide());
-  find('.bot-directory').addEventListener('click', () => {
-    activity();
-    finishReply({ text: '公开页面入口', links: Object.keys(publicPages).map(catalogEntry) });
-    arbitrate();
-  });
   previous.addEventListener('click', () => {
     if (!tour || tour.index === 0) return;
     tour.index--;
@@ -1538,7 +1840,12 @@
     }
   });
   find('.bot-exit').addEventListener('click', () => exitTour(true));
-  read.addEventListener('click', speak);
+  const toggleVoice = () => {
+    if (voice) { stopVoice(); arbitrate(); }
+    else speak();
+  };
+  find('.bot-tour-read').addEventListener('click', toggleVoice);
+  restoreButton.addEventListener('click', () => setHidden(false));
   form.addEventListener('submit', submit);
   input.addEventListener('input', () => {
     typing = input.value.trim() !== '';
@@ -1583,6 +1890,7 @@
     }
     signal.pointer = { ...point, time: now };
     signal.lastPointerAt = now;
+    forcedSleep = false;
     signal.hover = event.target instanceof Element && !isBotNode(event.target) ? event.target : null;
     activity();
     scheduleFrame();
@@ -1593,7 +1901,12 @@
   });
   document.addEventListener('pointerdown', (event) => {
     activity();
-    signal.clicked = event.target instanceof Element && !isBotNode(event.target) ? event.target : null;
+    if (!isBotNode(event.target)) {
+      signal.clicked = event.target;
+      signal.clickedAt = performance.now();
+      signal.clickedPoint = { x: event.clientX, y: event.clientY };
+      forcedSleep = false;
+    }
     const now = performance.now();
     if (!isBotNode(event.target) && now - intent.lastClickSurprise > 1800) {
       intent.lastClickSurprise = now;
@@ -1611,8 +1924,10 @@
       // Eyes and a tiny inertial glance acknowledge the scroll; no repositioning per event.
       signal.scrollPending = true;
     }
-    signal.scrollSettled = world.now;
+    signal.scrollSettled = performance.now();
+    signal.quietUntil = signal.scrollSettled + 530;
     activity();
+    scheduleFrame();
   }, { passive: true, capture: true });
   const onResize = () => { layout(false); scheduleFrame(); };
   window.addEventListener('resize', onResize, { passive: true });
@@ -1622,8 +1937,16 @@
   }
   if (motions.addEventListener) motions.addEventListener('change', () => { layout(false); arbitrate(); });
   else if (motions.addListener) motions.addListener(() => { layout(false); arbitrate(); });
-  document.addEventListener('visibilitychange', () => { activity(); arbitrate(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && frame) { cancelAnimationFrame(frame); frame = 0; lastFrame = 0; }
+    if (!document.hidden) { activity(); scheduleFrame(true); }
+    arbitrate();
+  });
   window.addEventListener('pagehide', () => {
+    if (world.w && world.h) saveStorage('sessionStorage', 'pearl:position', {
+      x: (motion.x + world.diameter / 2 - world.x) / world.w,
+      y: (motion.y + world.diameter / 2 - world.y) / world.h,
+    });
     togglePanel(false);
     log.textContent = '';
     lastReply = '';
@@ -1649,6 +1972,8 @@
   function mount() {
     ready = true;
     host.hidden = false;
+    syncPrefs();
+    nextBlink = Date.now() + rand(3000, 8000);
     showTourMode(false);
     if (window.IntersectionObserver) {
       intersectionObserver = new IntersectionObserver((entries) => {
@@ -1673,7 +1998,7 @@
     world.now = performance.now();
     intent.nextDecision = world.now + rand(1200, 2600);
     arbitrate();
-    frame = requestAnimationFrame(tick);
+    scheduleFrame();
   }
 
   css.addEventListener('load', mount, { once: true });
