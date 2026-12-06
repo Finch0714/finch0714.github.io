@@ -99,7 +99,7 @@ button { cursor: pointer; }
 [data-emotion="surprised"] .bot-eye { height: calc(var(--diameter) * .27); width: calc(var(--diameter) * .16); border-radius: 50%; }
 .pearl-position[data-blink] .bot-eye { --eye-scale: .11; transition-duration: .07s; }
 
-.bot-panel, .bot-restore {
+.bot-restore {
   --surface: #f7f8fbeb;
   --ink: #222632;
   --muted: #505968;
@@ -115,7 +115,7 @@ button { cursor: pointer; }
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  .bot-panel, .bot-restore {
+  .bot-restore {
     --surface: #20222beb;
     --ink: #f1f2f6;
     --muted: #bcc3d2;
@@ -127,7 +127,7 @@ button { cursor: pointer; }
     color-scheme: dark;
   }
 }
-:host-context(html[data-site-theme="dark"]) :is(.bot-panel, .bot-restore), :host([data-dark-page]) :is(.bot-panel, .bot-restore) {
+:host-context(html[data-site-theme="dark"]) .bot-restore {
   --surface: #20222beb;
   --ink: #f1f2f6;
   --muted: #bcc3d2;
@@ -138,7 +138,33 @@ button { cursor: pointer; }
   --accent-text: #202a38;
   color-scheme: dark;
 }
+:host([data-dark-page]) .bot-restore {
+  --surface: #20222beb;
+  --ink: #f1f2f6;
+  --muted: #bcc3d2;
+  --line: #e7ecff32;
+  --tint: #aab6de18;
+  --accent: #b3ceee;
+  --accent-fill: #c0d2e9;
+  --accent-text: #202a38;
+  color-scheme: dark;
+}
+/* Pearl's chat uses the same palette regardless of page or system theme. */
 .bot-panel {
+  --surface: #141819;
+  --ink: #edf4f2;
+  --muted: #a6b6b4;
+  --line: #354141;
+  --tint: #252e2f;
+  --accent: #b8ecdd;
+  --accent-fill: #b8ecdd;
+  --accent-text: #142923;
+  --field: #111617;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 30px #10172525, 0 2px 6px #10172515;
+  color-scheme: dark;
   position: absolute;
   z-index: 2;
   top: 0;
@@ -209,9 +235,58 @@ button { cursor: pointer; }
 .bot-status:empty { display: none; }
 .bot-footer { flex: none; border-top: 1px solid var(--line); }
 .bot-form { padding: 8px 9px 9px; }
-.bot-input { flex: 1; min-width: 0; background: var(--tint); border: 1px solid var(--line); border-radius: 10px; }
-.bot-input:focus-within { border-color: var(--accent); }
-.bot-input input { width: 100%; min-width: 0; min-height: 38px; padding: 5px 8px; border: 0; background: none; outline: 0; font-size: 16px; color: var(--ink); }
+.bot-input {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 1.5px;
+  border-radius: 10px;
+  background: var(--line);
+}
+.bot-input::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(105deg, #f680af, #f6aa7e, #ffe99a, #78e9b1,
+    #79d9f5, #a99cf7, #f481c5, #f680af) 0 50% / 220% 100%;
+}
+.bot-input:focus-within::before {
+  opacity: 1;
+  animation: pearl-input-spectrum 3s linear infinite alternate;
+}
+.bot-input input {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8.5px;
+  background: var(--field);
+  outline: 0;
+  font-size: 16px;
+  color: var(--ink);
+}
+@keyframes pearl-input-spectrum {
+  to { background-position: 100% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Keep a visible hint of color without sending the gradient across the field. */
+  .bot-input:focus-within::before {
+    animation: pearl-input-color 5s ease-in-out infinite alternate;
+  }
+}
+@keyframes pearl-input-color {
+  to { filter: hue-rotate(40deg); }
+}
+@media (forced-colors: active) {
+  .bot-input:focus-within { outline: 2px solid Highlight; }
+  .bot-input:focus-within::before { display: none; }
+}
 .bot-input input::placeholder { color: var(--muted); }
 .bot-panel .bot-send { flex: none; min-height: 40px; padding: 0 11px; color: var(--accent-text); background: var(--accent-fill); font-weight: 590; }
 .bot-tour { display: grid; gap: 8px; padding: 15px 36px 12px 12px; overflow-wrap: anywhere; }
@@ -230,21 +305,6 @@ button { cursor: pointer; }
   .bot-eye { background: CanvasText; forced-color-adjust: none; }
 }
 
-/* Charcoal chat palette sampled from the reference. The 1.5px border carries the moving color. */
-:host .bot-panel,
-:host([data-dark-page]) .bot-panel,
-:host-context(html[data-site-theme="dark"]) .bot-panel {
-  --surface: #141819;
-  --ink: #edf4f2;
-  --muted: #a6b6b4;
-  --line: #354141;
-  --tint: #252e2f;
-  --accent: #b8ecdd;
-  --accent-fill: #b8ecdd;
-  --accent-text: #142923;
-  --field: #111617;
-  color-scheme: dark;
-}
 .bot-message { border: 1px solid var(--line); }
 .bot-message--visitor { background: #293536; }
 .bot-thinking {
@@ -256,30 +316,6 @@ button { cursor: pointer; }
 }
 .bot-thinking-face { color: var(--accent); min-width: 5em; white-space: nowrap; }
 .bot-thinking-copy { white-space: normal; }
-.bot-input {
-  --focus-ring: 1.5px;
-  border: 0;
-  padding: var(--focus-ring);
-  background: linear-gradient(var(--field), var(--field)) content-box,
-    linear-gradient(var(--line), var(--line)) border-box;
-}
-.bot-input:focus-within {
-  background:
-    linear-gradient(var(--field), var(--field)) content-box,
-    linear-gradient(105deg, #f680af 0%, #f6aa7e 15%, #ffe99a 27%, #78e9b1 42%,
-      #79d9f5 57%, #a99cf7 72%, #f481c5 89%, #f680af 100%) 0 50% / 280% 100% border-box;
-  animation: pearl-input-spectrum 4s linear infinite alternate;
-}
-@keyframes pearl-input-spectrum {
-  to { background-position: 0 0, 100% 50%; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .bot-input:focus-within { animation: none; }
-}
-@media (forced-colors: active) {
-  .bot-input:focus-within { border-color: Highlight; outline: 1px solid Highlight; animation: none; }
-}
-
 /* Keep Markdown readable inside Pearl's compact, dark chat bubble. */
 .bot-markdown { white-space: normal; overflow-wrap: anywhere; }
 .bot-markdown[data-plain] { white-space: pre-wrap; }

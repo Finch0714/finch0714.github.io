@@ -74,7 +74,7 @@
   const shadow = host.attachShadow({ mode: 'open' });
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = new URL('finch-bot.css', script.src).href;
+  css.href = new URL('finch-bot.css?v=chat-mobile-1', script.src).href;
   const template = document.createElement('template');
   template.innerHTML = `
     <div class="pearl-position" data-emotion="idle" data-behavior="resting">
