@@ -2,7 +2,7 @@
    window.Pearl is the primary API; window.FinchBot remains an alias.
    Public API: setEmotion, moveTo, guide, setReplyProvider, home, applyDirective, getState.
    Preferences and normalized position are kept per site; the document owns the live instance.
-   Optional window.PEARL_CHAT_TRANSPORT(question, {signal, onDelta}) streams a reply.
+   Optional PEARL_CHAT_TRANSPORT(question, {signal, onDelta, history}) streams a reply.
    Optional window.PEARL_CONFIG / window.FINCH_BOT_CONFIG values: diameter, inset,
    sleepAfterMs, replyProvider. No letter-page question is ever sent to an external model. */
 (function () {
@@ -215,6 +215,13 @@
   }
   let timer = 0;
   let lastReply = '';
+  const chatKey = 'pearl:chat:v1';
+  const chatTTL = 5 * 60 * 1000;
+  const chatLimit = 60;
+  let chatLoaded = false;
+  let chatExpires = 0;
+  let transcript = [];
+  let streamSavedAt = 0;
   let lastActivity = Date.now();
   let tour = null;
   let suppressed = false;
@@ -717,14 +724,17 @@
     timer = 0;
     world.now = performance.now();
     const now = Date.now();
+    expireChat(now);
 
     // Expiring low-level state (replies, voice, expressions, sleep, blinks).
     if (pending && pending.until <= now) {
       const request = pending;
       pending = null; // before any awaits, so submit() cannot double-handle it
       request.controller.abort();
-      const local = localReply(request.question);
-      finishLocalFallback(local, '回复超时，已切回本地导览。');
+      if (streamText.trim()) {
+        finishStream(readModelDirective(streamText)?.message || streamText);
+        status.textContent = '回复中途超时，已保留收到的部分。';
+      } else finishLocalFallback(localReply(request.question), '回复超时，已切回本地导览。');
     }
     if (voice && voice.until <= now) stopVoice('朗读结束。');
     if (expression && expression.until <= now) expression = null;
@@ -810,7 +820,7 @@
     find('.bot-tour-read').textContent = voice ? '停止朗读' : '朗读讲解';
 
     const nextThinkingFrame = syncThinking(now);
-    const deadlines = [pending && pending.until, voice && voice.until, nextThinkingFrame,
+    const deadlines = [pending && pending.until, voice && voice.until, nextThinkingFrame, chatExpires,
       expression && expression.until, directiveOverride && directiveOverride.until,
       blink.end || nextBlink, lastActivity + sleepAfter];
     const wallDeadlines = deadlines.filter((value) => Number.isFinite(value) && value > now);
@@ -1187,7 +1197,14 @@
         body: JSON.stringify({ message }),
         signal: abortSignal,
       });
-      if (!response.ok || !/^text\/event-stream(?:\s*;|$)/i.test(response.headers.get('Content-Type') || '') || !response.body) {
+      const contentType = response.headers.get('Content-Type') || '';
+      if (response.ok && /^application\/json(?:\s*;|$)/i.test(contentType)) {
+        const result = await response.json();
+        const text = [result?.reply, result?.text, result?.message].find((value) => typeof value === 'string');
+        if (text?.trim()) return text;
+        throw new Error('Empty chat response');
+      }
+      if (!response.ok || !/^text\/event-stream(?:\s*;|$)/i.test(contentType) || !response.body) {
         if (response.body) response.body.cancel().catch(() => {});
         const error = new Error('Chat response unavailable');
         error.status = response.status;
@@ -1198,6 +1215,7 @@
       const decoder = new TextDecoder();
       let data = [];
       let buffer = '';
+      let emitted = false;
 
       function readLine(line) {
         if (line !== '') {
@@ -1206,12 +1224,16 @@
           return false;
         }
         if (!data.length) return false;
-        const frame = JSON.parse(data.join('\n'));
+        const payload = data.join('\n');
         data = [];
-        if (typeof frame.error === 'string') throw new Error('Chat stream reported an error');
-        if (typeof frame.delta === 'string') onDelta(frame.delta);
-        if (typeof frame.emotion === 'string' && typeof onEmotion === 'function') onEmotion(frame.emotion);
-        return frame.done === true;
+        if (!payload.trim()) return false;
+        if (payload.trim() === '[DONE]') return true;
+        const frame = JSON.parse(payload);
+        if (frame?.error) throw new Error('Chat stream reported an error');
+        const delta = typeof frame?.delta === 'string' ? frame.delta : frame?.choices?.[0]?.delta?.content;
+        if (typeof delta === 'string' && delta) { emitted = true; onDelta(delta); }
+        if (typeof frame?.emotion === 'string' && typeof onEmotion === 'function') onEmotion(frame.emotion);
+        return frame?.done === true;
       }
 
       try {
@@ -1229,7 +1251,13 @@
             cursor = newline.lastIndex;
           }
           buffer = buffer.slice(cursor);
-          if (done) break;
+          if (done) {
+            if ((buffer && readLine(buffer)) || readLine('')) return;
+            if (emitted) return { interrupted: true };
+            break;
+          }
+          // Bound a malformed event without affecting ordinary chunked responses.
+          if (buffer.length > 131072 || data.length > 1024) throw new Error('Chat frame too large');
         }
         if (abortSignal.aborted) throw new DOMException('Chat cancelled', 'AbortError');
         throw new Error('Chat stream ended before completion');
@@ -1296,6 +1324,68 @@
       links: ['about.html', 'startpage.html', 'steaminfo.html'].map(catalogEntry) };
   }
 
+  /* Temporary history uses this tab's storage. It never groups visitors by IP. */
+  function expireChat(now = Date.now()) {
+    if (!chatExpires || now < chatExpires) return;
+    chatExpires = 0;
+    transcript = [];
+    lastReply = '';
+    log.replaceChildren();
+    if (open) status.textContent = '上一段对话已闲置 5 分钟，记录已清除。';
+    try { sessionStorage.removeItem(chatKey); } catch { /* storage can be disabled */ }
+  }
+
+  function loadChat() {
+    if (chatLoaded || privatePage) return;
+    chatLoaded = true;
+    const saved = readStorage('sessionStorage', chatKey);
+    if (!saved || !Number.isFinite(saved.expiresAt) || !Array.isArray(saved.messages)) return;
+    chatExpires = saved.expiresAt;
+    if (Date.now() >= chatExpires || chatExpires - Date.now() > chatTTL) {
+      expireChat(chatExpires);
+      return;
+    }
+    transcript = saved.messages.slice(-chatLimit).flatMap((entry) => {
+      if (!entry || !['user', 'assistant'].includes(entry.role) ||
+        typeof entry.text !== 'string' || !entry.text.trim()) return [];
+      const links = Array.isArray(entry.links) ? entry.links.filter((file) =>
+        typeof file === 'string' && Object.prototype.hasOwnProperty.call(publicPages, file)).slice(0, 12) : [];
+      return [{ role: entry.role, text: entry.text.slice(0, 3000), links }];
+    });
+    if (typeof saved.partial === 'string' && saved.partial.trim() && transcript.at(-1)?.role === 'user') {
+      transcript.push({ role: 'assistant', text: saved.partial.slice(0, 3000), links: [] });
+      transcript = transcript.slice(-chatLimit);
+      saveChat();
+    }
+    for (const entry of transcript) {
+      addMessage(entry.text, entry.links.map(catalogEntry), entry.role === 'user');
+      if (entry.role === 'assistant') lastReply = entry.text;
+    }
+  }
+
+  function saveChat(partial = '') {
+    if (!chatLoaded || privatePage || !transcript.length) return;
+    saveStorage('sessionStorage', chatKey, { expiresAt: chatExpires, messages: transcript, partial });
+  }
+
+  function rememberChat(role, text, links = []) {
+    if (!chatLoaded || privatePage || typeof text !== 'string' || !text.trim()) return;
+    transcript.push({ role, text: text.slice(0, 3000), links: links.map((link) => link.file) });
+    if (transcript.length > chatLimit) transcript.shift();
+    chatExpires = Date.now() + chatTTL;
+    saveChat();
+  }
+
+  function rememberChunk(text) {
+    if (!chatLoaded || privatePage) return;
+    const now = Date.now();
+    chatExpires = now + chatTTL;
+    if (now - streamSavedAt >= 250) {
+      streamSavedAt = now;
+      saveChat(text);
+    }
+  }
+
   function renderReply(content, text) {
     messageSources.set(content, text);
     if (markdownModule) {
@@ -1344,7 +1434,7 @@
       message.appendChild(destinations);
     }
     log.appendChild(message);
-    if (log.childElementCount > 30) log.firstElementChild.remove();
+    if (log.childElementCount > chatLimit + 2) log.firstElementChild.remove();
     log.scrollTop = log.scrollHeight;
     return message;
   }
@@ -1352,6 +1442,7 @@
   function finishReply(reply, notice = '') {
     lastReply = reply.text;
     addMessage(reply.text, reply.links);
+    rememberChat('assistant', reply.text, reply.links);
     status.textContent = notice;
     lastActivity = Date.now();
     expression = null;
@@ -1390,6 +1481,7 @@
     if (streamRenderFrame) cancelAnimationFrame(streamRenderFrame);
     streamRenderFrame = 0;
     streamText = '';
+    streamSavedAt = 0;
     streamBubble = addMessage('', [], false);
     streamBubble.classList.add('bot-message--streaming');
     streamBubble.hidden = true;
@@ -1399,6 +1491,7 @@
     if (!streamBubble || typeof delta !== 'string' || !delta) return;
     streamText = (streamText + delta).slice(0, 3000);
     if (!streamText.trim()) return;
+    rememberChunk(streamText);
     syncThinking();
     streamBubble.hidden = false;
     if (streamRenderFrame) return;
@@ -1443,6 +1536,7 @@
       streamBubble = null;
     }
     lastReply = text;
+    rememberChat('assistant', text);
     status.textContent = '';
     lastActivity = Date.now();
     expression = null;
@@ -1460,7 +1554,7 @@
     if (privatePage) return localReply(request.question);
     try {
       if (provider) {
-        const text = await provider(request.question, { page, signal: request.controller.signal });
+        const text = await provider(request.question, { page, signal: request.controller.signal, history: request.history });
         if (typeof text === 'string' && text.trim()) return { text: text.trim().slice(0, 3000), links: [] };
       }
     } catch (error) { /* fall through to local answers */ }
@@ -1476,10 +1570,16 @@
     stopVoice();
     typing = false;
     input.value = '';
+    expireChat();
+    // Custom providers can consume recent context; the deployed AstrBot bridge still uses { message }.
+    const history = transcript.map(({ role, text }) => ({ role, text }));
     addMessage(question, [], true);
+    rememberChat('user', question);
     const transport = typeof window.PEARL_CHAT_TRANSPORT === 'function'
       ? window.PEARL_CHAT_TRANSPORT : provider ? null : astrBot.sendMessage;
-    const request = { question, controller: new AbortController(), until: Date.now() + 20000 };
+    const started = Date.now();
+    const request = { question, history, controller: new AbortController(), until: started + 20000,
+      hardUntil: started + 120000 };
     pending = request;
     if (transport) beginStream();
     status.textContent = '';
@@ -1489,8 +1589,11 @@
         // Transport streams via onDelta and may return a final string; both update one bubble.
         const result = await transport(question, {
           signal: request.controller.signal,
+          history,
           onDelta(delta) {
-            if (pending === request && !request.controller.signal.aborted) appendDelta(delta);
+            if (pending !== request || request.controller.signal.aborted || typeof delta !== 'string' || !delta) return;
+            request.until = Math.min(request.hardUntil, Date.now() + 20000);
+            appendDelta(delta);
           },
           onEmotion(name) {
             if (pending !== request || request.controller.signal.aborted) return;
@@ -1513,7 +1616,10 @@
           streamBubble = null;
           streamText = '';
           status.textContent = '';
-        } else finishStream(directive ? directive.message : streamText);
+        } else {
+          finishStream(directive ? directive.message : streamText);
+          if (result?.interrupted) status.textContent = '回复连接提前结束，已保留收到的部分。';
+        }
         if (directive) {
           const { target, emotion, behavior } = directive;
           applyDirective({ target, emotion, behavior, message: behavior === 'guiding' && target === '#features-title' ? directive.message : undefined });
@@ -1525,6 +1631,13 @@
       }
     } catch (error) {
       if (pending !== request) return;
+      if (streamText.trim()) {
+        finishStream(readModelDirective(streamText)?.message || streamText);
+        status.textContent = '回复中断，已保留收到的部分。';
+        pending = null;
+        arbitrate();
+        return;
+      }
       if (error && error.status === 409) {
         if (streamBubble) streamBubble.remove();
         streamBubble = null;
@@ -1535,7 +1648,7 @@
         return;
       }
       // Fallback gets its own deadline so arbitration can still enforce a total timeout.
-      const fallback = { question, controller: new AbortController(), until: Date.now() + 12000 };
+      const fallback = { question, history, controller: new AbortController(), until: Date.now() + 12000 };
       pending = fallback;
       arbitrate();
       const reply = await fallbackReply(fallback);
@@ -1652,6 +1765,8 @@
     panel.hidden = !open;
     launcher.setAttribute('aria-expanded', String(open));
     if (show) {
+      loadChat();
+      expireChat();
       activity();
       signal.focus = null;
       if (!log.childElementCount) addMessage(privatePage
@@ -1668,10 +1783,8 @@
       pending = null;
       if (request) {
         request.controller.abort();
-        if (streamBubble && streamText.trim()) {
-          renderReply(streamBubble.querySelector('.bot-markdown'), streamText);
-          streamBubble.classList.remove('bot-message--streaming');
-        } else if (streamBubble) streamBubble.remove();
+        if (streamBubble && streamText.trim()) finishStream(readModelDirective(streamText)?.message || streamText);
+        else if (streamBubble) streamBubble.remove();
       }
       stopVoice();
       status.textContent = '';
@@ -1719,6 +1832,7 @@
     if (tourFlight.message && !tourFlight.delivered) {
       tourFlight.delivered = true;
       lastReply = tourFlight.message;
+      rememberChat('assistant', tourFlight.message);
       const message = find('.bot-tour-message');
       renderReply(message, tourFlight.message);
       message.hidden = false;
@@ -2106,10 +2220,21 @@
       y: (motion.y + world.diameter / 2 - world.y) / world.h,
     });
     togglePanel(false);
-    log.textContent = '';
-    lastReply = '';
+    // Keep in-memory history for back/forward cache; reload restores from sessionStorage.
   });
-  window.addEventListener('pageshow', () => { activity(); layout(false); arbitrate(); });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && !privatePage) {
+      chatLoaded = false;
+      chatExpires = 0;
+      transcript = [];
+      lastReply = '';
+      log.replaceChildren();
+      loadChat();
+    }
+    activity();
+    layout(false);
+    arbitrate();
+  });
   // SPA history changes: keep the very same instance and state.
   window.addEventListener('popstate', () => {
     signal.route = location.href;
@@ -2133,6 +2258,7 @@
     syncPrefs();
     nextBlink = Date.now() + rand(3000, 8000);
     showTourMode(false);
+    loadChat();
     if (window.IntersectionObserver) {
       intersectionObserver = new IntersectionObserver((entries) => {
         let changed = false;
