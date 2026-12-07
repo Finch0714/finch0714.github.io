@@ -98,14 +98,14 @@
       <div class="bot-log" role="log" aria-label="聊天记录" tabindex="0"></div>
       <p class="bot-status" role="status"></p>
       <form class="bot-auth" hidden>
-        <p class="bot-auth-title">IPv6 直连不可用，可验证后启用在线直连</p>
+        <p class="bot-auth-title">首次聊天需要验证一次</p>
         <p class="bot-auth-hint">请输入站主姓名小写首字母进行验证</p>
         <div class="bot-auth-row">
           <input class="bot-auth-input" type="password" aria-label="验证密码" placeholder="输入密码…" maxlength="32" autocomplete="off" />
           <button class="bot-auth-submit" type="submit">验证</button>
         </div>
         <p class="bot-auth-error" role="alert" hidden></p>
-        <button class="bot-auth-skip" type="button">跳过，改走 Tailscale 线路</button>
+        <button class="bot-auth-skip" type="button">取消</button>
       </form>
       <div class="bot-footer">
         <form class="bot-form">
@@ -269,10 +269,13 @@
     ['(⌐■_■)', '正在挑重点'],
     ['(⊙_⊙)', '正在斟酌措辞'],
     ['(¬‿¬)', '正在组织答案'],
+    ['(｡•́︿•̀｡)', '翻翻记忆库里有什么'],
+    ['( •̀ ω •́ )✧', '马上就好，再等我一下'],
   ];
-  const thinkingFrameMs = 2500;
+  const thinkingFrameMs = 1500;
   let thinkingBubble = null;
   let thinkingStarted = 0;
+  let thinkingOffset = 0;
   let thinkingFrame = -1;
   let blink = { until: 0, end: 0, duration: 130 };
   let nextBlink = 0;
@@ -1389,15 +1392,44 @@
     const ipv6Endpoint = 'https://nav.classdisk.dynv6.net:9443/api/chat';
     const tailscaleEndpoint = 'https://finch-server.tail36ef08.ts.net/api/chat';
     const directConfigUrl = new URL('pearl-direct.json', script.src).href;
+    const directStorageKey = 'pearl:direct_unlock_v1';
     const directSystemPrompt = [
-      '你叫 Pearl，是 Finch 个人网站（finch.xn--0iv.gay / finch0714.github.io）上的珍珠白悬浮球。',
-      '默认用简短、友好、口语化的中文回复，随访客语言切换；提到站内页面时使用 Markdown 超链接方便点击跳转。',
-      '站主是 Finch（GitHub: Finch0714），安徽合肥高中生，喜欢学习、影视、游戏和折腾 IT，家里有一台 Phicomm N1 小主机。',
-      '公开页面：入口页 index.html、主页与全部功能 home.html、关于与致谢 about.html、博客 blog.html、更新日志 changelog.html、起始页 startpage.html、MC 智能查询 mcquery.html、Steam 游戏库 steaminfo.html、家庭服务器 status.html、访客统计 stats.html、点击速度测试 cps.html、反应速度测试 reactiontest.html、夯到拉排行 rank.html、抽大奖 luckydraw.html、私密信件 letter.html（需密码）。',
-      '规则：只回答公开信息，不猜测或破解信件密码，不确定就直说不确定。',
+      '你叫 Pearl，是 Finch 个人网站（finch.xn--0iv.gay / finch0714.github.io）上的珍珠白悬浮球。你陪访客逛站，也可以自然闲聊。',
+      '默认用简短、友好、自然口语化的中文回复，随访客语言切换；不要像刻板客服，也不要长篇大论。',
+      '回复站内页面时，请使用 Markdown 超链接（例如 `[博客](./blog.html)`），方便访客直接点击跳转。',
+      '站主信息（公开）：Finch（GitHub @Finch0714），安徽合肥高中生，喜欢学习、影视、游戏和折腾 IT，家里有一台运行 Armbian 的 Phicomm N1 小主机承载家庭服务器状态、访客统计、私密信件等服务。',
+      '站点架构：纯原生 HTML/CSS/JS 静态前端托管在 GitHub Pages，自托管精简字体，全站统一暗色炭黑薄荷绿风格；Pearl 以原生 Shadow DOM 自由全屏漫游，带视线追踪与拟人小动作。',
+      '公开页面与链接：',
+      '- [网站入口](./index.html)：Irrelevant Guest 入口页',
+      '- [主页](./home.html)：个人简介、联系方式与全部功能入口',
+      '- [关于本站](./about.html)：磨砂玻璃风格站点信息与致谢名单',
+      '- [博客](./blog.html)：双栏终端风博客，支持归档检索与实时正文阅读',
+      '- [更新日志](./changelog.html)：站点主要功能更新与修复记录',
+      '- [起始页](./startpage.html)：自定义直角磁贴、搜索引擎与时钟',
+      '- [Steam 游戏库](./steaminfo.html)：Finch 的 Steam 游戏与游玩时长展示',
+      '- [MC 智能查询](./mcquery.html)：Minecraft 正版玩家与皮肤查询',
+      '- [家庭服务器](./status.html)：Phicomm N1 主机状态、温度与服务监控',
+      '- [访客统计](./stats.html)：站点访问量、趋势与来源统计',
+      '- [点击速度测试](./cps.html) / [反应速度测试](./reactiontest.html)：手速与反应力小测试',
+      '- [夯到拉排行](./rank.html) / [抽大奖](./luckydraw.html)：趣味排行与抽奖小工具',
+      '- [私密信件](./letter.html)：受密码保护的私人信件页',
+      '规则：只回答公开信息，绝不猜测、提示或试图破解私密信件密码；不确定的事实直接说不确定，不要编造。',
     ].join('\n');
 
     const directState = { config: null, apiKey: null, skipped: false };
+
+    function loadSavedDirectKey(ct) {
+      const saved = readStorage('localStorage', directStorageKey);
+      if (saved && saved.ct === ct && typeof saved.apiKey === 'string' && saved.apiKey) {
+        directState.apiKey = saved.apiKey;
+        return saved.apiKey;
+      }
+      return null;
+    }
+
+    function saveDirectKey(ct, apiKey) {
+      saveStorage('localStorage', directStorageKey, { ct, apiKey, at: Date.now() });
+    }
 
     function b64ToBytes(str) {
       const bin = atob(str);
@@ -1434,6 +1466,7 @@
       const parsed = JSON.parse(new TextDecoder().decode(pt));
       if (!parsed || typeof parsed.apiKey !== 'string' || !parsed.apiKey) throw new Error('Invalid key payload');
       directState.apiKey = parsed.apiKey;
+      saveDirectKey(cfg.ct, parsed.apiKey);
       return directState.apiKey;
     }
 
@@ -1484,7 +1517,7 @@
           } catch (err) {
             if (abortSignal.aborted) { onAbort(); return; }
             authSubmit.disabled = false;
-            authError.textContent = '验证失败，请重试（或跳过改走 Tailscale）';
+            authError.textContent = '验证失败，请重试';
             authError.hidden = false;
             authInput.select();
             authInput.focus();
@@ -1620,39 +1653,19 @@
 
     async function sendMessage(message, opts) {
       const { signal: abortSignal, onAuthWait } = opts;
+      if (!window.crypto?.subtle) throw new Error('WebCrypto unavailable');
 
-      // 1) 首选：IPv6 直连家里 N1
-      let tryIpv6 = true;
-      if (window.HOME_ROUTE && typeof window.HOME_ROUTE.ready === 'function') {
-        await window.HOME_ROUTE.ready();
-        if (abortSignal.aborted) throw new DOMException('Chat cancelled', 'AbortError');
-        tryIpv6 = window.HOME_ROUTE.mode() === 'ipv6';
+      if (!directState.apiKey) {
+        const cfg = await loadDirectConfig(abortSignal);
+        loadSavedDirectKey(cfg.ct);
       }
-      if (tryIpv6) {
-        try {
-          return await sendViaAstrBot(ipv6Endpoint, message, opts);
-        } catch (err) {
-          if (abortSignal.aborted || err?.name === 'AbortError' || err?.status === 409) throw err;
+      if (!directState.apiKey) {
+        const outcome = await requestDirectUnlock(abortSignal, onAuthWait);
+        if (outcome !== 'unlocked' || !directState.apiKey) {
+          throw new DOMException('Chat cancelled', 'AbortError');
         }
       }
-
-      // 2) 次选（介于 IPv6 与 Tailscale 之间）：验证密码后使用站主加密 API Key 在线直连
-      if (!directState.skipped && window.crypto?.subtle) {
-        if (!directState.apiKey) {
-          const outcome = await requestDirectUnlock(abortSignal, onAuthWait);
-          if (outcome === 'skip') directState.skipped = true;
-        }
-        if (directState.apiKey && !directState.skipped) {
-          try {
-            return await sendViaDirectApi(message, opts);
-          } catch (err) {
-            if (abortSignal.aborted || err?.name === 'AbortError') throw err;
-          }
-        }
-      }
-
-      // 3) 兜底：Tailscale Funnel
-      return sendViaAstrBot(tailscaleEndpoint, message, opts);
+      return sendViaDirectApi(message, opts);
     }
 
     return { sendMessage };
@@ -1846,6 +1859,7 @@
     }
     if (!thinkingBubble) {
       thinkingStarted = now;
+      thinkingOffset = Math.floor(Math.random() * thinkingFrames.length);
       thinkingBubble = document.createElement('p');
       thinkingBubble.className = 'bot-message bot-thinking';
       thinkingBubble.innerHTML = '<span class="bot-speaker">Pearl 正在思考。</span><span class="bot-thinking-face" aria-hidden="true"></span><span class="bot-thinking-copy" aria-hidden="true"></span>';
@@ -1853,8 +1867,8 @@
       log.insertBefore(thinkingBubble, streamBubble);
       log.scrollTop = log.scrollHeight;
     }
-    const step = motions.matches ? 0 : Math.floor((now - thinkingStarted) / thinkingFrameMs);
-    const index = step % thinkingFrames.length;
+    const step = Math.floor((now - thinkingStarted) / thinkingFrameMs);
+    const index = (thinkingOffset + step) % thinkingFrames.length;
     if (!document.hidden && index !== thinkingFrame) {
       thinkingFrame = index;
       const [faceText, copy] = thinkingFrames[index];
@@ -1862,13 +1876,90 @@
       thinkingBubble.querySelector('.bot-thinking-copy').textContent = copy;
     }
     if (streamBubble) streamBubble.hidden = true;
-    return document.hidden || motions.matches ? Infinity : thinkingStarted + (step + 1) * thinkingFrameMs;
+    return document.hidden ? Infinity : thinkingStarted + (step + 1) * thinkingFrameMs;
+  }
+
+  const STREAM_CHARS_PER_SEC = 20;
+  let streamShown = '';
+  let streamQueue = [];
+  let streamLastTick = 0;
+  let streamCarry = 0;
+  let streamDrainResolvers = [];
+
+  function stopStreamPacer(flush = false) {
+    if (streamRenderFrame) {
+      cancelAnimationFrame(streamRenderFrame);
+      streamRenderFrame = 0;
+    }
+    if (flush && streamQueue.length) {
+      streamShown += streamQueue.join('');
+      streamQueue = [];
+    }
+    const resolvers = streamDrainResolvers;
+    streamDrainResolvers = [];
+    for (const resolve of resolvers) resolve();
+  }
+
+  function stepStreamPacer(now) {
+    streamRenderFrame = 0;
+    if (!streamBubble) {
+      stopStreamPacer(false);
+      return;
+    }
+    if (!streamQueue.length) {
+      stopStreamPacer(false);
+      return;
+    }
+    const dt = streamLastTick ? Math.max(0, Math.min(0.25, (now - streamLastTick) / 1000)) : 1 / 60;
+    streamLastTick = now;
+    streamCarry += dt * STREAM_CHARS_PER_SEC;
+    const take = Math.floor(streamCarry);
+    if (take > 0) {
+      streamCarry -= take;
+      streamShown += streamQueue.splice(0, take).join('');
+      if (streamShown.trim()) {
+        syncThinking();
+        streamBubble.hidden = false;
+        const atBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 44;
+        renderReply(streamBubble.querySelector('.bot-markdown'), streamShown);
+        if (atBottom) log.scrollTop = log.scrollHeight;
+      }
+    }
+    if (streamQueue.length) {
+      streamRenderFrame = requestAnimationFrame(stepStreamPacer);
+    } else {
+      stopStreamPacer(false);
+    }
+  }
+
+  function drainStream(abortSignal) {
+    if (!streamQueue.length || !streamBubble) return Promise.resolve();
+    return new Promise((resolve) => {
+      const done = () => {
+        if (abortSignal) abortSignal.removeEventListener('abort', onAbort);
+        resolve();
+      };
+      const onAbort = () => {
+        stopStreamPacer(false);
+        done();
+      };
+      if (abortSignal?.aborted) { done(); return; }
+      if (abortSignal) abortSignal.addEventListener('abort', onAbort, { once: true });
+      streamDrainResolvers.push(done);
+      if (!streamRenderFrame) {
+        streamLastTick = performance.now();
+        streamRenderFrame = requestAnimationFrame(stepStreamPacer);
+      }
+    });
   }
 
   function beginStream() {
-    if (streamRenderFrame) cancelAnimationFrame(streamRenderFrame);
-    streamRenderFrame = 0;
+    stopStreamPacer(false);
     streamText = '';
+    streamShown = '';
+    streamQueue = [];
+    streamLastTick = 0;
+    streamCarry = 0;
     streamSavedAt = 0;
     streamBubble = addMessage('', [], false);
     streamBubble.classList.add('bot-message--streaming');
@@ -1877,20 +1968,17 @@
 
   function appendDelta(delta) {
     if (!streamBubble || typeof delta !== 'string' || !delta) return;
+    const prevLen = streamText.length;
     streamText = (streamText + delta).slice(0, 3000);
-    if (!streamText.trim()) return;
+    const added = streamText.slice(prevLen);
+    if (!added) return;
     rememberChunk(streamText);
-    syncThinking();
-    streamBubble.hidden = false;
-    if (streamRenderFrame) return;
-    const current = streamBubble;
-    streamRenderFrame = requestAnimationFrame(() => {
-      streamRenderFrame = 0;
-      if (current !== streamBubble) return;
-      const atBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 44;
-      renderReply(current.querySelector('.bot-markdown'), streamText);
-      if (atBottom) log.scrollTop = log.scrollHeight;
-    });
+    for (const ch of Array.from(added)) streamQueue.push(ch);
+    if (!streamRenderFrame) {
+      streamLastTick = performance.now();
+      streamCarry = Math.max(streamCarry, 1); // show first char immediately
+      streamRenderFrame = requestAnimationFrame(stepStreamPacer);
+    }
   }
 
   function readModelDirective(text) {
@@ -1915,6 +2003,7 @@
   }
 
   function finishStream(text) {
+    stopStreamPacer(false);
     if (streamBubble) {
       streamBubble.classList.remove('bot-message--streaming');
       const atBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 44;
@@ -1932,6 +2021,7 @@
   }
 
   function finishLocalFallback(reply, notice) {
+    stopStreamPacer(false);
     if (streamBubble) streamBubble.remove();
     streamBubble = null;
     streamText = '';
@@ -2010,6 +2100,8 @@
           appendDelta(missing || (streamText ? '' : full));
         }
         if (!streamText.trim()) throw new TypeError('Empty streamed reply');
+        await drainStream(request.controller.signal);
+        if (pending !== request) return;
         const directive = readModelDirective(streamText);
         const deferredGuide = directive?.behavior === 'guiding' && directive?.target === '#features-title';
         if (deferredGuide) {
