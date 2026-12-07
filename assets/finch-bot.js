@@ -193,6 +193,9 @@
   let nextEdgeAt = Infinity;
   let edgeShift = { x: 0, y: 0 };
   let lastEdge = null;
+  let gesture = null;
+  let nextGestureAt = Infinity;
+  let lastZoneX = 2;
   let forcedSleep = false;
   const prefs = readStorage('localStorage', 'pearl:preferences') || {};
   // Restore roaming once for browsers left with the retired footer toggle off.
@@ -412,9 +415,9 @@
     const edgeY = Math.min(cy - world.y, world.y + world.h - cy);
     score += Math.min(6, Math.min(edgeX, edgeY) / 45); // prefer margins / card gaps
     const distance = Math.hypot(cx - (motion.x + d / 2), cy - (motion.y + d / 2));
-    score -= Math.min(5, distance / 180); // no pointless long trips
+    score -= Math.min(1.5, distance / 560); // allow smooth cross-screen roaming
     const center = Math.hypot(cx - (world.x + world.w / 2), cy - (world.y + world.h / 2));
-    score -= Math.max(0, center - Math.min(world.w, world.h) * .42) / 160;
+    score -= Math.max(0, center - Math.min(world.w, world.h) * .46) / 220;
     if (extra) score += extra;
     return score;
   }
@@ -456,48 +459,76 @@
     return { x: world.x, y: world.y + margin, w: world.w, h: depth - margin };
   }
 
+  function zoneOfX(x) {
+    const ratio = clamp((x + world.diameter / 2 - world.x) / Math.max(1, world.w), 0, 1);
+    return ratio < .34 ? 0 : ratio > .66 ? 2 : 1;
+  }
+
+  function pickCrossScreenSpot(avoid) {
+    const d = world.diameter;
+    const curZone = zoneOfX(motion.x);
+    // Prefer a different horizontal zone so Pearl explores left, center and top, not just right.
+    const candidates = [0, 1, 2].filter((z) => z !== curZone);
+    if (curZone === 2 && Math.random() < .68) candidates.unshift(0); // strong nudge toward left half when on right
+    const nextZone = candidates[Math.floor(Math.random() * candidates.length)];
+    lastZoneX = nextZone;
+    const ranges = [[.05, .28], [.34, .64], [.70, .93]];
+    const [rxMin, rxMax] = ranges[nextZone];
+    const want = {
+      x: world.x + world.w * rand(rxMin, rxMax) - d / 2,
+      y: world.y + world.h * rand(.12, .84) - d / 2,
+    };
+    const spot = safePoint(avoid, null, want);
+    if (spot && Math.hypot(spot.x - motion.x, spot.y - motion.y) > 85) return spot;
+    return null;
+  }
+
   function chooseGoal(roll) {
     const avoid = obstacles();
     const d = world.diameter;
     const band = newBand();
     const content = contentTargets();
 
-    // 1) Something worth inspecting, if it is within a natural travelling distance.
-    const near = content
-      .filter((item) => distanceTo(item.box) < Math.min(world.w, world.h) * .72)
-      .sort((a, b) => distanceTo(a.box) - distanceTo(b.box));
-    if (roll < .34 && near.length) {
-      const pickOne = near[Math.floor(Math.random() * Math.min(3, near.length))];
-      const spot = safePoint(avoid, pickOne.box, null);
+    // 1) Cross-screen roam: actively explore left, top, center and right instead of hugging the right side.
+    if (roll < .36) {
+      const spot = pickCrossScreenSpot(avoid);
       if (spot) {
-        return { spot, gaze: { x: pickOne.box.x + pickOne.box.w / 2, y: pickOne.box.y + pickOne.box.h / 2 },
-          behavior: 'approaching', hold: rand(7000, 13000) };
+        return { spot, behavior: 'wandering', hold: rand(7000, 14000) };
       }
     }
 
-    // 2) Follow the scroll: land inside the freshly revealed band.
-    if (roll < .58 && band) {
-      const mid = { x: band.x + band.w * (.2 + Math.random() * .6), y: band.y + band.h * (.35 + Math.random() * .3) };
+    // 2) Something worth inspecting anywhere visible in the viewport.
+    const candidates = content.filter((item) => distanceTo(item.box) > 90);
+    if (roll < .64 && candidates.length) {
+      const pickOne = candidates[Math.floor(Math.random() * candidates.length)];
+      const spot = safePoint(avoid, pickOne.box, null);
+      if (spot) {
+        return { spot, gaze: { x: pickOne.box.x + pickOne.box.w / 2, y: pickOne.box.y + pickOne.box.h / 2 },
+          behavior: 'approaching', hold: rand(6500, 12000) };
+      }
+    }
+
+    // 3) Follow the scroll: land inside the freshly revealed band.
+    if (roll < .78 && band) {
+      const mid = { x: band.x + band.w * (.15 + Math.random() * .7), y: band.y + band.h * (.3 + Math.random() * .4) };
       const spot = safePoint(avoid, band, { x: mid.x - d / 2, y: mid.y - d / 2 });
       if (spot) {
         return { spot, gaze: mid, behavior: 'following', hold: rand(5000, 9000) };
       }
     }
 
-    // 3) A short stroll: keep travelling the way the page is moving, or a random-ish
-    //    direction that is still a real trip, not a twitch.
-    if (roll < .92) {
+    // 4) Free stroll across a broader reach of the viewport.
+    if (roll < .95) {
       const dirX = (Math.random() - .5) * 2;
       const dirY = signal.scrollDir || (Math.random() - .5) * 2;
       const length = Math.hypot(dirX, dirY) || 1;
       const ux = dirX / length, uy = dirY / length;
-      // Size each leg by the room in its direction, not by the phone's narrow side.
-      const maxReach = Math.min(320, Math.hypot(world.w * ux, world.h * uy) * .42);
-      const reach = rand(Math.min(120, maxReach), maxReach);
+      const maxReach = Math.min(680, Math.hypot(world.w * ux, world.h * uy) * .72);
+      const reach = rand(Math.min(180, maxReach), maxReach);
       const want = { x: motion.x + ux * reach, y: motion.y + uy * reach };
       const spot = safePoint(avoid, null, want);
-      if (spot && Math.hypot(spot.x - motion.x, spot.y - motion.y) > 70) {
-        return { spot, behavior: 'wandering', hold: rand(8000, 16000) };
+      if (spot && Math.hypot(spot.x - motion.x, spot.y - motion.y) > 75) {
+        return { spot, behavior: 'wandering', hold: rand(7000, 14000) };
       }
     }
 
@@ -632,6 +663,115 @@
     intent.holdUntil = world.now + duration;
   }
 
+  function triggerGesture(name, duration) {
+    if (quietPearlMotion() || document.hidden || suppressed || userHidden || edgeFlight) return false;
+    const defaults = {
+      hop: 780, stretch: 1180, tilt: 1650, wiggle: 920,
+      nod: 620, startle: 520, lookaround: 2100,
+    };
+    const ms = duration || defaults[name] || 900;
+    gesture = { name, start: world.now, duration: ms, dir: Math.random() < .5 ? -1 : 1 };
+    nextGestureAt = world.now + ms + rand(5500, 12500);
+    if (!open && !pending && !typing && !voice && !directiveOverride) {
+      if (name === 'hop' || name === 'wiggle') setEmotion('happy', Math.min(1800, ms + 400));
+      else if (name === 'tilt' || name === 'lookaround') setEmotion('curious', Math.min(2000, ms + 250));
+      else if (name === 'startle') setEmotion('surprised', 950);
+    }
+    return true;
+  }
+
+  function sampleGesture(now) {
+    const out = { dy: 0, rot: 0, sx: 1, sy: 1, gazeDx: 0, gazeDy: 0 };
+    if (!gesture || quietPearlMotion()) return out;
+    const p = (now - gesture.start) / gesture.duration;
+    if (p >= 1) {
+      gesture = null;
+      return out;
+    }
+    if (p < 0) return out;
+    const dir = gesture.dir || 1;
+    switch (gesture.name) {
+      case 'hop': {
+        // Two playful light bounces with gentle squash on landing.
+        const bounce = Math.abs(Math.sin(p * Math.PI * 2)) * (1 - p * .35);
+        out.dy = -bounce * 11.5;
+        const squash = Math.sin(p * Math.PI * 4) * .065 * (1 - p * .4);
+        out.sx = 1 - squash;
+        out.sy = 1 + squash;
+        out.rot = dir * Math.sin(p * Math.PI * 2) * 4.5;
+        break;
+      }
+      case 'stretch': {
+        // Brief crouch -> tall satisfying stretch -> relaxed settle.
+        if (p < .24) {
+          const t = Math.sin((p / .24) * Math.PI);
+          out.sx = 1 + t * .09;
+          out.sy = 1 - t * .09;
+          out.dy = t * 2.2;
+        } else {
+          const t = Math.sin(((p - .24) / .76) * Math.PI);
+          out.sx = 1 - t * .075;
+          out.sy = 1 + t * .11;
+          out.dy = -t * 4.5;
+          out.rot = dir * t * 3.5;
+        }
+        break;
+      }
+      case 'tilt': {
+        // Curious head tilt with hold, then smooth return.
+        const env = p < .2 ? p / .2 : p > .78 ? (1 - p) / .22 : 1;
+        const smooth = env * env * (3 - 2 * env);
+        out.rot = dir * smooth * 13.5;
+        out.dy = -smooth * 2.2;
+        break;
+      }
+      case 'wiggle': {
+        // Playful side-to-side shimmy.
+        const env = Math.sin(p * Math.PI);
+        out.rot = Math.sin(p * Math.PI * 4) * 10.5 * env;
+        out.dy = -Math.abs(Math.sin(p * Math.PI * 2)) * 3.5 * env;
+        break;
+      }
+      case 'nod': {
+        // Two crisp friendly nods.
+        const wave = Math.sin(p * Math.PI * 2);
+        out.dy = Math.max(0, wave) * 4.5;
+        out.sy = 1 - Math.max(0, wave) * .045;
+        out.sx = 1 + Math.max(0, wave) * .03;
+        out.gazeDy = Math.max(0, wave) * 2.6;
+        break;
+      }
+      case 'startle': {
+        // Quick startled hop + tiny shiver.
+        const env = Math.exp(-p * 5.2);
+        out.dy = -Math.sin(Math.min(1, p * 2.2) * Math.PI) * 9.5;
+        out.rot = Math.sin(p * Math.PI * 6) * 8.5 * env;
+        out.sx = 1 - env * .06;
+        out.sy = 1 + env * .09;
+        break;
+      }
+      case 'lookaround': {
+        // Glance left -> right -> slightly up, taking in the room.
+        const d = world.diameter;
+        if (p < .38) {
+          const t = Math.sin((p / .38) * Math.PI);
+          out.gazeDx = -dir * t * d * .11;
+          out.rot = -dir * t * 6.5;
+        } else if (p < .76) {
+          const t = Math.sin(((p - .38) / .38) * Math.PI);
+          out.gazeDx = dir * t * d * .11;
+          out.rot = dir * t * 6.5;
+        } else {
+          const t = Math.sin(((p - .76) / .24) * Math.PI);
+          out.gazeDy = -t * d * .085;
+          out.dy = -t * 2;
+        }
+        break;
+      }
+    }
+    return out;
+  }
+
   function chooseAutonomous() {
     if (document.hidden || suppressed || userHidden || !wanderEnabled) {
       setBehavior('resting', 3000);
@@ -652,14 +792,14 @@
     }
     if (firstFlight && !signal.scrollPending) {
       firstFlight = false;
-      const goal = chooseGoal(.16) || chooseGoal(.7);
-      const spot = goal ? goal.spot : safePoint(obstacles(), null, {
-        x: world.x + world.w * .49 - world.diameter / 2,
-        y: world.y + world.h * .48 - world.diameter / 2,
+      const avoid = obstacles();
+      const spot = pickCrossScreenSpot(avoid) || safePoint(avoid, null, {
+        x: world.x + world.w * rand(.14, .46) - world.diameter / 2,
+        y: world.y + world.h * rand(.18, .55) - world.diameter / 2,
       });
       if (spot && Math.hypot(spot.x - motion.x, spot.y - motion.y) > 55) {
-        aimAt(spot.x, spot.y, { delay: 460, avoid: false });
-        setBehavior(goal ? goal.behavior : 'wandering', 6500);
+        aimAt(spot.x, spot.y, { delay: 420, avoid: false });
+        setBehavior('wandering', 6500);
         intent.nextDecision = world.now + 6500;
         return;
       }
@@ -701,23 +841,29 @@
     }
 
     // Ducked out of the way of a fast pointer: a real reason to move.
-    if (world.now - signal.lastPointerAt < 450 && signal.pointerSpeed > 900 && roll < .2) {
+    if (world.now - signal.lastPointerAt < 450 && signal.pointerSpeed > 900 && roll < .25) {
+      triggerGesture('startle');
       const spot = safePoint(avoid, null, { x: motion.x, y: motion.y });
       if (spot) aimAt(spot.x, spot.y, { delay: 180 });
-      setBehavior('avoiding', rand(8000, 12000));
+      setBehavior('avoiding', rand(7000, 11000));
       return;
     }
 
     // Resting and watching are ends in themselves; they break up the flying.
-    // At a 3s cadence this needs to win often, or Pearl never sits still.
-    if (roll < .42) {
+    if (roll < .36) {
       const look = hovered?.box ? hovered : contentTargets().sort((a, b) => distanceTo(a.box) - distanceTo(b.box))[0];
       if (look?.box) glanceToward(look.box.x + look.box.w / 2, look.box.y + look.box.h / 2, rand(2400, 4000));
       // Re-aim only if the current resting spot no longer sits in free space.
       const spot = safePoint(avoid, null, { x: motion.x, y: motion.y });
       if (spot && Math.hypot(spot.x - motion.x, spot.y - motion.y) > 60) aimAt(spot.x, spot.y, { delay: 700 });
-      else holdHere(rand(2600, 5200));
-      setBehavior(look ? 'observing' : 'resting', rand(6000, 12000));
+      else {
+        holdHere(rand(2600, 5200));
+        if (!gesture && Math.random() < .65) {
+          const idleGestures = look ? ['tilt', 'lookaround', 'nod'] : ['stretch', 'lookaround', 'wiggle', 'tilt'];
+          triggerGesture(idleGestures[Math.floor(Math.random() * idleGestures.length)]);
+        }
+      }
+      setBehavior(look ? 'observing' : 'resting', rand(5500, 10500));
       intent.nextDecision = intent.until;
       return;
     }
@@ -843,6 +989,10 @@
     } else if (world.now >= intent.nextDecision
       || (signal.scrollPending && world.now >= signal.scrollSettled + 900 && intent.behavior !== 'guiding')) {
       chooseAutonomous();
+    } else if (!gesture && !asleep && !edgeFlight && !open && world.now >= nextGestureAt
+      && Math.hypot(motion.vx, motion.vy) < 18) {
+      const pool = ['stretch', 'tilt', 'lookaround', 'wiggle', 'hop'];
+      triggerGesture(pool[Math.floor(Math.random() * pool.length)]);
     }
 
     send.disabled = Boolean(pending);
@@ -894,7 +1044,7 @@
     }
     if (!best) return false;
     lastEdge = best.name;
-    nextEdgeAt = world.now + rand(47000, 83000);
+    nextEdgeAt = world.now + rand(30000, 56000);
     const travelMs = Math.hypot(motion.x - best.px, motion.y - best.py) / (quietPearlMotion() ? 72 : 110) * 1000;
     edgeFlight = { ...best, phase: 'approach', at: world.now, approachLimit: Math.max(12500, travelMs + 3000) };
     positionLayer.dataset.edgeFlight = 'approach';
@@ -991,12 +1141,17 @@
     }
     if (!deferred && Math.hypot(motion.targetX - motion.x, motion.targetY - motion.y) < .55
       && Math.hypot(motion.vx, motion.vy) < 3) {
+      const wasMoving = Math.hypot(motion.targetX - motion.x, motion.targetY - motion.y) > .08 || Math.hypot(motion.vx, motion.vy) > .4;
       motion.x = motion.targetX;
       motion.y = motion.targetY;
       motion.vx = motion.vy = 0;
       if (intent.arrivalGaze) {
         glanceToward(intent.arrivalGaze.x, intent.arrivalGaze.y, 3200);
         intent.arrivalGaze = null;
+      }
+      if (wasMoving && !gesture && !edgeFlight && !open && Math.random() < .48) {
+        const arriveGestures = ['hop', 'tilt', 'wiggle', 'lookaround'];
+        triggerGesture(arriveGestures[Math.floor(Math.random() * arriveGestures.length)]);
       }
     }
     motion.x = clamp(motion.x, world.x + world.edge, Math.max(world.x + world.edge, world.x + world.w - world.edge - d));
@@ -1025,13 +1180,14 @@
     voiceLevel = voice?.started ? voiceLevel + (level - voiceLevel) * (1 - Math.exp(-dt * 13)) : 0;
     const drift = signal.scrollGlanceUntil > world.now
       ? signal.scrollDir * 1.5 * clamp((signal.scrollGlanceUntil - world.now) / 420, 0, 1) : 0;
-    const tilt = clamp(motion.vx / 135, -1, 1) * 5;
+    const g = sampleGesture(world.now);
+    const tilt = clamp(motion.vx / 135, -1, 1) * 5 + g.rot;
     const axis = speedNow > 5 ? Math.atan2(motion.vy, motion.vx) : 0;
     const c = Math.cos(axis), v = Math.sin(axis), k = stretch * .030, q = stretch * -.014;
-    const a = 1 + c*c*k + v*v*q + recoil*.45 - nx*nx*squeeze + ny*ny*squeeze*.42;
+    const a = (1 + c*c*k + v*v*q + recoil*.45 - nx*nx*squeeze + ny*ny*squeeze*.42) * g.sx;
     const b = c*v*(k-q);
-    const e = 1 + v*v*k + c*c*q - recoil + voiceLevel*.012 - ny*ny*squeeze + nx*nx*squeeze*.42;
-    motionLayer.style.transform = `translateY(${drift.toFixed(2)}px) rotate(${tilt.toFixed(2)}deg) matrix(${a},${b},${b},${e},0,0)`;
+    const e = (1 + v*v*k + c*c*q - recoil + voiceLevel*.012 - ny*ny*squeeze + nx*nx*squeeze*.42) * g.sy;
+    motionLayer.style.transform = `translateY(${(drift + g.dy).toFixed(2)}px) rotate(${tilt.toFixed(2)}deg) matrix(${a},${b},${b},${e},0,0)`;
     bodyLayer.style.setProperty('--voice', voiceLevel.toFixed(3));
 
     const cx = motion.x + d / 2, cy = motion.y + d / 2;
@@ -1054,6 +1210,10 @@
         const dist = Math.max(30, Math.hypot(look.x - cx, look.y - cy));
         gx = (look.x - cx) / dist * d * .115;
         gy = (look.y - cy) / dist * d * .115;
+      }
+      if (g.gazeDx || g.gazeDy) {
+        gx = clamp(gx * .35 + g.gazeDx, -d * .135, d * .135);
+        gy = clamp(gy * .35 + g.gazeDy, -d * .135, d * .135);
       }
     }
     eyes.tx = gx;
@@ -2334,6 +2494,7 @@
     if (open) togglePanel(false, true);
     else if (togglePanel(true)) {
       setEmotion('happy');
+      triggerGesture(Math.random() < .5 ? 'nod' : 'hop');
       const focusTarget = !privatePage && matchMedia('(pointer: fine)').matches ? input : log;
       focusTarget.focus({ preventScroll: true });
     }
@@ -2532,7 +2693,8 @@
     intent.nextDecision = world.now + rand(1200, 2600);
     // A preview/test may opt into an earlier first stunt without changing production cadence.
     nextEdgeAt = world.now + (Number.isFinite(config.edgeTrickDelayMs)
-      ? clamp(config.edgeTrickDelayMs, 1200, 90000) : rand(18000, 33000));
+      ? clamp(config.edgeTrickDelayMs, 1200, 90000) : rand(16000, 30000));
+    nextGestureAt = world.now + rand(4500, 8500);
     arbitrate();
     scheduleFrame();
   }
