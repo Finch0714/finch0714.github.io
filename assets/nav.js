@@ -8,18 +8,22 @@
 
   /* ---------- 兜底数据（site.js 加载失败时仍能渲染导航） ---------- */
   var FALLBACK = [
-    { id: "about", title: "关于", icon: "👤", url: "./about.html" },
-    { id: "tools", title: "工具", icon: "🧰", url: "./about.html#features" },
+    { id: "home", title: "主页", icon: "🏠", url: "./home.html" },
+    { id: "tools", title: "工具", icon: "🧰", url: "./home.html#features" },
+    { id: "startpage", title: "起始页", icon: "🧭", url: "./startpage.html" },
     { id: "changelog", title: "更新日志", icon: "🗓️", url: "./changelog.html" },
     { id: "blog", title: "博客", icon: "✍️", url: "./blog.html" },
+    { id: "about", title: "关于", icon: "ℹ️", url: "./about.html" },
   ];
 
   /* 导航栏里用的短标题 */
   var SHORT = {
-    about: "关于",
+    home: "主页",
     tools: "工具",
+    startpage: "起始页",
     changelog: "更新日志",
     blog: "博客",
+    about: "关于",
   };
 
   var TOOL_PAGES = {
@@ -45,8 +49,10 @@
   function getActiveIndex() {
     var hash = (location.hash || "").toLowerCase();
     var targetId = "";
-    if (here === "about.html") {
-      targetId = hash === "#features" ? "tools" : "about";
+    if (here === "home.html") {
+      targetId = hash === "#features" ? "tools" : "home";
+    } else if (here === "about.html") {
+      targetId = "about";
     } else if (here === "changelog.html") {
       targetId = "changelog";
     } else if (here === "blog.html") {
@@ -173,7 +179,7 @@
       '<header class="md-appbar" id="md-appbar">' +
       '<a class="md-brand" href="' +
       (BASE || "./") +
-      'about.html" aria-label="' +
+      'home.html" aria-label="' +
       esc(site.name || "Finch0714") +
       ' 的首页">' +
       '<img class="md-brand__logo" src="' +
@@ -493,7 +499,18 @@
       }
     };
     if (W.fontCss) grab(W.fontCss, { cache: "force-cache" });
-    if (W.statusUrl) {
+    if (window.HOME_ROUTE && W.statusPath) {
+      window.HOME_ROUTE.ready().then(function (origin) {
+        if (!document.querySelector('link[rel="preconnect"][href="' + origin + '"]')) {
+          var link = document.createElement("link");
+          link.rel = "preconnect";
+          link.href = origin;
+          link.crossOrigin = "";
+          document.head.appendChild(link);
+        }
+        grab(origin + W.statusPath, { cache: "force-cache", mode: "cors", credentials: "omit" });
+      });
+    } else if (W.statusUrl) {
       grab(W.statusUrl, { cache: "force-cache", mode: "cors", credentials: "omit" });
     }
   }
@@ -1018,8 +1035,6 @@
      file:// 和本机预览不报，免得污染线上数据；
      查询串一律不上报（信件页的密码在 ?pwd= 里，虽然那些页不加载本文件）。 */
   function initStats() {
-    var url = "https://nav.classdisk.dynv6.net:9443/stats/beacon";
-
     if (location.protocol === "file:") return;
     if (location.hostname === "127.0.0.1" || location.hostname === "localhost") return;
 
@@ -1033,17 +1048,26 @@
           : "",
     };
 
-    try {
-      var blob = new Blob([JSON.stringify(body)], { type: "text/plain;charset=UTF-8" });
+    var sendTo = function (origin) {
+      var url = origin + "/stats/beacon";
+      try {
+        var blob = new Blob([JSON.stringify(body)], { type: "text/plain;charset=UTF-8" });
 
-      /* sendBeacon 在页面卸载时也能发出去，首选 */
-      if (navigator.sendBeacon && navigator.sendBeacon(url, blob)) return;
+        /* sendBeacon 在页面卸载时也能发出去，首选 */
+        if (navigator.sendBeacon && navigator.sendBeacon(url, blob)) return;
 
-      fetch(url, { method: "POST", body: blob, keepalive: true, mode: "cors" })["catch"](
-        function () {},
-      );
-    } catch (e) {
-      /* 统计失败无所谓 */
+        fetch(url, { method: "POST", body: blob, keepalive: true, mode: "cors" })["catch"](
+          function () {},
+        );
+      } catch (e) {
+        /* 统计失败无所谓 */
+      }
+    };
+
+    if (window.HOME_ROUTE && typeof window.HOME_ROUTE.ready === "function") {
+      window.HOME_ROUTE.ready().then(sendTo);
+    } else {
+      sendTo("https://nav.classdisk.dynv6.net:9443");
     }
   }
 

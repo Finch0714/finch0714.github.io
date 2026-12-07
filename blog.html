@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>博客 / Blog · Finch0714</title>
-    <meta name="description" content="Finch0714 的个人博客 —— 随笔、折腾笔记与生活记录。" />
+    <meta name="description" content="Finch0714 的个人博客 —— 记录一些技术、生活，以及偶然产生的想法。" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Finch0714" />
     <meta property="og:title" content="博客 / Blog · Finch0714" />
-    <meta property="og:description" content="Finch0714 的个人博客 —— 随笔、折腾笔记与生活记录。" />
+    <meta property="og:description" content="Finch0714 的个人博客 —— 记录一些技术、生活，以及偶然产生的想法。" />
     <meta property="og:url" content="https://finch.xn--0iv.gay/blog.html" />
     <meta property="og:image" content="https://finch.xn--0iv.gay/avatar.jpg" />
     <meta name="twitter:card" content="summary" />
@@ -22,21 +22,31 @@
     <noscript><link rel="stylesheet" href="./assets/fonts/jinkai.css" /></noscript>
     <link rel="stylesheet" href="./assets/theme.css" />
     <link rel="stylesheet" href="./assets/blog.css" />
+    <script>
+      document.documentElement.classList.add("md-js");
+    </script>
     <script defer src="./assets/click-effects.js"></script>
     <script src="./assets/legacy-webview-notice.js" defer></script>
   </head>
-  <body>
+  <body class="blog-editorial">
     <main class="md-page">
-      <div class="md-container blog-page">
-        <header class="md-hero" id="blog-hero">
-          <h1 class="md-display md-hero__title">博客 <span lang="en">/ Blog</span></h1>
-          <p class="md-hero__desc">随笔、技术折腾与一些想留下的记录。</p>
+      <div class="md-container blog-shell">
+        <div class="blog-index blog-kicker">
+          <span>PERSONAL SPACE / JOURNAL</span>
+          <span>LEARN / THINK / WRITE</span>
+        </div>
+
+        <header class="blog-hero" id="blog-hero">
+          <p class="blog-kicker">[ 思考与记录 ]</p>
+          <h1 class="blog-hero__title">我的博客<span class="blog-hero__dot">.</span></h1>
+          <p class="blog-hero__desc">记录一些技术、生活，以及偶然产生的想法。</p>
         </header>
 
-        <section class="md-section" id="blog-app" aria-live="polite"></section>
+        <section class="blog-app" id="blog-app" aria-live="polite"></section>
       </div>
     </main>
 
+    <script src="./assets/home-route.js"></script>
     <script src="./assets/site.js"></script>
     <script src="./assets/nav.js"></script>
     <script src="./assets/blog.js"></script>

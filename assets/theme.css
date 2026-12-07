@@ -1,39 +1,49 @@
-/* Shared slate palette. About keeps its own fixed black design. */
+/* Shared charcoal-emerald palette aligned with home.html (softer than pure #000). */
 html[data-site-theme="dark"] {
   color-scheme: dark;
-  --md-background: #19232d;
-  --md-surface: #283542;
-  --md-surface-container: #202c37;
-  --md-surface-variant: #314250;
-  --md-on-surface: #e7eef2;
-  --md-on-surface-variant: #bdcbd4;
-  --md-on-surface-muted: #a0b2bf;
-  --md-primary: #80d6a7;
-  --md-primary-dark: #a3e5c0;
-  --md-primary-light: #96e2b8;
-  --md-primary-container: #345647;
-  --md-primary-soft: #293e39;
-  --md-primary-tint: #233730;
-  --md-on-primary: #142c21;
-  --md-outline: #657988;
-  --md-outline-variant: #435563;
-  --md-error: #ffaaa3;
+  --paper: #0d100f;
+  --ink: #eae9e2;
+  --muted: #9ca198;
+  --line: #2c3430;
+  --green: #6fe0a0;
+  --wash: #1a201d;
+  --md-background: #0d100f;
+  --md-surface: #131715;
+  --md-surface-container: #101412;
+  --md-surface-variant: #1a201d;
+  --md-on-surface: #eae9e2;
+  --md-on-surface-variant: #c4c7be;
+  --md-on-surface-muted: #9ca198;
+  --md-primary: #6fe0a0;
+  --md-primary-dark: #93ebb8;
+  --md-primary-light: #82e6ad;
+  --md-primary-container: #1e3529;
+  --md-primary-soft: #17271f;
+  --md-primary-tint: #14221b;
+  --md-on-primary: #0a140f;
+  --md-outline: #48544e;
+  --md-outline-variant: #2c3430;
+  --md-error: #ff9f97;
   --md-warning: #f0ce85;
-  --md-info: #9acafa;
-  --site-danger-surface: #543439;
-  --md-e1: 0 2px 6px rgba(10, 20, 30, .16);
-  --md-e2: 0 6px 16px rgba(10, 20, 30, .2);
-  --md-e3: 0 12px 30px rgba(10, 20, 30, .24);
-  --md-e4: 0 18px 48px rgba(10, 20, 30, .3);
+  --md-info: #8ec5fc;
+  --site-danger-surface: #3d2226;
+  --md-e1: 0 2px 8px rgba(0, 0, 0, .26);
+  --md-e2: 0 8px 20px rgba(0, 0, 0, .32);
+  --md-e3: 0 14px 34px rgba(0, 0, 0, .38);
+  --md-e4: 0 20px 52px rgba(0, 0, 0, .46);
   background: var(--md-background);
   color: var(--md-on-surface);
 }
 
-/* Replace the shared light glass layer without changing component layout. */
+/* Subtle charcoal ambient layer without harsh pure black. */
 html[data-site-theme="dark"] body::before,
 html[data-site-theme="dark"] body::after {
   content: none;
   animation: none;
+}
+html[data-site-theme="dark"] .md-appbar {
+  background: rgba(13, 16, 15, 0.9);
+  border-bottom: 1px solid var(--md-outline-variant);
 }
 html[data-site-theme="dark"] :is(.md-card, .md-dialog, .md-drawer, .md-dropdown__panel) {
   background: var(--md-surface);
@@ -60,7 +70,7 @@ html[data-site-theme="dark"] :is(a, button, input, textarea, select, [role="butt
 }
 html[data-site-theme="dark"] ::selection { background: var(--md-primary-container); color: var(--md-on-surface); }
 
-/* Click feedback is shared by every page, including About and standalone pages.
+/* Click feedback is shared by every page, including Home and standalone pages.
    The transient layer lives on html, outside the entry page's 3D body. */
 .site-click-layer {
   position: fixed;
@@ -81,19 +91,15 @@ html[data-site-theme="dark"] ::selection { background: var(--md-primary-containe
   text-shadow: 0 1px 3px rgba(15, 30, 40, .35);
   animation: site-click-float 720ms ease-out both;
 }
-html[data-site-theme="dark"] .site-click-symbol { color: #a3e5c0; }
+html[data-site-theme="dark"] .site-click-symbol { color: #6fe0a0; }
 @media (prefers-color-scheme: dark) {
-  .site-click-symbol { color: #a3e5c0; }
+  .site-click-symbol { color: #6fe0a0; }
 }
 @keyframes site-click-float {
   0% { transform: translate(-50%, -50%) scale(.65); opacity: 0; }
   12% { opacity: 1; }
-  100% { transform: translate(calc(-50% + var(--click-x)), calc(-50% + var(--click-y))) rotate(var(--click-turn)) scale(1.05); opacity: 0; }
+  100% { transform: translate(-50%, calc(-50% - 44px)) scale(1.04); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-click-symbol { animation: site-click-fade 260ms ease-out both; }
-}
-@keyframes site-click-fade {
-  from { transform: translate(-50%, -50%); opacity: 1; }
-  to { transform: translate(-50%, -50%); opacity: 0; }
+  .site-click-symbol { animation: none; opacity: 0; }
 }

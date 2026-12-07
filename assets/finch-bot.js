@@ -32,8 +32,10 @@
   let provider = typeof config.replyProvider === 'function' && !privatePage ? config.replyProvider : null;
 
   const publicPages = {
-    'index.html': ['网站入口', /入口|首页|home|index/i],
-    'about.html': ['关于 Finch', /关于|finch|简介|联系|工具|功能|about/i],
+    'index.html': ['网站入口', /入口|index/i],
+    'home.html': ['主页', /主页|首页|finch|简介|联系|工具|功能|home/i],
+    'about.html': ['关于本站', /关于|致谢|鸣谢|站点信息|about/i],
+    'blog.html': ['博客', /博客|文章|随笔|blog/i],
     'startpage.html': ['起始页', /起始|搜索|磁贴|时钟|startpage/i],
     'mcquery.html': ['MC \u667A\u80FD\u67E5\u8BE2', /minecraft|\bmc\b|\u6211\u7684\u4E16\u754C|\u6B63\u7248\u76AE\u80A4|\u73A9\u5BB6|mcquery/i],
     'steaminfo.html': ['Steam 游戏库', /steam|游戏库|游戏时长/i],
@@ -45,8 +47,8 @@
     'changelog.html': ['更新日志', /更新|日志|版本|changelog/i],
   };
   const pageTargets = {
-    index: [['#init-btn', '进入网站', '从这里进入 About，查看站点的所有功能。']],
-    about: [
+    index: [['#init-btn', '进入网站', '从这里进入主页，查看站点的所有功能。']],
+    home: [
       ['#intro-title', '关于 Finch', '这里有 Finch 的个人简介。'],
       ['#features-title', '全部功能', '这里集中展示了站内的小工具和页面。'],
       ['#visit-title', '访客统计', '在这里可以找到访客统计入口。'],
@@ -75,12 +77,12 @@
   host.className = 'pearl-world';
   const syncPearlMotion = () => host.toggleAttribute('data-quiet-motion', quietPearlMotion());
   syncPearlMotion();
-  if (page === 'about') host.setAttribute('data-dark-page', '');
+  if (page === 'home') host.setAttribute('data-dark-page', '');
   host.hidden = true;
   const shadow = host.attachShadow({ mode: 'open' });
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = new URL('finch-bot.css?v=chat-orbit-3', script.src).href;
+  css.href = new URL('finch-bot.css?v=chat-orbit-4', script.src).href;
   const template = document.createElement('template');
   template.innerHTML = `
     <div class="pearl-position" data-emotion="idle" data-behavior="resting">
@@ -95,6 +97,16 @@
       <h2 id="pearl-title" class="bot-speaker">与 Pearl 交流</h2>
       <div class="bot-log" role="log" aria-label="聊天记录" tabindex="0"></div>
       <p class="bot-status" role="status"></p>
+      <form class="bot-auth" hidden>
+        <p class="bot-auth-title">IPv6 直连不可用，可验证后启用在线直连</p>
+        <p class="bot-auth-hint">请输入站主姓名小写首字母进行验证</p>
+        <div class="bot-auth-row">
+          <input class="bot-auth-input" type="password" aria-label="验证密码" placeholder="输入密码…" maxlength="32" autocomplete="off" />
+          <button class="bot-auth-submit" type="submit">验证</button>
+        </div>
+        <p class="bot-auth-error" role="alert" hidden></p>
+        <button class="bot-auth-skip" type="button">跳过，改走 Tailscale 线路</button>
+      </form>
       <div class="bot-footer">
         <form class="bot-form">
           <div class="bot-input">
@@ -129,8 +141,14 @@
   const panel = find('.bot-panel');
   const log = find('.bot-log');
   const status = find('.bot-status');
+  const authForm = find('.bot-auth');
+  const authInput = find('.bot-auth-input');
+  const authSubmit = find('.bot-auth-submit');
+  const authError = find('.bot-auth-error');
+  const authSkip = find('.bot-auth-skip');
+  const footer = find('.bot-footer');
   const form = find('.bot-form');
-  const input = find('input');
+  const input = find('.bot-form input');
   const inputGlow = find('.bot-input-glow');
   const send = find('.bot-send');
   const tourPanel = find('.bot-tour');
@@ -1205,32 +1223,127 @@
     routeObserver.observe(document.body, { childList: true, subtree: true });
   }
 
-  /* ---------- AstrBot bridge ---------- */
+  /* ---------- AstrBot bridge (IPv6 -> Direct API w/ password -> Tailscale) ---------- */
 
   function createAstrBotTransport() {
-    const endpoint = 'https://nav.classdisk.dynv6.net:9443/api/chat';
+    const ipv6Endpoint = 'https://nav.classdisk.dynv6.net:9443/api/chat';
+    const tailscaleEndpoint = 'https://finch-server.tail36ef08.ts.net/api/chat';
+    const directConfigUrl = new URL('pearl-direct.json', script.src).href;
+    const directSystemPrompt = [
+      '你叫 Pearl，是 Finch 个人网站（finch.xn--0iv.gay / finch0714.github.io）上的珍珠白悬浮球。',
+      '默认用简短、友好、口语化的中文回复，随访客语言切换；提到站内页面时使用 Markdown 超链接方便点击跳转。',
+      '站主是 Finch（GitHub: Finch0714），安徽合肥高中生，喜欢学习、影视、游戏和折腾 IT，家里有一台 Phicomm N1 小主机。',
+      '公开页面：入口页 index.html、主页与全部功能 home.html、关于与致谢 about.html、博客 blog.html、更新日志 changelog.html、起始页 startpage.html、MC 智能查询 mcquery.html、Steam 游戏库 steaminfo.html、家庭服务器 status.html、访客统计 stats.html、点击速度测试 cps.html、反应速度测试 reactiontest.html、夯到拉排行 rank.html、抽大奖 luckydraw.html、私密信件 letter.html（需密码）。',
+      '规则：只回答公开信息，不猜测或破解信件密码，不确定就直说不确定。',
+    ].join('\n');
 
-    async function sendMessage(message, { signal: abortSignal, onDelta, onEmotion }) {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-        body: JSON.stringify({ message }),
-        signal: abortSignal,
+    const directState = { config: null, apiKey: null, skipped: false };
+
+    function b64ToBytes(str) {
+      const bin = atob(str);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    async function loadDirectConfig(signal) {
+      if (directState.config) return directState.config;
+      const res = await fetch(directConfigUrl, { cache: 'default', signal });
+      if (!res.ok) throw new Error('Direct config unavailable');
+      directState.config = await res.json();
+      return directState.config;
+    }
+
+    async function unlockDirectKey(passphrase, signal) {
+      if (!window.crypto?.subtle) throw new Error('WebCrypto unavailable');
+      const cfg = await loadDirectConfig(signal);
+      const enc = new TextEncoder();
+      const keyMat = await window.crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+      const aesKey = await window.crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: b64ToBytes(cfg.salt), iterations: cfg.iterations || 310000, hash: 'SHA-256' },
+        keyMat,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt'],
+      );
+      const pt = await window.crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: b64ToBytes(cfg.iv) },
+        aesKey,
+        b64ToBytes(cfg.ct),
+      );
+      const parsed = JSON.parse(new TextDecoder().decode(pt));
+      if (!parsed || typeof parsed.apiKey !== 'string' || !parsed.apiKey) throw new Error('Invalid key payload');
+      directState.apiKey = parsed.apiKey;
+      return directState.apiKey;
+    }
+
+    function requestDirectUnlock(abortSignal, onAuthWait) {
+      return new Promise((resolve, reject) => {
+        if (abortSignal.aborted) { reject(new DOMException('Chat cancelled', 'AbortError')); return; }
+        if (typeof onAuthWait === 'function') onAuthWait(true);
+        let settled = false;
+        const cleanup = () => {
+          authForm.hidden = true;
+          footer.hidden = false;
+          authError.hidden = true;
+          authError.textContent = '';
+          authInput.value = '';
+          authSubmit.disabled = false;
+          authForm.removeEventListener('submit', onSubmit);
+          authSkip.removeEventListener('click', onSkip);
+          abortSignal.removeEventListener('abort', onAbort);
+          if (typeof onAuthWait === 'function') onAuthWait(false);
+        };
+        const finish = (outcome) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve(outcome);
+        };
+        const onAbort = () => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new DOMException('Chat cancelled', 'AbortError'));
+        };
+        const onSkip = () => finish('skip');
+        const onSubmit = async (ev) => {
+          ev.preventDefault();
+          const pw = authInput.value.trim();
+          if (!pw) {
+            authError.textContent = '请输入站主姓名小写首字母进行验证';
+            authError.hidden = false;
+            authInput.focus();
+            return;
+          }
+          authSubmit.disabled = true;
+          authError.hidden = true;
+          try {
+            await unlockDirectKey(pw, abortSignal);
+            finish('unlocked');
+          } catch (err) {
+            if (abortSignal.aborted) { onAbort(); return; }
+            authSubmit.disabled = false;
+            authError.textContent = '验证失败，请重试（或跳过改走 Tailscale）';
+            authError.hidden = false;
+            authInput.select();
+            authInput.focus();
+          }
+        };
+
+        authError.hidden = true;
+        authError.textContent = '';
+        authInput.value = '';
+        footer.hidden = true;
+        authForm.hidden = false;
+        authForm.addEventListener('submit', onSubmit);
+        authSkip.addEventListener('click', onSkip);
+        abortSignal.addEventListener('abort', onAbort, { once: true });
+        requestAnimationFrame(() => { if (!authForm.hidden) authInput.focus({ preventScroll: true }); });
       });
-      const contentType = response.headers.get('Content-Type') || '';
-      if (response.ok && /^application\/json(?:\s*;|$)/i.test(contentType)) {
-        const result = await response.json();
-        const text = [result?.reply, result?.text, result?.message].find((value) => typeof value === 'string');
-        if (text?.trim()) return text;
-        throw new Error('Empty chat response');
-      }
-      if (!response.ok || !/^text\/event-stream(?:\s*;|$)/i.test(contentType) || !response.body) {
-        if (response.body) response.body.cancel().catch(() => {});
-        const error = new Error('Chat response unavailable');
-        error.status = response.status;
-        throw error;
-      }
+    }
 
+    async function readSseStream(response, { abortSignal, onDelta, onEmotion }) {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let data = [];
@@ -1287,6 +1400,101 @@
       }
     }
 
+    async function sendViaAstrBot(endpoint, message, { signal: abortSignal, onDelta, onEmotion }) {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+        body: JSON.stringify({ message }),
+        signal: abortSignal,
+      });
+      const contentType = response.headers.get('Content-Type') || '';
+      if (response.ok && /^application\/json(?:\s*;|$)/i.test(contentType)) {
+        const result = await response.json();
+        const text = [result?.reply, result?.text, result?.message].find((value) => typeof value === 'string');
+        if (text?.trim()) return text;
+        throw new Error('Empty chat response');
+      }
+      if (!response.ok || !/^text\/event-stream(?:\s*;|$)/i.test(contentType) || !response.body) {
+        if (response.body) response.body.cancel().catch(() => {});
+        const error = new Error('Chat response unavailable');
+        error.status = response.status;
+        throw error;
+      }
+      return readSseStream(response, { abortSignal, onDelta, onEmotion });
+    }
+
+    async function sendViaDirectApi(message, { signal: abortSignal, history, onDelta, onEmotion }) {
+      const cfg = await loadDirectConfig(abortSignal);
+      const endpoint = String(cfg.apiBase || '').replace(/\/+$/, '') + '/chat/completions';
+      const recent = Array.isArray(history) ? history.slice(-10) : [];
+      const messages = [
+        { role: 'system', content: directSystemPrompt },
+        ...recent.map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.text || '') })),
+        { role: 'user', content: message },
+      ];
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+          Authorization: 'Bearer ' + directState.apiKey,
+        },
+        body: JSON.stringify({ model: cfg.model, messages, stream: true }),
+        signal: abortSignal,
+      });
+      const contentType = response.headers.get('Content-Type') || '';
+      if (response.ok && /^application\/json(?:\s*;|$)/i.test(contentType)) {
+        const result = await response.json();
+        const text = result?.choices?.[0]?.message?.content;
+        if (typeof text === 'string' && text.trim()) return text;
+        throw new Error('Empty direct response');
+      }
+      if (!response.ok || !/^text\/event-stream(?:\s*;|$)/i.test(contentType) || !response.body) {
+        if (response.body) response.body.cancel().catch(() => {});
+        const error = new Error('Direct API unavailable');
+        error.status = response.status;
+        throw error;
+      }
+      return readSseStream(response, { abortSignal, onDelta, onEmotion });
+    }
+
+    async function sendMessage(message, opts) {
+      const { signal: abortSignal, onAuthWait } = opts;
+
+      // 1) 首选：IPv6 直连家里 N1
+      let tryIpv6 = true;
+      if (window.HOME_ROUTE && typeof window.HOME_ROUTE.ready === 'function') {
+        await window.HOME_ROUTE.ready();
+        if (abortSignal.aborted) throw new DOMException('Chat cancelled', 'AbortError');
+        tryIpv6 = window.HOME_ROUTE.mode() === 'ipv6';
+      }
+      if (tryIpv6) {
+        try {
+          return await sendViaAstrBot(ipv6Endpoint, message, opts);
+        } catch (err) {
+          if (abortSignal.aborted || err?.name === 'AbortError' || err?.status === 409) throw err;
+        }
+      }
+
+      // 2) 次选（介于 IPv6 与 Tailscale 之间）：验证密码后使用站主加密 API Key 在线直连
+      if (!directState.skipped && window.crypto?.subtle) {
+        if (!directState.apiKey) {
+          const outcome = await requestDirectUnlock(abortSignal, onAuthWait);
+          if (outcome === 'skip') directState.skipped = true;
+        }
+        if (directState.apiKey && !directState.skipped) {
+          try {
+            return await sendViaDirectApi(message, opts);
+          } catch (err) {
+            if (abortSignal.aborted || err?.name === 'AbortError') throw err;
+          }
+        }
+      }
+
+      // 3) 兜底：Tailscale Funnel
+      return sendViaAstrBot(tailscaleEndpoint, message, opts);
+    }
+
     return { sendMessage };
   }
 
@@ -1341,7 +1549,7 @@
     if (matches.length === 1) return { text: matches[0].text || '可以从这个入口打开。', links: matches };
     if (matches.length > 1) return { text: '这些站内入口可能符合你的问题。', links: matches };
     return { text: '我可以帮你查找站内功能。试试问「Steam 游戏库在哪里」，或看看这些常用入口。',
-      links: ['about.html', 'startpage.html', 'steaminfo.html'].map(catalogEntry) };
+      links: ['home.html', 'startpage.html', 'steaminfo.html'].map(catalogEntry) };
   }
 
   /* Temporary history uses this tab's storage. It never groups visitors by IP. */
@@ -1534,7 +1742,7 @@
       const emotion = emotions.includes(value.emotion) ? value.emotion : undefined;
       const behavior = behaviors.includes(value.behavior) ? value.behavior : undefined;
       let target;
-      if (value.target === 'projects') target = page === 'about' ? '#features-title' : 'about.html';
+      if (value.target === 'projects') target = page === 'home' ? '#features-title' : 'home.html';
       else if (typeof value.target === 'string') {
         const file = value.target.endsWith('.html') ? value.target : value.target + '.html';
         if (Object.prototype.hasOwnProperty.call(publicPages, file)) target = file;
@@ -1610,6 +1818,19 @@
         const result = await transport(question, {
           signal: request.controller.signal,
           history,
+          onAuthWait(waiting) {
+            if (pending !== request) return;
+            if (waiting) {
+              request.until = Infinity;
+              status.textContent = '等待验证…';
+            } else {
+              const now = Date.now();
+              request.until = now + 25000;
+              request.hardUntil = now + 120000;
+              status.textContent = '';
+            }
+            arbitrate();
+          },
           onDelta(delta) {
             if (pending !== request || request.controller.signal.aborted || typeof delta !== 'string' || !delta) return;
             request.until = Math.min(request.hardUntil, Date.now() + 20000);
@@ -1911,7 +2132,7 @@
         const element = document.querySelector(selector);
         if (bounds(element)) steps.push({ target: element, title, text });
       }
-      const outgoing = page === 'about' ? ['mcquery.html', 'steaminfo.html', 'startpage.html'] : ['about.html', 'startpage.html'];
+      const outgoing = page === 'home' ? ['mcquery.html', 'steaminfo.html', 'startpage.html'] : ['home.html', 'startpage.html'];
       for (const file of outgoing) {
         if (file === page + '.html') continue;
         steps.push({ ...catalogEntry(file), text: '点击下方链接进入这个公开页面。' });

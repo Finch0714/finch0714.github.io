@@ -22,6 +22,14 @@
     <link rel="stylesheet" href="./assets/theme.css" />
     <script defer src="./assets/click-effects.js"></script>
     <style>
+      html[data-site-theme="dark"],
+      body {
+        --md-background: #000;
+        --md-surface: #0a0c0b;
+        --md-surface-container: #000;
+        background: #000;
+      }
+      body .md-appbar { background: rgba(0, 0, 0, 0.92); }
       .changelog { max-width: 52rem; }
       .changelog .md-hero { padding-block: clamp(2rem, 6vw, 4rem) 1rem; }
       .changelog-list {
@@ -292,7 +300,7 @@
               <article class="md-card changelog-entry">
                 <div class="changelog-meta"><time class="md-mono" datetime="2026-03-15">3 月 15 日</time><span class="md-chip">内容更新</span></div>
                 <h3>关于页上线</h3>
-                <p>新增<a href="./about.html">关于页</a>，从入口页可以继续浏览个人介绍。</p>
+                <p>新增<a href="./home.html">关于页</a>，从入口页可以继续浏览个人介绍。</p>
               </article>
             </li>
             <li class="changelog-item">
@@ -306,6 +314,7 @@
         </section>
       </div>
     </main>
+    <script src="./assets/home-route.js"></script>
     <script src="./assets/site.js"></script>
     <script src="./assets/nav.js"></script>
   </body>

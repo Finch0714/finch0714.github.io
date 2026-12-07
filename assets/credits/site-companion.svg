@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="480" height="240" role="img" aria-label="独立博客与 Pearl 陪伴">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1f2338"/>
+      <stop offset="100%" stop-color="#173036"/>
+    </linearGradient>
+    <radialGradient id="pearl" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#e7eef2"/>
+      <stop offset="100%" stop-color="#a9c2cf"/>
+    </radialGradient>
+  </defs>
+  <rect width="480" height="240" fill="url(#g)"/>
+  <circle cx="240" cy="116" r="68" fill="#80d6a7" opacity="0.14"/>
+  <g transform="translate(240 116)">
+    <circle r="44" fill="url(#pearl)" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.5"/>
+    <path d="M-16 -2 Q-10 -12 -4 -2" fill="none" stroke="#1b2630" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M4 -2 Q10 -12 16 -2" fill="none" stroke="#1b2630" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="-18" cy="10" r="4" fill="#ffaaa3" opacity="0.45"/>
+    <circle cx="18" cy="10" r="4" fill="#ffaaa3" opacity="0.45"/>
+  </g>
+  <text x="240" y="204" text-anchor="middle" fill="#d4e4ec" font-family="system-ui, -apple-system, sans-serif" font-size="13" letter-spacing="2.2">PEARL · SHADOW DOM COMPANION</text>
+</svg>

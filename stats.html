@@ -314,6 +314,7 @@
       </footer>
     </main>
 
+    <script src="./assets/home-route.js"></script>
     <script src="./assets/site.js"></script>
     <script src="./assets/nav.js" onerror="window.__navjsFailed=1"></script>
     <script>
@@ -500,7 +501,7 @@
       }
 
       function load(force) {
-        var url = SUMMARY_URL + (force ? "?t=" + Date.now() : "");
+        var path = "/stats/summary" + (force ? "?t=" + Date.now() : "");
         var ctrl = typeof AbortController === "function" ? new AbortController() : null;
         var timer = setTimeout(function () {
           if (ctrl) ctrl.abort();
@@ -508,14 +509,24 @@
 
         document.getElementById("fetch-state").textContent = "读取中…";
 
-        fetch(url, { signal: ctrl ? ctrl.signal : undefined, cache: force ? "reload" : "default" })
+        var reqInit = { signal: ctrl ? ctrl.signal : undefined, cache: force ? "reload" : "default" };
+        var req =
+          window.HOME_ROUTE && typeof window.HOME_ROUTE.fetch === "function"
+            ? window.HOME_ROUTE.fetch(path, reqInit)
+            : fetch(SUMMARY_URL + (force ? "?t=" + Date.now() : ""), reqInit);
+
+        req
           .then(function (res) {
             if (!res.ok) throw new Error("HTTP " + res.status);
             return res.json();
           })
           .then(function (data) {
             render(data);
-            document.getElementById("fetch-state").textContent = "";
+            var via =
+              window.HOME_ROUTE && typeof window.HOME_ROUTE.label === "function"
+                ? "线路：" + window.HOME_ROUTE.label()
+                : "";
+            document.getElementById("fetch-state").textContent = via;
           })
           .catch(function (err) {
             fail(err && err.name === "AbortError" ? "超时了，小主机可能没在线" : "取不到数据：" + (err.message || err));

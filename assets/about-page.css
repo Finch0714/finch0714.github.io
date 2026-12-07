@@ -1,0 +1,372 @@
+/* ==========================================================================
+   关于本站（about.html）—— 磨砂玻璃卡片视觉样式
+   依托全站暗色石板基调，叠加柔和的环境极光光晕，让 backdrop-filter 呈现出
+   通透、现代的磨砂玻璃质感。
+   ========================================================================== */
+
+body.about-glass-page {
+  position: relative;
+  min-height: 100vh;
+  background-color: #0d100f;
+  background-image:
+    radial-gradient(46rem 34rem at 12% 10%, rgba(111, 224, 160, 0.19), transparent 65%),
+    radial-gradient(42rem 32rem at 88% 16%, rgba(129, 140, 248, 0.16), transparent 65%),
+    radial-gradient(48rem 36rem at 76% 78%, rgba(56, 189, 248, 0.14), transparent 68%),
+    radial-gradient(38rem 30rem at 18% 82%, rgba(111, 224, 160, 0.11), transparent 68%);
+  background-attachment: fixed;
+}
+
+.about-page {
+  max-width: 62rem;
+  padding-bottom: 3rem;
+}
+
+.about-page .md-hero {
+  padding-block: clamp(2rem, 5.5vw, 3.6rem) 1.5rem;
+}
+
+.about-section {
+  margin-top: 2.25rem;
+}
+
+.about-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.15rem;
+}
+
+.about-section__title {
+  margin: 0;
+  font-size: clamp(1.3rem, 2.2vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--md-on-surface);
+}
+
+.about-section__sub {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--md-on-surface-muted);
+}
+
+/* ---------- 磨砂玻璃卡片核心 ---------- */
+.glass-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.115) 0%,
+    rgba(255, 255, 255, 0.045) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
+  box-shadow:
+    0 14px 38px rgba(6, 12, 20, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition:
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    background 220ms ease;
+}
+
+.glass-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(163, 229, 192, 0.42);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.145) 0%,
+    rgba(255, 255, 255, 0.065) 100%
+  );
+  box-shadow:
+    0 20px 46px rgba(6, 12, 20, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* ---------- 站点总览大卡片 ---------- */
+.glass-profile {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.5rem;
+  align-items: center;
+  padding: clamp(1.35rem, 3vw, 2rem);
+}
+
+.glass-profile__media {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 24px;
+  padding: 3px;
+  background: linear-gradient(135deg, rgba(128, 214, 167, 0.75), rgba(129, 140, 248, 0.65));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  flex-shrink: 0;
+}
+
+.glass-profile__avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 21px;
+  object-fit: cover;
+  background: #1b2834;
+}
+
+.glass-profile__body {
+  min-width: 0;
+}
+
+.glass-profile__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.glass-profile__name {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.5vw, 1.7rem);
+  font-weight: 700;
+  color: #f3f7fa;
+}
+
+.glass-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.24rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #b9f1d1;
+  background: rgba(128, 214, 167, 0.16);
+  border: 1px solid rgba(128, 214, 167, 0.32);
+}
+
+.glass-profile__desc {
+  margin: 0 0 1rem;
+  font-size: 0.96rem;
+  line-height: 1.7;
+  color: var(--md-on-surface-variant);
+}
+
+.glass-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.75rem;
+}
+
+.glass-meta-item {
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(15, 23, 32, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.glass-meta-item__label {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--md-on-surface-muted);
+  margin-bottom: 0.2rem;
+}
+
+.glass-meta-item__value {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #edf4f7;
+  word-break: break-all;
+}
+
+/* ---------- 网格布局 ---------- */
+.glass-grid {
+  display: grid;
+  gap: 1.2rem;
+}
+
+.glass-grid--info {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.glass-grid--credits {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ---------- 卡片封面图与正文 ---------- */
+.glass-card__media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(12, 20, 28, 0.55);
+}
+
+.glass-card__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.glass-card__media--logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.2rem 3rem;
+  background: radial-gradient(circle at 50% 45%, rgba(111, 224, 160, 0.14), rgba(14, 22, 20, 0.85) 75%);
+}
+
+.glass-card__media--logo img {
+  width: auto;
+  max-width: 72%;
+  max-height: 58%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.45));
+}
+
+.glass-card:hover .glass-card__media img {
+  transform: scale(1.04);
+}
+
+.glass-card__content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 1.15rem 1.25rem 1.3rem;
+}
+
+.glass-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.55rem;
+}
+
+.glass-card__title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #f3f7fa;
+}
+
+.glass-pill {
+  flex-shrink: 0;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #d7e6f0;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.glass-card__desc {
+  margin: 0;
+  font-size: 0.915rem;
+  line-height: 1.68;
+  color: var(--md-on-surface-variant);
+  flex: 1;
+}
+
+.glass-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 0.84rem;
+}
+
+.glass-card__tag {
+  color: var(--md-on-surface-muted);
+}
+
+.glass-card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  color: var(--md-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.glass-card__link:hover {
+  color: var(--md-primary-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- 底部说明 ---------- */
+.about-foot-note {
+  margin-top: 2.4rem;
+  padding: 1.15rem 1.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1.2rem;
+  font-size: 0.9rem;
+  color: var(--md-on-surface-muted);
+}
+
+.about-foot-note p {
+  margin: 0;
+}
+
+.about-foot-note__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* ---------- 响应式适配 ---------- */
+@media (max-width: 900px) {
+  .glass-grid--info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .glass-profile {
+    grid-template-columns: 1fr;
+    text-align: left;
+  }
+
+  .glass-profile__media {
+    width: 78px;
+    height: 78px;
+  }
+
+  .glass-grid--info,
+  .glass-grid--credits {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-card,
+  .glass-card__media img {
+    transition: none;
+  }
+
+  .glass-card:hover {
+    transform: none;
+  }
+
+  .glass-card:hover .glass-card__media img {
+    transform: none;
+  }
+}

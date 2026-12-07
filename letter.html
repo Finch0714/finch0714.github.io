@@ -683,8 +683,15 @@
       <a id="music-link" target="_blank" rel="noopener noreferrer" hidden></a>
     </div>
 
+    <script src="./assets/home-route.js"></script>
     <script>
       const LETTER_ORIGIN = "https://nav.classdisk.dynv6.net:9443";
+      function fetchLetterEndpoint(path, options) {
+        if (window.HOME_ROUTE && typeof window.HOME_ROUTE.fetch === "function") {
+          return window.HOME_ROUTE.fetch(path, options);
+        }
+        return fetch(LETTER_ORIGIN + path, options);
+      }
       const LETTER_TIMEOUT_MS = 30000;
       const letters = [
         { hash: "#letter-1", file: "letter.md", title: "第一封" },
@@ -1048,7 +1055,7 @@
             headers: { "X-Letter-Password": code },
             signal: controller ? controller.signal : undefined,
           };
-          const response = await fetch(LETTER_ORIGIN + "/" + letter.file, options);
+          const response = await fetchLetterEndpoint("/" + letter.file, options);
           if (response.status === 429) {
             return { error: "尝试太频繁，等一会儿再试" };
           }
@@ -1062,7 +1069,7 @@
           if (!letter.image) {
             return { text };
           }
-          const image = await fetch(LETTER_ORIGIN + "/" + letter.image, options);
+          const image = await fetchLetterEndpoint("/" + letter.image, options);
           if (!image.ok || !/^image\/(png|jpeg)(?:;|$)/i.test(image.headers.get("Content-Type") || "")) {
             return { error: "暂时无法读取插图，请重试" };
           }
@@ -1249,8 +1256,12 @@
           return;
         }
 
+        const musicOrigin =
+          window.HOME_ROUTE && typeof window.HOME_ROUTE.current === "function"
+            ? window.HOME_ROUTE.current()
+            : LETTER_ORIGIN;
         const lookups = ["msls", "qijieya"].map(function (provider) {
-          return LETTER_ORIGIN + "/music?id=" + track.id + "&source=" + provider;
+          return musicOrigin + "/music?id=" + track.id + "&source=" + provider;
         });
         const sources = lookups.map(function (lookup) { return { lookup }; });
         if (track.officialAudio) {

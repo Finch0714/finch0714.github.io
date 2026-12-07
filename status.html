@@ -789,6 +789,7 @@
       </footer>
     </main>
 
+    <script src="./assets/home-route.js"></script>
     <script src="./assets/site.js"></script>
     <script src="./assets/nav.js" onerror="window.__navjsFailed=1"></script>
     <script>
@@ -1485,23 +1486,31 @@
         var needLive = false;
 
         try {
-          var res = await fetch(STATUS_URL, {
+          var reqInit = {
             cache: useCache ? "default" : "no-store",
             signal: ctrl ? ctrl.signal : undefined,
-          });
+          };
+          var res =
+            window.HOME_ROUTE && typeof window.HOME_ROUTE.fetch === "function"
+              ? await window.HOME_ROUTE.fetch("/status.json", reqInit)
+              : await fetch(STATUS_URL, reqInit);
           if (!res.ok) throw new Error("HTTP " + res.status);
           var data = await res.json();
           var fromCache = useCache && Date.now() - t0 < 800;
 
           render(data);
 
+          var via =
+            window.HOME_ROUTE && typeof window.HOME_ROUTE.label === "function"
+              ? " · " + window.HOME_ROUTE.label()
+              : "";
           dot.classList.remove("live-dot--off");
           liveText.textContent = fromCache ? "缓存" : "实时";
           if (fromCache) {
-            state.textContent = "已显示缓存数据，正在同步最新…";
+            state.textContent = "已显示缓存数据，正在同步最新…" + via;
             needLive = true;
           } else {
-            state.textContent = "刚刚更新 · 数据由小主机每 10 分钟重写一次";
+            state.textContent = "刚刚更新 · 数据由小主机每 10 分钟重写一次" + via;
           }
         } catch (e) {
           console.error("读取服务器状态失败:", e);

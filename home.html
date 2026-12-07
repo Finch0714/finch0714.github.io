@@ -1,0 +1,1092 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Finch · 探索、记录与小工具</title>
+    <meta
+      name="description"
+      content="Finch0714 的个人主页 —— MC 服务器查询、Steam 游戏库、手速与反应测试、排行榜生成器等实用小工具。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Finch0714" />
+    <meta property="og:title" content="Finch · 探索、记录与小工具" />
+    <meta property="og:description" content="Finch0714 的个人主页 —— MC 服务器查询、Steam 游戏库、手速与反应测试、排行榜生成器等实用小工具。" />
+    <meta property="og:url" content="https://finch.xn--0iv.gay/home.html" />
+    <meta property="og:image" content="https://finch.xn--0iv.gay/avatar.jpg" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/png" sizes="64x64" href="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/Favicon.png" onerror="this.onerror=null;this.href='Favicon.png'" />
+    <link rel="apple-touch-icon" href="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/apple-touch-icon.png" onerror="this.onerror=null;this.href='apple-touch-icon.png'" />
+    <link rel="stylesheet" href="./assets/md.css" />
+    <link rel="preconnect" href="https://nav.classdisk.dynv6.net:9443" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="stylesheet" href="./assets/fonts/jinkai.css" media="not all" data-jinkai />
+    <script defer src="./assets/font-loader.js?v=cdn1" onerror="this.previousElementSibling.media='all'"></script>
+    <noscript><link rel="stylesheet" href="./assets/fonts/jinkai.css" /></noscript>
+    <link rel="stylesheet" href="./assets/home.css" />
+    <script>
+      document.documentElement.classList.add("md-js");
+    </script>
+    <link rel="stylesheet" href="./assets/theme.css" />
+    <script defer src="./assets/click-effects.js"></script>
+    <script src="./assets/legacy-webview-notice.js" defer></script>
+  </head>
+
+  <body class="home-editorial">
+    <a class="ed-skip" href="#features">跳到全部功能</a>
+    <main class="md-page">
+      <div class="md-container">
+        <div class="ed-index ed-kicker"><span>PERSONAL SPACE / FINCH0714</span><span>学习 · 生活 · 游戏 · IT · 保持好奇</span></div>
+        <section class="ed-hero" aria-labelledby="intro-title">
+          <div>
+            <p class="ed-kicker">[ 你好，欢迎来访 ]</p>
+            <h1 class="ed-title" id="intro-title">你好，我是<em><span class="rainbow"><span class="rainbow__glow" aria-hidden="true"><span>Finch.</span></span><span class="rainbow__text">Finch.</span></span></em></h1>
+            <p class="ed-intro">一个热衷于终身学习和影视、游戏的探索者。这里放着我平时写给自己用的小工具，全部免费、免登录、打开就能用。</p>
+            <div class="ed-actions">
+              <a class="ed-button" href="#features">探索小工具 <span aria-hidden="true">↗</span></a>
+              <button class="ed-button ed-button--plain" type="button" onclick="MD.open('contact-dialog')">获取联系方式 <span aria-hidden="true">＋</span></button>
+            </div>
+            <a class="ed-social" href="https://space.bilibili.com/2066563707" target="_blank" rel="noopener">我的 Bilibili <span aria-hidden="true">↗</span></a>
+          </div>
+          <figure class="ed-terminal ed-frame" style="margin: 0" aria-label="终端点阵画">
+            <div class="ed-terminal__bar ed-kicker"><span>[ FINCH / PERSONAL TERMINAL ]</span><span aria-hidden="true">↗</span></div>
+            <div class="ed-terminal__body">
+              <p class="ed-command"><span>finch@home:~</span> $ cat <span id="terminal-art-file">ocean</span>.txt</p>
+              <div id="terminal-art" aria-hidden="true">
+              <div class="ed-wave"><img src="./assets/about-ocean.svg" alt="" width="404" height="246" decoding="async" /></div>
+                <div class="ed-wave" hidden></div>
+              </div>
+            </div>
+            <figcaption>
+              <div class="ed-art-row">
+                <p class="ed-terminal__caption" id="terminal-art-caption">海浪的声音平静了我的心灵。</p>
+                <div class="ed-art-controls">
+                  <span class="ed-art-status" id="terminal-art-status" role="status"><span>海浪</span> <span>01/06</span></span>
+                  <button class="ed-art-next" id="terminal-art-next" type="button" aria-label="切换到下一幅点阵画" title="下一幅点阵画" hidden><span aria-hidden="true">→</span></button>
+                </div>
+              </div>
+              <div class="ed-terminal__foot ed-kicker"><span>~ KEEP EXPLORING</span><span>LEARN / PLAY / CREATE</span></div>
+            </figcaption>
+          </figure>
+        </section>
+
+        <section class="ed-notes" aria-label="关于我与每日一言">
+          <article class="ed-note">
+            <div class="ed-note__head">
+              <img class="ed-note__avatar" src="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/assets/avatar-160.jpg" onerror="this.onerror=null;this.src='./assets/avatar-160.jpg'" alt="Finch0714 的头像" width="36" height="36" />
+              <h2>Finch0714</h2><span class="ed-kicker">[ ABOUT ME ]</span>
+            </div>
+            <p>感谢你的到来。如果这里的某个小工具帮到了你，那就是它存在的意义。</p>
+            <div class="ed-note__tags ed-kicker"><span>↗ 持续更新</span><span>↗ 全部免费</span></div>
+          </article>
+          <article class="ed-note">
+            <div class="ed-note__head">
+              <span class="ed-kicker">[ 每日一言 ]</span><h2>随手换一句</h2>
+              <button class="md-icon-btn" type="button" onclick="fetchHitokoto()" aria-label="换一句" title="换一句">↻</button>
+            </div>
+            <p id="hitokoto_text" aria-live="polite">加载中...</p>
+            <p id="hitokoto_from" class="ed-kicker"></p>
+          </article>
+        </section>
+
+        <!-- ============ 全部功能 ============ -->
+        <section class="md-section" id="features" aria-labelledby="features-title">
+          <div class="md-section__head">
+            <div>
+              <p class="ed-kicker">[ 01 / TOOLBOX ]</p>
+              <h2 class="md-section__title" id="features-title">
+                全部功能
+              </h2>
+              <p class="md-body" style="margin: 8px 0 0">
+                默认收起，点击下方展开全部站内工具与入口。
+              </p>
+            </div>
+            <span class="md-chip md-chip--muted" id="feature-count">—</span>
+          </div>
+          <div class="md-card md-card--elevated ed-features-shell">
+            <button
+              class="md-disclosure"
+              id="features-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="features-panel"
+            >
+              <span class="md-row" style="gap: 10px; flex-wrap: nowrap">
+                <span class="md-avatar md-avatar--sm">🧰</span>
+                <span class="md-label" id="features-toggle-text">展开全部功能</span>
+              </span>
+              <span class="md-disclosure__icon">▼</span>
+            </button>
+          </div>
+          <div class="md-disclosure-panel ed-features-panel" id="features-panel" hidden>
+            <div class="md-grid" id="feature-grid"></div>
+          </div>
+        </section>
+
+        <!-- ============ 本次访问信息 ============ -->
+        <!-- 全部数据由浏览器在本地提供，只显示给访客自己看，不上传、不存储 -->
+        <section class="md-section ed-visitor" id="visit" aria-labelledby="visit-title">
+          <div class="md-section__head">
+            <div>
+              <p class="ed-kicker">[ 02 / YOUR VISIT ]</p>
+              <h2 class="md-section__title" id="visit-title">
+                本次访问信息
+              </h2>
+              <p class="md-body" style="margin: 8px 0 0">
+                这些信息由你的浏览器本地读出，不上传、不保存。
+              </p>
+            </div>
+            <span class="md-chip md-chip--muted" id="visitor-summary"
+              >识别中…</span
+            >
+          </div>
+          <div class="md-card md-card--elevated" style="padding: 6px 8px">
+            <!-- 默认折叠：标题行本身就是按钮，点一下才展开 -->
+            <button
+              class="md-disclosure"
+              id="visitor-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="visitor-panel"
+            >
+              <span class="md-row" style="gap: 10px; flex-wrap: nowrap">
+                <span class="md-avatar md-avatar--sm">📋</span>
+                <span class="md-label" id="visitor-toggle-text"
+                  >展开完整信息</span
+                >
+              </span>
+              <span class="md-disclosure__icon">▼</span>
+            </button>
+            <div class="md-disclosure-panel" id="visitor-panel" hidden>
+              <div class="md-list" id="visitor-list"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ============ 页脚 ============ -->
+      <footer class="md-footer">
+        <div class="md-footer__stats">
+          <a class="md-footer__stat" href="./stats.html" title="看看访客统计" style="color: inherit; text-decoration: none">
+            <span class="md-label">浏览数</span>
+            <b id="stat_pv">—</b>
+          </a>
+          <span style="opacity: 0.3">|</span>
+          <a class="md-footer__stat" href="./stats.html" title="看看访客统计" style="color: inherit; text-decoration: none">
+            <span class="md-label">访客数</span>
+            <b id="stat_uv">—</b>
+          </a>
+        </div>
+        <p style="margin: 0">
+          © <span id="year"></span> Finch0714 · Built with ♥
+        </p>
+      </footer>
+    </main>
+
+    <!-- ============ 联系方式对话框 ============ -->
+    <div
+      class="md-dialog-scrim"
+      id="contact-dialog"
+      onclick="if (event.target === this) MD.close('contact-dialog');"
+    >
+      <div class="md-dialog" role="dialog" aria-modal="true" aria-labelledby="contact-title">
+        <div
+          class="md-row"
+          style="justify-content: space-between; margin-bottom: 4px"
+        >
+          <h3 class="md-dialog__title" id="contact-title" style="margin: 0">联系方式</h3>
+          <button
+            class="md-icon-btn md-ripple"
+            onclick="MD.close('contact-dialog')"
+            aria-label="关闭"
+          >
+            ✕
+          </button>
+        </div>
+        <p class="md-body" style="margin-bottom: 18px">
+          欢迎交流，注明来意我会尽快回复。
+        </p>
+        <div class="md-list" id="contact-list"></div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var stage = document.getElementById("terminal-art");
+        var ocean = stage.firstElementChild;
+        var gallery = stage.lastElementChild;
+        var scenes = null;
+        var galleryPromise = null;
+        var caption = document.getElementById("terminal-art-caption");
+        var filename = document.getElementById("terminal-art-file");
+        var status = document.getElementById("terminal-art-status");
+        var name = status.firstElementChild;
+        var count = status.lastElementChild;
+        var next = document.getElementById("terminal-art-next");
+        var initialName = name.textContent;
+        var initialFile = filename.textContent;
+        var total = 6;
+        var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        var index = 0;
+        var activeScene;
+        var fade;
+
+        function ensureGallery() {
+          if (scenes) return Promise.resolve(scenes);
+          if (!galleryPromise) {
+            galleryPromise = fetch("./assets/about-gallery.svg")
+              .then(function (r) {
+                if (!r.ok) throw new Error("HTTP " + r.status);
+                return r.text();
+              })
+              .then(function (svg) {
+                gallery.innerHTML = svg;
+                scenes = gallery.querySelectorAll("[data-art]");
+                total = scenes.length + 1;
+                return scenes;
+              })
+              .catch(function () {
+                galleryPromise = null;
+                return null;
+              });
+          }
+          return galleryPromise;
+        }
+
+        function showScene(nextIndex) {
+          if (fade) fade.cancel();
+          if (activeScene) activeScene.setAttribute("display", "none");
+
+          index = nextIndex % total;
+          activeScene = index === 0 ? null : scenes[index - 1];
+          ocean.hidden = index !== 0;
+          gallery.hidden = index === 0;
+          if (activeScene) activeScene.removeAttribute("display");
+
+          name.textContent = activeScene ? activeScene.getAttribute("data-art") : initialName;
+          filename.textContent = activeScene ? activeScene.getAttribute("data-file") : initialFile;
+          caption.hidden = index !== 0;
+          count.textContent = ("0" + (index + 1)).slice(-2) + "/" + ("0" + total).slice(-2);
+
+          var artwork = activeScene ? gallery : ocean;
+          if (!reduceMotion.matches && artwork.animate) {
+            fade = artwork.animate([{ opacity: 0.45 }, { opacity: 1 }], {
+              duration: 180,
+              easing: "ease-out",
+            });
+          }
+        }
+
+        next.addEventListener("click", function () {
+          var target = (index + 1) % total;
+          if (target === 0) {
+            showScene(0);
+            return;
+          }
+          ensureGallery().then(function (list) {
+            if (!list || !list.length) return;
+            showScene(target);
+          });
+        });
+        next.hidden = false;
+      })();
+    </script>
+    <script src="./assets/home-route.js"></script>
+    <script src="./assets/site.js"></script>
+    <script src="./assets/nav.js" onerror="window.__navjsFailed=1"></script>
+    <script>
+      /* nav.js 偶发加载失败（GitHub Pages 在国内偶尔把请求吊死，浏览器最后放弃）：
+         没有它整页的顶栏和功能入口都渲染不出来，只能刷新。这里失败就带时间戳重试一次。 */
+      if (!window.MD) {
+        document.write('<script src="./assets/nav.js?retry=' + Date.now() + '"><\/script>');
+      }
+    </script>
+    <script>
+      /* 兜底 esc：这几个页面的渲染函数直接调 MD.esc。nav.js 万一没到位，
+         别让整块功能网格抛错、变成一片空白 —— 先顶上，nav.js 到了会覆盖。 */
+      window.MD = window.MD || {
+        esc: function (s) {
+          return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        },
+      };
+    </script>
+    <script>
+      /* ---------- 「信」那张卡：下拉 ----------
+         卡片本身不跳转，展开一组子卡片（第一封 / 第二封 / 占位的第三封）。
+         桌面端（有鼠标）展开由 CSS :hover 负责，触摸端点一下切 .is-open —— 见 md.css。
+         这里只做三件事：生成 DOM、点按/键盘切换、点别处收起。
+         触发区用 div[role=button] 而不是 <button>：里面是 .md-card__head /
+         h3 / p 这些块级元素，塞进 <button> 是非法内容模型（按钮只允许短语内容）。 */
+      function featureMetaHTML(f, index) {
+        var number = (index < 9 ? "0" : "") + (index + 1);
+        var path = f.children && f.children.length ? "/letters/" : (f.url || "").replace(/^\.\//, "/");
+        return '<div class="ed-card-meta"><span>[ ' + number + ' ]</span><span>' + MD.esc(path) + '</span></div>';
+      }
+
+      function dropdownCardHTML(f, index) {
+        var tags = (f.tags || [])
+          .map(function (t) {
+            return (
+              '<span class="md-chip md-chip--muted">' + MD.esc(t) + "</span>"
+            );
+          })
+          .join("");
+
+        var items = (f.children || [])
+          .map(function (c) {
+            var ico =
+              '<span class="md-subcard__ico">' +
+              MD.esc(c.icon || "✉️") +
+              "</span>";
+            var text =
+              '<span class="md-subcard__text"><strong>' +
+              MD.esc(c.title) +
+              "</strong>" +
+              (c.desc ? "<em>" + MD.esc(c.desc) + "</em>" : "") +
+              "</span>";
+
+            /* 还没写的那封：不跳转、压暗、右侧换成「即将」角标 */
+            if (c.soon || !c.url) {
+              return (
+                '<span class="md-subcard md-subcard--soon">' +
+                ico +
+                text +
+                '<span class="md-chip md-chip--muted">即将</span>' +
+                "</span>"
+              );
+            }
+
+            return (
+              '<a class="md-subcard" href="' +
+              MD.esc(c.url) +
+              '" role="menuitem">' +
+              ico +
+              text +
+              '<span class="md-subcard__arrow">→</span>' +
+              "</a>"
+            );
+          })
+          .join("");
+
+        return (
+          '<div class="md-card md-card--elevated md-dropdown md-reveal" data-dropdown>' +
+          '<div class="md-dropdown__trigger" role="button" tabindex="0" aria-expanded="false" aria-haspopup="true">' +
+          featureMetaHTML(f, index) +
+          '<div class="md-card__head">' +
+          '<span class="md-avatar">' +
+          MD.esc(f.icon) +
+          "</span>" +
+          '<h3 class="md-title">' +
+          MD.esc(f.title) +
+          "</h3>" +
+          '<span class="md-spacer"></span>' +
+          '<span class="md-label md-dropdown__caret">▾</span>' +
+          "</div>" +
+          '<p class="md-card__body" style="margin: 0 0 16px">' +
+          MD.esc(f.desc) +
+          "</p>" +
+          '<div class="md-row" style="gap: 8px">' +
+          tags +
+          "</div>" +
+          "</div>" +
+          '<div class="md-dropdown__panel" role="menu">' +
+          items +
+          "</div>" +
+          "</div>"
+        );
+      }
+
+      /* ---------- 功能卡片 ---------- */
+      function renderFeatures() {
+        var grid = document.getElementById("feature-grid");
+        /* 「关于」只出现在顶栏（不占功能面板）；「抽大奖」标记 hide 完全隐藏 */
+        var list = (window.SITE_FEATURES || []).filter(function (f) {
+          return !f.hide && f.panel !== false;
+        });
+        document.getElementById("feature-count").textContent =
+          list.length + " 个功能";
+
+        grid.innerHTML = list
+          .map(function (f, index) {
+            /* 带 children 的卡片（目前只有「信」）走下拉 */
+            if (f.children && f.children.length) {
+              return dropdownCardHTML(f, index);
+            }
+
+            var tags = (f.tags || [])
+              .map(function (t) {
+                return (
+                  '<span class="md-chip md-chip--muted">' +
+                  MD.esc(t) +
+                  "</span>"
+                );
+              })
+              .join("");
+            var ext = f.external ? ' target="_blank" rel="noopener"' : "";
+            var arrow = f.external ? "↗" : "→";
+            return (
+              '<a class="md-card md-card--elevated md-card--interactive md-ripple md-reveal" href="' +
+              MD.esc(f.url) +
+              '"' +
+              ext +
+              ">" +
+              featureMetaHTML(f, index) +
+              '<div class="md-card__head">' +
+              '<span class="md-avatar">' +
+              MD.esc(f.icon) +
+              "</span>" +
+              '<h3 class="md-title">' +
+              MD.esc(f.title) +
+              "</h3>" +
+              '<span class="md-spacer"></span>' +
+              '<span class="md-label">' +
+              arrow +
+              "</span>" +
+              "</div>" +
+              '<p class="md-card__body" style="margin: 0 0 16px">' +
+              MD.esc(f.desc) +
+              "</p>" +
+              '<div class="md-row" style="gap: 8px">' +
+              tags +
+              "</div>" +
+              "</a>"
+            );
+          })
+          .join("");
+      }
+      renderFeatures();
+
+      /* ---------- 全部功能：默认收起，点击展开；点 #features 锚点时自动展开 ---------- */
+      var featuresTotalCount = ((window.SITE_FEATURES || []).filter(function (f) {
+        return f.panel !== false;
+      })).length;
+
+      function setFeaturesOpen(open) {
+        var btn = document.getElementById("features-toggle");
+        var panel = document.getElementById("features-panel");
+        var txt = document.getElementById("features-toggle-text");
+        if (!btn || !panel || !txt) return;
+        panel.hidden = !open;
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        txt.textContent =
+          (open ? "收起全部功能" : "展开全部功能") +
+          (featuresTotalCount ? "（" + featuresTotalCount + " 项）" : "");
+        if (open && window.MD && typeof MD.reveal === "function") {
+          MD.reveal();
+        }
+      }
+
+      (function initFeaturesToggle() {
+        var btn = document.getElementById("features-toggle");
+        var panel = document.getElementById("features-panel");
+        if (!btn || !panel) return;
+        var initialOpen = location.hash.toLowerCase() === "#features";
+        setFeaturesOpen(initialOpen);
+
+        btn.addEventListener("click", function () {
+          setFeaturesOpen(panel.hidden);
+        });
+
+        window.addEventListener("hashchange", function () {
+          if (location.hash.toLowerCase() === "#features") {
+            setFeaturesOpen(true);
+          }
+        });
+
+        document.addEventListener("click", function (e) {
+          var link = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+          if (!link) return;
+          var href = link.getAttribute("href") || "";
+          if (href === "#features" || href === "./home.html#features" || href === "/home.html#features") {
+            setFeaturesOpen(true);
+          }
+        });
+      })();
+
+      /* 下拉的交互（点按 / 键盘 Enter 空格 / Esc / 点别处收起）统一在
+         assets/nav.js 的 initDropdowns() 里做事件委托 —— 顶栏那个「信」下拉
+         和这张卡片共用一套。这里不要再挂一份：同一次点击会被切换两次，
+         等于点了没反应。 */
+
+      /* ---------- 联系方式 ---------- */
+      function renderContacts() {
+        var box = document.getElementById("contact-list");
+        var list = (window.SITE && window.SITE.contacts) || [];
+        box.innerHTML = list
+          .map(function (c) {
+            return (
+              '<div class="md-list-item">' +
+              '<span class="md-label">' +
+              MD.esc(c.label) +
+              "</span>" +
+              '<span class="md-mono" style="font-weight: 700; user-select: all">' +
+              MD.esc(c.value) +
+              "</span>" +
+              "</div>"
+            );
+          })
+          .join("");
+      }
+      renderContacts();
+
+      /* ---------- 每日一言 ---------- */
+      var HITOKOTO_FALLBACK = "今天也要好好生活，慢慢来比较快。";
+
+      function fetchHitokoto() {
+        var t = document.getElementById("hitokoto_text");
+        var f = document.getElementById("hitokoto_from");
+        t.style.opacity = 0.35;
+
+        /* 一言接口偶尔很慢，超过 4 秒就放弃，别让访客一直看「加载中」 */
+        var ctrl = "AbortController" in window ? new AbortController() : null;
+        var timer = setTimeout(function () {
+          if (ctrl) ctrl.abort();
+        }, 4000);
+
+        fetch("https://v1.hitokoto.cn", ctrl ? { signal: ctrl.signal } : {})
+          .then(function (r) {
+            return r.json();
+          })
+          .then(function (d) {
+            t.textContent = d.hitokoto;
+            f.textContent = "—— 「" + d.from + "」";
+            t.style.opacity = 1;
+          })
+          .catch(function () {
+            t.textContent = HITOKOTO_FALLBACK;
+            f.textContent = "—— 「Finch0714」";
+            t.style.opacity = 1;
+          })
+          .finally(function () {
+            clearTimeout(timer);
+          });
+      }
+      fetchHitokoto();
+
+      /* 访问统计改成自己搭的 navstats（跑在家里那台 N1 上）——
+         不再依赖第三方计数器，数值也就和统计页是同一份数据了。
+         同样不挂在关键路径上：load 完、空闲了再取；取不到就保持「—」。 */
+      function loadStats() {
+        var ctrl =
+          typeof AbortController === "function" ? new AbortController() : null;
+        var timer = ctrl
+          ? setTimeout(function () {
+              ctrl.abort();
+            }, 12000)
+          : null;
+
+        var reqInit = { signal: ctrl ? ctrl.signal : undefined, cache: "no-store" };
+        var req =
+          window.HOME_ROUTE && typeof window.HOME_ROUTE.fetch === "function"
+            ? window.HOME_ROUTE.fetch("/stats/counts", reqInit)
+            : fetch("https://nav.classdisk.dynv6.net:9443/stats/counts", reqInit);
+
+        req
+          .then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          })
+          .then(function (d) {
+            var pv = document.getElementById("stat_pv");
+            var uv = document.getElementById("stat_uv");
+
+            if (pv) pv.textContent = Number(d.pv || 0).toLocaleString("zh-CN");
+            if (uv) uv.textContent = Number(d.uv || 0).toLocaleString("zh-CN");
+          })
+          .catch(function () {
+            /* 取不到就保持「—」，不拿别的数字冒充 */
+          })
+          .finally(function () {
+            if (timer) clearTimeout(timer);
+          });
+      }
+
+      if (document.readyState === "complete") {
+        setTimeout(loadStats, 350);
+      } else {
+        window.addEventListener("load", function () {
+          setTimeout(loadStats, 350);
+        });
+      }
+
+      /* ---------- 本次访问信息（全部在本地读取，不上传、不保存） ---------- */
+      /* UA 解析用 UAParser.js，走 CDN；一个源挂了自动换下一个，
+         两个都挂就用下面的极简解析兜底 —— 保证任何情况下卡片都有内容。 */
+      var UA_CDNS = [
+        "https://cdn.bootcdn.net/ajax/libs/UAParser.js/1.0.37/ua-parser.min.js",
+        "https://cdn.jsdelivr.net/npm/ua-parser-js@1.0.37/dist/ua-parser.min.js",
+      ];
+
+      /* UA-CH 和电池都是异步 API，拿到结果后要重渲染一次 */
+      var uaCh = null;
+      var battery = null;
+
+      function loadUAParser(i, done) {
+        if (window.UAParser) return done(true);
+        if (i >= UA_CDNS.length) return done(false);
+        var s = document.createElement("script");
+        s.src = UA_CDNS[i];
+        s.async = true;
+        s.onload = function () {
+          done(!!window.UAParser);
+        };
+        s.onerror = function () {
+          loadUAParser(i + 1, done);
+        };
+        document.head.appendChild(s);
+      }
+
+      /* 显卡：WebGL 的调试扩展会把真实渲染器暴露出来，例如
+         "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 SUPER (0x00001F06) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+         拿不到（隐私模式、禁用 WebGL、Firefox 的部分配置）就返回空，由调用方显示「未知」。 */
+      function detectGpu() {
+        var out = { vendor: "", model: "" };
+        var gl = null;
+        try {
+          var cv = document.createElement("canvas");
+          gl = cv.getContext("webgl") || cv.getContext("experimental-webgl");
+          if (!gl) return out;
+          var ext = gl.getExtension("WEBGL_debug_renderer_info");
+          if (!ext) return out;
+          var raw = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "");
+          if (!raw) return out;
+          /* 拿到字符串就立刻释放上下文：浏览器对同时存在的 WebGL 上下文有数量上限
+             （十几个），反复创建会触发「上下文丢失」告警 */
+          var lose = gl.getExtension("WEBGL_lose_context");
+          if (lose) lose.loseContext();
+          gl = null;
+          /* 剥掉 ANGLE(...) 外壳，再按逗号拆成「厂家, 型号+驱动后端, 图形 API」 */
+          var parts = raw
+            .replace(/^ANGLE\s*\((.*)\)\s*$/, "$1")
+            .split(",")
+            .map(function (s) {
+              return s.trim();
+            });
+          out.vendor = parts.length > 1 ? parts[0] : "";
+          /* 型号取最长的那段，再抹掉设备号 / 驱动后端 / 总线后缀 */
+          var best = "";
+          parts.forEach(function (p) {
+            if (p.length > best.length) best = p;
+          });
+          out.model = best
+            .replace(/\s*\(0x[0-9A-Fa-f]{4,}\)?/g, "")
+            .replace(/\s+(Direct3D|OpenGL|Vulkan|Metal|D3D)[\d.]*/gi, "")
+            .replace(/\s+(vs|ps)_[\d_]+/gi, "")
+            .replace(/\/(PCIe|SSE\d?)$/i, "")
+            .trim();
+        } catch (e) {
+          /* 隐私模式 / 禁用 WebGL 时可能直接抛异常，静默降级 */
+        }
+        return out;
+      }
+
+      /* UA-CH 高熵值：Windows 具体版本、CPU 架构、位数 —— 纯 UA 拿不到这些 */
+      function collectUaCh(done) {
+        var d = navigator.userAgentData;
+        if (!d || !d.getHighEntropyValues) return done();
+        try {
+          d.getHighEntropyValues(["platformVersion", "architecture", "bitness"])
+            .then(function (h) {
+              uaCh = h || {};
+              uaCh.platform = d.platform;
+              done();
+            })
+            .catch(function () {
+              done();
+            });
+        } catch (e) {
+          done();
+        }
+      }
+
+      /* 电池：只有 Chrome 系有 getBattery，其它浏览器直接跳过 */
+      function collectBattery(done) {
+        if (!navigator.getBattery) return done();
+        try {
+          navigator
+            .getBattery()
+            .then(function (b) {
+              battery = b;
+              /* 插拔电源、电量变化时自动刷新 */
+              if (b.addEventListener) {
+                b.addEventListener("levelchange", renderVisitor);
+                b.addEventListener("chargingchange", renderVisitor);
+              }
+              done();
+            })
+            .catch(function () {
+              done();
+            });
+        } catch (e) {
+          done();
+        }
+      }
+
+      /* 显卡在本次访问里不会变，检测一次就够了（顺便避免重复建 WebGL 上下文） */
+      var gpuCache = null;
+      function getGpu() {
+        if (!gpuCache) gpuCache = detectGpu();
+        return gpuCache;
+      }
+
+      /* UAParser 拿不到时的极简兜底：只认最常见的几种，够用就行 */
+      function miniParse(ua) {
+        var out = {
+          browser: { name: "", version: "" },
+          os: { name: "", version: "" },
+          device: { type: "", vendor: "", model: "" },
+        };
+        var m;
+        if ((m = ua.match(/Windows NT ([\d.]+)/))) {
+          out.os = {
+            name: "Windows",
+            version: m[1] === "10.0" ? "10 / 11" : m[1],
+          };
+        } else if ((m = ua.match(/Android ([\d.]+)/))) {
+          out.os = { name: "Android", version: m[1] };
+        } else if (/iPhone|iPad|iPod/.test(ua)) {
+          m = ua.match(/OS (\d+[_\d]*)/);
+          out.os = { name: "iOS", version: m ? m[1].replace(/_/g, ".") : "" };
+        } else if ((m = ua.match(/Mac OS X ([\d_.]+)/))) {
+          out.os = { name: "macOS", version: m[1].replace(/_/g, ".") };
+        } else if (/CrOS/.test(ua)) {
+          out.os = { name: "ChromeOS", version: "" };
+        } else if (/Linux/.test(ua)) {
+          out.os = { name: "Linux", version: "" };
+        }
+        if ((m = ua.match(/(Edg|Edge|EdgA|EdgiOS)\/([\d.]+)/))) {
+          out.browser = { name: "Edge", version: m[2] };
+        } else if ((m = ua.match(/OPR\/([\d.]+)/))) {
+          out.browser = { name: "Opera", version: m[1] };
+        } else if ((m = ua.match(/(Firefox|FxiOS)\/([\d.]+)/))) {
+          out.browser = { name: "Firefox", version: m[2] };
+        } else if ((m = ua.match(/Chrome\/([\d.]+)/))) {
+          out.browser = { name: "Chrome", version: m[1] };
+        } else if ((m = ua.match(/Version\/([\d.]+).*Safari/))) {
+          out.browser = { name: "Safari", version: m[1] };
+        }
+        if (/iPad|Tablet/.test(ua)) out.device.type = "tablet";
+        else if (/Mobi|Android|iPhone/.test(ua)) out.device.type = "mobile";
+        return out;
+      }
+
+      /* 任何取值都可能抛异常或返回空 —— 统一收成「未知」 */
+      function safeValue(fn) {
+        try {
+          var v = fn();
+          if (
+            v === undefined ||
+            v === null ||
+            v === "" ||
+            (typeof v === "number" && !isFinite(v))
+          ) {
+            return "未知";
+          }
+          return v;
+        } catch (e) {
+          return "未知";
+        }
+      }
+
+      function collectVisitor() {
+        var ua = navigator.userAgent || "";
+        var parsed = null;
+        try {
+          if (window.UAParser) parsed = new window.UAParser().getResult();
+        } catch (e) {
+          parsed = null;
+        }
+        var mini = parsed ? null : miniParse(ua);
+        var b = parsed ? parsed.browser : mini.browser;
+        var o = parsed ? parsed.os : mini.os;
+        var d = parsed ? parsed.device : mini.device;
+
+        /* [带图标的显示值, 纯文字值] */
+        var TYPES = {
+          mobile: ["📱 移动", "移动"],
+          tablet: ["📱 平板", "平板"],
+          console: ["🕹️ 游戏机", "游戏机"],
+          smarttv: ["📺 智能电视", "智能电视"],
+          wearable: ["⌚ 穿戴设备", "穿戴设备"],
+          embedded: ["🔌 嵌入式设备", "嵌入式设备"],
+        };
+
+        var bName = (b && b.name) || "";
+        var bVer = b && b.version ? " " + String(b.version).split(".")[0] : "";
+        var oName = (o && o.name) || "";
+        var oVer = o && o.version ? " " + o.version : "";
+        var devType =
+          d && d.type && TYPES[d.type] ? TYPES[d.type][0] : "🖥️ 桌面";
+        var devTypePlain =
+          d && d.type && TYPES[d.type] ? TYPES[d.type][1] : "桌面";
+        var model =
+          [d && d.vendor, d && d.model].filter(Boolean).join(" ") || "未知";
+
+        /* 只认 UA / UAParser 的判断，不要拿「屏幕小 + 支持触屏」当依据 ——
+           带触屏的笔记本（比如 1366×768 触控本）会被误判成移动设备。 */
+        var isMobile =
+          (d && (d.type === "mobile" || d.type === "tablet")) ||
+          /Mobi|Android|iPhone|iPad|iPod|Windows Phone|Tablet/.test(ua);
+
+        var screenText = safeValue(function () {
+          return screen.width + " × " + screen.height;
+        });
+        if (screenText !== "未知" && window.devicePixelRatio) {
+          screenText += "　@" + window.devicePixelRatio + "x";
+        }
+
+        var langText = safeValue(function () {
+          var more =
+            navigator.languages && navigator.languages.length > 1
+              ? "（" + navigator.languages.slice(0, 3).join(" / ") + "）"
+              : "";
+          var v = navigator.language || navigator.userLanguage || "";
+          return v ? v + more : "";
+        });
+
+        var tzText = safeValue(function () {
+          var name = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+          var off = -new Date().getTimezoneOffset() / 60;
+          var abs = Math.abs(off);
+          var h = Math.floor(abs);
+          var mm = Math.round((abs - h) * 60);
+          var tail =
+            "UTC" +
+            (off >= 0 ? "+" : "-") +
+            h +
+            (mm ? ":" + (mm < 10 ? "0" : "") + mm : "");
+          return (name ? name + "（" : "（") + tail + "）";
+        });
+
+        var coreText = safeValue(function () {
+          var n = navigator.hardwareConcurrency;
+          return n ? n + " 核" : "";
+        });
+
+        var memText = safeValue(function () {
+          var g = navigator.deviceMemory;
+          return g ? g + " GB" : "";
+        });
+
+        var netText = safeValue(function () {
+          var c =
+            navigator.connection ||
+            navigator.mozConnection ||
+            navigator.webkitConnection;
+          if (!c || !c.effectiveType) return "";
+          return (
+            String(c.effectiveType).toUpperCase() +
+            (c.downlink ? "（约 " + c.downlink + " Mbps）" : "") +
+            (c.saveData ? " · 省流量模式" : "")
+          );
+        });
+
+        /* 浏览器内核 */
+        var engineText = "未知";
+        if (parsed && parsed.engine && parsed.engine.name) {
+          engineText = parsed.engine.name;
+        } else if (/Gecko\/\d/.test(ua) && !/like Gecko/.test(ua)) {
+          engineText = "Gecko";
+        } else if (
+          /AppleWebKit/.test(ua) &&
+          /Chrome|Chromium|Edg|OPR/.test(ua)
+        ) {
+          engineText = "Blink";
+        } else if (/AppleWebKit/.test(ua)) {
+          engineText = "WebKit";
+        }
+
+        /* 操作系统：Windows 要特别处理 —— Win11 在 UA 里把自己报成
+           "Windows NT 10.0"，和 Win10 一模一样（微软刻意冻结的），纯 UA 只能读出 Win10。
+           只有 Chrome / Edge 支持的 UA-CH platformVersion 能区分：
+           1~10 = Windows 10，13 及以上 = Windows 11（微软官方规则）。
+           Firefox / Safari 拿不到这条线索，就如实写「Windows 10 / 11」，不瞎猜。 */
+        var osText;
+        if (/windows/i.test(oName) || /Windows/.test(ua)) {
+          var major = null;
+          if (
+            uaCh &&
+            /windows/i.test(uaCh.platform || "") &&
+            uaCh.platformVersion
+          ) {
+            major = parseInt(String(uaCh.platformVersion).split(".")[0], 10);
+          }
+          if (major !== null && !isNaN(major)) {
+            if (major >= 13) osText = "Windows 11";
+            else if (major >= 1) osText = "Windows 10";
+            else osText = "Windows 7 / 8 / 8.1";
+          } else {
+            osText = "Windows 10 / 11";
+          }
+        } else {
+          osText = oName ? oName + oVer : "未知";
+        }
+
+        /* CPU 架构 / 位数：优先 UA-CH，UA 兜底 */
+        var arch = "";
+        var bits = "";
+        if (uaCh) {
+          arch =
+            { x86: "x86", arm: "ARM" }[uaCh.architecture] ||
+            uaCh.architecture ||
+            "";
+          bits = uaCh.bitness || "";
+        }
+        if (!arch) {
+          if (/aarch64|arm64/i.test(ua)) {
+            arch = "ARM64";
+            bits = bits || "64";
+          } else if (/armv\d+/i.test(ua)) {
+            arch = "ARM32";
+            bits = bits || "32";
+          } else if (/loongarch/i.test(ua)) {
+            arch = "LoongArch";
+            bits = bits || "64";
+          } else if (/x64|x86_64|Win64|WOW64/i.test(ua)) {
+            arch = "x86";
+            bits = bits || "64";
+          } else if (/x86|Win32|i686/i.test(ua)) {
+            arch = "x86";
+            bits = bits || "32";
+          }
+        }
+        var archText = arch
+          ? arch + (bits ? "（" + bits + " 位）" : "")
+          : "未知";
+
+        var gpu = getGpu();
+        var gpuText = gpu.model || gpu.vendor || "未知";
+
+        var depthText = safeValue(function () {
+          return screen.colorDepth ? screen.colorDepth + " 位" : "";
+        });
+
+        var battText = "未知";
+        if (battery) {
+          var lv =
+            typeof battery.level === "number"
+              ? Math.round(battery.level * 100) + "%"
+              : "";
+          if (battery.charging) {
+            var ct =
+              battery.chargingTime > 0 && isFinite(battery.chargingTime)
+                ? "（约 " +
+                  Math.round(battery.chargingTime / 60) +
+                  " 分钟充满）"
+                : "";
+            battText = "充电中" + (lv ? " " + lv : "") + ct;
+          } else {
+            var dt =
+              battery.dischargingTime > 0 && isFinite(battery.dischargingTime)
+                ? "（约 " +
+                  Math.round(battery.dischargingTime / 60) +
+                  " 分钟可用）"
+                : "";
+            battText = (lv ? lv + " " : "") + "放电中" + dt;
+          }
+        }
+
+        var rows = [
+          ["🌐", "浏览器", bName ? bName + bVer : "未知"],
+          ["🧩", "浏览器内核", engineText],
+          ["💻", "操作系统", osText],
+          ["📟", "设备类型", devType],
+          ["🏷️", "厂商 / 型号", model],
+          ["🎮", "显卡", gpuText],
+          ["🖥️", "屏幕分辨率", screenText],
+          ["🎨", "屏幕色深", depthText],
+          ["🗣️", "浏览器语言", langText],
+          ["🕐", "时区", tzText],
+          ["⚙️", "CPU 核心数", coreText],
+          ["🧮", "CPU 架构", archText],
+          ["🧠", "设备内存", memText],
+          ["📶", "网络类型", netText],
+          ["🔋", "电池", battText],
+          ["👆", "是否移动设备", isMobile ? "是" : "否"],
+        ];
+
+        return {
+          rows: rows,
+          summary: [
+            bName ? bName + bVer : "未知浏览器",
+            osText,
+            devTypePlain,
+          ].join(" · "),
+        };
+      }
+
+      function renderVisitor() {
+        var box = document.getElementById("visitor-list");
+        if (!box) return;
+        var data = collectVisitor();
+        box.innerHTML = data.rows
+          .map(function (r) {
+            return (
+              '<div class="md-list-item">' +
+              '<span class="md-row" style="gap: 10px; flex-wrap: nowrap">' +
+              '<span class="md-avatar md-avatar--sm">' +
+              r[0] +
+              "</span>" +
+              '<span class="md-label">' +
+              MD.esc(r[1]) +
+              "</span>" +
+              "</span>" +
+              '<span class="md-mono" style="font-weight: 700; text-align: right; user-select: all">' +
+              MD.esc(r[2]) +
+              "</span>" +
+              "</div>"
+            );
+          })
+          .join("");
+        var chip = document.getElementById("visitor-summary");
+        if (chip) chip.textContent = data.summary;
+        visitorRowCount = data.rows.length;
+        syncVisitorToggle();
+      }
+
+      /* ---------- 折叠面板：默认折叠，点标题行展开 ---------- */
+      var visitorRowCount = 0;
+
+      function syncVisitorToggle() {
+        var btn = document.getElementById("visitor-toggle");
+        var panel = document.getElementById("visitor-panel");
+        var txt = document.getElementById("visitor-toggle-text");
+        if (!btn || !panel || !txt) return;
+        var open = !panel.hidden;
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        txt.textContent =
+          (open ? "收起" : "展开完整信息") +
+          (visitorRowCount ? "（" + visitorRowCount + " 项）" : "");
+      }
+
+      function initVisitorToggle() {
+        var btn = document.getElementById("visitor-toggle");
+        var panel = document.getElementById("visitor-panel");
+        if (!btn || !panel) return;
+        panel.hidden = true; /* 默认折叠 */
+        btn.addEventListener("click", function () {
+          panel.hidden = !panel.hidden;
+          syncVisitorToggle();
+        });
+        syncVisitorToggle();
+      }
+
+      renderVisitor(); /* 先用能同步拿到的信息渲染一次，卡片立刻有内容 */
+      loadUAParser(0, function () {
+        renderVisitor(); /* UAParser 到位后再用更准的结果覆盖一次 */
+      });
+      collectUaCh(
+        renderVisitor,
+      ); /* UA-CH 到位后补上 Windows 版本 / 架构 / 位数 */
+      collectBattery(renderVisitor); /* 电池信息到位后补上 */
+      initVisitorToggle(); /* 默认折叠，绑定展开 / 收起 */
+
+      document.getElementById("year").textContent = new Date().getFullYear();
+
+      /* 内容渲染完成后登记入场动画 */
+      MD.reveal();
+    </script>
+  </body>
+</html>

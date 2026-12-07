@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" width="480" height="240" role="img" aria-label="原生静态前端与托管">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14323b"/>
+      <stop offset="100%" stop-color="#1d3c34"/>
+    </linearGradient>
+    <radialGradient id="gl" cx="75%" cy="25%" r="55%">
+      <stop offset="0%" stop-color="#80d6a7" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#14323b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="480" height="240" fill="url(#g)"/>
+  <rect width="480" height="240" fill="url(#gl)"/>
+  <g transform="translate(86 44)">
+    <rect width="308" height="152" rx="14" fill="#0f1d24" fill-opacity="0.72" stroke="#80d6a7" stroke-opacity="0.38" stroke-width="1.5"/>
+    <circle cx="22" cy="20" r="4.5" fill="#ff8a80"/>
+    <circle cx="38" cy="20" r="4.5" fill="#f0ce85"/>
+    <circle cx="54" cy="20" r="4.5" fill="#80d6a7"/>
+    <line x1="0" y1="36" x2="308" y2="36" stroke="#80d6a7" stroke-opacity="0.18"/>
+    <text x="24" y="72" fill="#80d6a7" font-family="ui-monospace, Consolas, monospace" font-size="16">&lt;html lang="zh-CN"&gt;</text>
+    <text x="40" y="100" fill="#9acafa" font-family="ui-monospace, Consolas, monospace" font-size="14">zero-bundle · self-hosted fonts</text>
+    <text x="40" y="126" fill="#bdcbd4" font-family="ui-monospace, Consolas, monospace" font-size="14">GitHub Pages + jsDelivr</text>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "alg": "AES-256-GCM",
+  "kdf": "PBKDF2-SHA256",
+  "iterations": 310000,
+  "apiBase": "https://www.ygxnhzy.cn/v1",
+  "model": "DeepSeek-V4.1-Flash 小力孩AI",
+  "salt": "lNev5FLoPmjEGLCXNd4aWQ==",
+  "iv": "fvg+HHP0VPwIftjQ",
+  "ct": "0hThRrJ0LgrMQup91FAvAMaqX475Nbo274Bwk6kddN6+pJamwy4AdKHtIrur3+2pAacbWhHCjgvRWhGE3EyLHB38VLfPz4b9f0b6V0vdBTvZ"
+}

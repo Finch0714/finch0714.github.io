@@ -18,35 +18,45 @@ window.SITE = {
   /* 资源预热：进站就在空闲时把跨网/跨域的开销提前付掉。
      由 assets/nav.js 执行（状态页自己会取数，所以会跳过）。 */
   warmup: {
-    /* 状态页要经家里小主机的 HTTPS 入口取这份 JSON，提前抓进缓存后秒开 */
+    /* 状态页经家里小主机取这份 JSON（IPv6 首选，失败自动切 Tailscale） */
+    statusPath: "/status.json",
     statusUrl: "https://nav.classdisk.dynv6.net:9443/status.json",
     statusPage: "status.html",
-    /* 字体样式表：自托管（assets/fonts.css）。以前这里写的是 CDN 时代的
-       lxgw-bright.css，那个文件早就不在仓库里了 —— 每次访问都是一次 404 预热。 */
+    /* 字体样式表：自托管（assets/fonts.css）。 */
     fontCss: "./assets/fonts.css",
-    /* 需要提前握手的外域：只剩状态数据那条（走家里的 HTTPS 入口）。
-       字体已经自托管，不用再给图床建连了。 */
-    origins: ["https://nav.classdisk.dynv6.net:9443"],
+    /* 外域预连接由 assets/home-route.js 按探测结果动态决定 */
+    origins: [],
   },
 };
 
 window.SITE_NAV = [
-  { id: "about", title: "关于", icon: "👤", url: "./about.html" },
-  { id: "tools", title: "工具", icon: "🧰", url: "./about.html#features" },
+  { id: "home", title: "主页", icon: "🏠", url: "./home.html" },
+  { id: "tools", title: "工具", icon: "🧰", url: "./home.html#features" },
+  { id: "startpage", title: "起始页", icon: "🧭", url: "./startpage.html" },
   { id: "changelog", title: "更新日志", icon: "🗓️", url: "./changelog.html" },
   { id: "blog", title: "博客", icon: "✍️", url: "./blog.html" },
+  { id: "about", title: "关于", icon: "ℹ️", url: "./about.html" },
 ];
 
 window.SITE_FEATURES = [
   {
-    id: "about",
-    title: "关于",
-    icon: "👤",
-    url: "./about.html",
-    btn: "看看是谁",
+    id: "home",
+    title: "主页",
+    icon: "🏠",
+    url: "./home.html",
+    btn: "回到主页",
     desc: "个人简介、联系方式，以及这个站点的全部功能入口。",
-    tags: ["Profile"],
+    tags: ["Home"],
     panel: false,
+  },
+  {
+    id: "about",
+    title: "关于本站",
+    icon: "ℹ️",
+    url: "./about.html",
+    btn: "查看详情",
+    desc: "站点基本信息、技术架构与致谢名单。",
+    tags: ["About", "致谢"],
   },
   {
     id: "mc_query",

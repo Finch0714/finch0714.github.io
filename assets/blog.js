@@ -266,9 +266,9 @@
     var label = (lang || "text").trim();
     return (
       '<div class="blog-code">' +
-      '<div class="blog-code__bar">' +
+      '<div class="blog-code__head">' +
       "<span>" + esc(label) + "</span>" +
-      '<button type="button" class="blog-code__copy">复制</button>' +
+      '<button type="button" class="blog-code__copy">COPY</button>' +
       "</div>" +
       "<pre><code>" + esc(code) + "</code></pre>" +
       "</div>"
@@ -392,7 +392,7 @@
             })
             .join("") +
           "</tbody>";
-        out.push("<table>" + thead + tbody + "</table>");
+        out.push('<div class="blog-table-wrap"><table>' + thead + tbody + "</table></div>");
         continue;
       }
 
@@ -508,31 +508,23 @@
   /* ---------- 视图渲染 ---------- */
   function renderLoading() {
     root.innerHTML =
-      '<div class="blog-list">' +
-      [0, 1, 2]
-        .map(function () {
-          return (
-            '<div class="md-card md-card--elevated blog-skeleton">' +
-            '<div class="blog-skel-bar blog-skel-bar--short"></div>' +
-            '<div class="blog-skel-bar blog-skel-bar--title"></div>' +
-            '<div class="blog-skel-bar"></div>' +
-            "</div>"
-          );
-        })
-        .join("") +
+      '<div class="blog-frame blog-state">' +
+      '<p class="blog-kicker">[ LOADING ]</p>' +
+      "<h2>正在连接博客内容…</h2>" +
+      "<p>正在从 Sanity 读取最新文章归档。</p>" +
       "</div>";
   }
 
   function renderError(err) {
     root.innerHTML =
-      '<article class="md-card md-card--elevated blog-state">' +
-      '<div><span class="md-chip">连接失败</span></div>' +
+      '<article class="blog-frame blog-state">' +
+      '<p class="blog-kicker">[ CONNECTION ERROR ]</p>' +
       "<h2>暂时拉不到博客内容</h2>" +
       "<p>无法连接到 Sanity 内容接口（" + esc(err && err.message ? err.message : "网络超时或跨域未放行") +
-      "）。如果你刚建好项目，请确认已在 Sanity 控制台的 <code>API → CORS origins</code> 中添加当前域名。</p>" +
+      "）。请稍后重试，或确认 Sanity CORS 配置。</p>" +
       '<div class="blog-state__actions">' +
       '<button type="button" class="md-btn md-btn--tonal md-ripple" id="blog-retry">重新加载</button>' +
-      '<a class="md-btn md-btn--outlined md-ripple" href="./about.html">返回关于页</a>' +
+      '<a class="md-btn md-btn--outlined md-ripple" href="./home.html">返回主页</a>' +
       "</div>" +
       "</article>";
     var retry = document.getElementById("blog-retry");
@@ -546,22 +538,46 @@
 
   function renderEmpty() {
     root.innerHTML =
-      '<article class="md-card md-card--elevated blog-state">' +
-      '<div><span class="md-chip">已连接 Sanity</span></div>' +
+      '<article class="blog-frame blog-state">' +
+      '<p class="blog-kicker">[ ARCHIVE / 00 ]</p>' +
       "<h2>还没有发布的文章</h2>" +
-      "<p>博客已经接好 Sanity，去你的 Sanity Studio 写下第一篇并点击 Publish，刷新这里就会自动出现。</p>" +
+      "<p>博客已经接好 Sanity，去 Sanity Studio 写下第一篇并点击 Publish，刷新这里就会自动出现。</p>" +
       '<div class="blog-state__actions">' +
-      '<a class="md-btn md-btn--tonal md-ripple" href="./about.html#features">逛逛工具</a>' +
+      '<a class="md-btn md-btn--tonal md-ripple" href="./home.html#features">逛逛工具</a>' +
       '<a class="md-btn md-btn--outlined md-ripple" href="./changelog.html">查看更新日志</a>' +
       "</div>" +
       "</article>";
   }
 
-  function renderList(posts) {
-    document.title = CONFIG.siteTitle;
-    if (hero) hero.hidden = false;
+  var MONTHS_EN = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
+  function monthGroupKey(iso) {
+    var d = iso ? new Date(iso) : null;
+    if (!d || isNaN(d.getTime())) return "ARCHIVE";
+    return d.getFullYear() + " / " + MONTHS_EN[d.getMonth()];
+  }
+
+  function shortMonthDay(iso) {
+    var d = iso ? new Date(iso) : null;
+    if (!d || isNaN(d.getTime())) return "--.--";
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return m + "." + day;
+  }
+
+  function padNum(n, width) {
+    return String(n).padStart(width, "0");
+  }
+
+  function slugFileName(post) {
+    var raw = (post && (post.slug || post._id)) || "article";
+    var cleaned = String(raw).replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
+    return (cleaned || "article") + ".md";
+  }
+
+  function renderWorkspace(posts, activeSlug) {
     if (!posts.length) {
+      document.title = CONFIG.siteTitle;
       renderEmpty();
       return;
     }
@@ -594,18 +610,40 @@
       return hay.indexOf(q) !== -1;
     });
 
-    var toolbarHtml =
-      '<div class="blog-toolbar">' +
-      '<div class="blog-search">' +
-      '<input type="search" id="blog-search-input" placeholder="搜索标题、摘要或标签…" value="' + esc(state.query) + '" aria-label="搜索文章" />' +
-      (state.query ? '<button type="button" class="blog-search__clear" id="blog-search-clear" aria-label="清空搜索">✕</button>' : "") +
-      "</div>" +
-      '<span class="blog-count md-mono">共 ' + filtered.length + " 篇</span>" +
-      "</div>";
+    // 确定右侧当前展示的文章：优先匹配 URL slug，否则默认选中过滤列表第一篇
+    var activePost = null;
+    if (activeSlug) {
+      activePost =
+        posts.find(function (p) { return p.slug === activeSlug; }) ||
+        state.postCache[activeSlug] ||
+        null;
+    }
+    if (!activePost && filtered.length) {
+      activePost = filtered[0];
+    } else if (!activePost && posts.length) {
+      activePost = posts[0];
+    }
+
+    document.title =
+      activeSlug && activePost && activePost.title
+        ? activePost.title + " · " + CONFIG.siteTitle
+        : CONFIG.siteTitle;
+
+    // 按 YYYY / MMM 分组左侧归档
+    var groups = [];
+    var groupIndex = Object.create(null);
+    filtered.forEach(function (p) {
+      var key = monthGroupKey(p.publishedAt);
+      if (groupIndex[key] == null) {
+        groupIndex[key] = groups.length;
+        groups.push({ label: key, items: [] });
+      }
+      groups[groupIndex[key]].items.push(p);
+    });
 
     var tagsHtml = tags.length
-      ? '<div class="blog-tags">' +
-        '<button type="button" class="blog-tag-btn' + (!state.activeTag ? " is-active" : "") + '" data-tag="">全部</button>' +
+      ? '<div class="blog-archive__tags">' +
+        '<button type="button" class="blog-tag-btn' + (!state.activeTag ? " is-active" : "") + '" data-tag="">ALL</button>' +
         tags
           .map(function (t) {
             return (
@@ -618,45 +656,129 @@
         "</div>"
       : "";
 
-    var cardsHtml = filtered.length
-      ? '<div class="blog-list">' +
-        filtered
-          .map(function (p) {
-            var cover = p.coverUrl ? sanityImageUrl(p.coverUrl, 640) : "";
-            var mins = estimateMinutes(p);
-            var tagChips = Array.isArray(p.tags) && p.tags.length
-              ? '<div class="blog-card__tags">' +
-                p.tags.map(function (t) { return '<span class="md-chip">#' + esc(t) + "</span>"; }).join("") +
-                "</div>"
-              : "";
+    var archiveListHtml = groups.length
+      ? groups
+          .map(function (g) {
             return (
-              '<a class="md-card md-card--elevated blog-card' + (cover ? " has-cover" : "") + '" href="./blog.html?post=' + encodeURIComponent(p.slug) + '" data-slug="' + esc(p.slug) + '">' +
-              '<div class="blog-card__body">' +
-              '<div class="blog-card__meta">' +
-              (p.pinned ? '<span class="blog-pin">置顶</span>' : "") +
-              '<time class="md-mono" datetime="' + esc(p.publishedAt || "") + '">' + esc(formatDate(p.publishedAt)) + "</time>" +
-              "<span>约 " + mins + " 分钟阅读</span>" +
-              "</div>" +
-              '<h2 class="blog-card__title">' + esc(p.title || "未命名文章") + "</h2>" +
-              (p.summary ? '<p class="blog-card__summary">' + esc(p.summary) + "</p>" : "") +
-              tagChips +
-              "</div>" +
-              (cover ? '<img class="blog-card__cover" src="' + esc(cover) + '" alt="' + esc(p.coverAlt || p.title || "") + '" loading="lazy" />' : "") +
-              "</a>"
+              '<div class="blog-month-group">' +
+              '<div class="blog-month-group__label">' + esc(g.label) + "</div>" +
+              g.items
+                .map(function (p) {
+                  var isActive = activePost && p.slug === activePost.slug;
+                  var firstTag = Array.isArray(p.tags) && p.tags.length ? p.tags[0] : "";
+                  var metaText = shortMonthDay(p.publishedAt) + (firstTag ? " / " + firstTag.toUpperCase() : "");
+                  return (
+                    '<a class="blog-archive-item' + (isActive ? " is-active" : "") + '" href="./blog.html?post=' + encodeURIComponent(p.slug) + '" data-slug="' + esc(p.slug) + '">' +
+                    '<div class="blog-archive-item__title">' +
+                    '<span class="blog-archive-item__caret" aria-hidden="true">›</span>' +
+                    "<span>" + esc(p.title || "未命名文章") + "</span>" +
+                    "</div>" +
+                    '<div class="blog-archive-item__meta">' +
+                    (p.pinned ? '<span class="blog-pin">PIN</span>' : "") +
+                    "<span>" + esc(metaText) + "</span>" +
+                    "</div>" +
+                    "</a>"
+                  );
+                })
+                .join("") +
+              "</div>"
             );
           })
-          .join("") +
-        "</div>"
-      : '<article class="md-card md-card--elevated blog-state"><h2>没有找到匹配的文章</h2><p>换个关键词或切换标签试试。</p></article>';
+          .join("")
+      : '<div class="blog-archive__empty">没有匹配的文章，换个关键词试试。</div>';
 
-    root.innerHTML = toolbarHtml + tagsHtml + cardsHtml;
+    var leftPaneHtml =
+      '<aside class="blog-frame blog-archive" aria-label="文章归档">' +
+      '<div class="blog-pane__head">' +
+      '<span class="blog-pane__label">[ ARCHIVE ]</span>' +
+      '<span class="blog-pane__count">' + padNum(filtered.length, 2) + "</span>" +
+      "</div>" +
+      '<div class="blog-archive__search">' +
+      '<input type="search" id="blog-search-input" placeholder="$ search..." value="' + esc(state.query) + '" aria-label="搜索文章" />' +
+      (state.query ? '<button type="button" class="blog-archive__clear" id="blog-search-clear" aria-label="清空搜索">✕</button>' : "") +
+      "</div>" +
+      tagsHtml +
+      '<div class="blog-archive__list">' + archiveListHtml + "</div>" +
+      '<div class="blog-pane__foot"><span>~ KEEP EXPLORING</span></div>' +
+      "</aside>";
+
+    // 右栏正文内容
+    var readerHtml = "";
+    if (!activePost) {
+      readerHtml =
+        '<article class="blog-frame blog-reader">' +
+        '<div class="blog-pane__head">' +
+        '<div class="blog-cmd"><span class="blog-cmd__host">finch@home:~</span> $ cat empty.md</div>' +
+        "</div>" +
+        '<div class="blog-reader__body"><p class="blog-archive__empty">找不到这篇文章，请从左侧归档重新选择。</p></div>' +
+        '<div class="blog-pane__foot blog-pane__foot--end"><span>END OF FILE</span></div>' +
+        "</article>";
+    } else {
+      var postIdx = posts.findIndex(function (p) { return p.slug === activePost.slug; });
+      var articleNo = postIdx !== -1 ? padNum(postIdx + 1, 3) : "001";
+      var cover = activePost.coverUrl ? sanityImageUrl(activePost.coverUrl, 1280) : "";
+      var bodyHtml =
+        activePost.markdown && activePost.markdown.trim()
+          ? renderMarkdown(activePost.markdown)
+          : renderPortableText(activePost.body);
+      if (!bodyHtml) {
+        bodyHtml = "<p>这篇文章暂时还没有正文内容。</p>";
+      }
+
+      var articleTagsHtml = Array.isArray(activePost.tags) && activePost.tags.length
+        ? '<div class="blog-article__tags">' +
+          activePost.tags.map(function (t) { return '<span class="blog-article__tag">#' + esc(t) + "</span>"; }).join("") +
+          "</div>"
+        : "";
+
+      var pagerHtml = "";
+      if (posts.length > 1 && postIdx !== -1) {
+        var prev = postIdx > 0 ? posts[postIdx - 1] : null;
+        var next = postIdx + 1 < posts.length ? posts[postIdx + 1] : null;
+        pagerHtml =
+          '<nav class="blog-article__pager" aria-label="相邻文章">' +
+          (prev
+            ? '<a class="blog-pager-link" href="./blog.html?post=' + encodeURIComponent(prev.slug) + '" data-slug="' + esc(prev.slug) + '">' +
+              '<span class="blog-pager-link__label">← PREV</span>' +
+              '<span class="blog-pager-link__title">' + esc(prev.title) + "</span></a>"
+            : "<div></div>") +
+          (next
+            ? '<a class="blog-pager-link blog-pager-link--next" href="./blog.html?post=' + encodeURIComponent(next.slug) + '" data-slug="' + esc(next.slug) + '">' +
+              '<span class="blog-pager-link__label">NEXT →</span>' +
+              '<span class="blog-pager-link__title">' + esc(next.title) + "</span></a>"
+            : "<div></div>") +
+          "</nav>";
+      }
+
+      readerHtml =
+        '<article class="blog-frame blog-reader" id="blog-reader">' +
+        '<div class="blog-pane__head">' +
+        '<div class="blog-cmd"><span class="blog-cmd__host">finch@home:~</span> $ cat <span class="blog-cmd__file">' + esc(slugFileName(activePost)) + "</span></div>" +
+        '<button type="button" class="blog-copy-link" id="blog-copy-link" title="复制文章链接" aria-label="复制文章链接">↗</button>' +
+        "</div>" +
+        '<div class="blog-reader__body">' +
+        '<p class="blog-article__num">[ ARTICLE / ' + articleNo + " ]</p>" +
+        '<h2 class="blog-article__title">' + esc(activePost.title || "未命名文章") + "</h2>" +
+        '<div class="blog-article__meta">' +
+        '<time datetime="' + esc(activePost.publishedAt || "") + '">FINCH0714 / ' + esc(formatDate(activePost.publishedAt)) + "</time>" +
+        articleTagsHtml +
+        "</div>" +
+        (cover ? '<img class="blog-article__cover" src="' + esc(cover) + '" alt="' + esc(activePost.coverAlt || activePost.title || "") + '" />' : "") +
+        '<div class="blog-prose">' + bodyHtml + "</div>" +
+        pagerHtml +
+        "</div>" +
+        '<div class="blog-pane__foot blog-pane__foot--end"><span>END OF FILE</span></div>' +
+        "</article>";
+    }
+
+    root.innerHTML = '<div class="blog-workspace">' + leftPaneHtml + readerHtml + "</div>";
 
     var searchInput = document.getElementById("blog-search-input");
     if (searchInput) {
       searchInput.addEventListener("input", function (e) {
         state.query = e.target.value;
         var pos = e.target.selectionStart;
-        renderList(posts);
+        renderWorkspace(posts, activeSlug);
         var next = document.getElementById("blog-search-input");
         if (next) {
           next.focus();
@@ -669,131 +791,57 @@
     if (clearBtn) {
       clearBtn.addEventListener("click", function () {
         state.query = "";
-        renderList(posts);
+        renderWorkspace(posts, activeSlug);
       });
     }
 
     root.querySelectorAll(".blog-tag-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         state.activeTag = btn.getAttribute("data-tag") || "";
-        renderList(posts);
+        renderWorkspace(posts, activeSlug);
       });
     });
 
-    root.querySelectorAll(".blog-card[data-slug]").forEach(function (a) {
+    root.querySelectorAll("[data-slug]").forEach(function (a) {
       a.addEventListener("click", function (e) {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         e.preventDefault();
-        navigateTo(a.getAttribute("data-slug"));
+        var targetSlug = a.getAttribute("data-slug");
+        if (!targetSlug) return;
+        var url = "./blog.html?post=" + encodeURIComponent(targetSlug);
+        history.pushState({ slug: targetSlug }, "", url);
+        renderWorkspace(posts, targetSlug);
+        if (window.innerWidth <= 900) {
+          var readerEl = document.getElementById("blog-reader");
+          if (readerEl) readerEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       });
     });
-  }
 
-  function renderArticle(post) {
-    if (hero) hero.hidden = true;
-
-    if (!post) {
-      document.title = "文章不存在 · " + CONFIG.siteTitle;
-      root.innerHTML =
-        '<article class="md-card md-card--elevated blog-state">' +
-        "<h2>找不到这篇文章</h2>" +
-        "<p>它可能已经被撤回，或者链接地址不对。</p>" +
-        '<div class="blog-state__actions">' +
-        '<a class="md-btn md-btn--tonal md-ripple" href="./blog.html" id="blog-go-list">返回博客列表</a>' +
-        "</div>" +
-        "</article>";
-      var back = document.getElementById("blog-go-list");
-      if (back) {
-        back.addEventListener("click", function (e) {
-          e.preventDefault();
-          navigateTo("");
-        });
-      }
-      return;
-    }
-
-    document.title = (post.title || "文章") + " · Finch0714";
-    var mins = estimateMinutes(post);
-    var cover = post.coverUrl ? sanityImageUrl(post.coverUrl, 1280) : "";
-    var bodyHtml =
-      post.markdown && post.markdown.trim()
-        ? renderMarkdown(post.markdown)
-        : renderPortableText(post.body);
-    if (!bodyHtml) {
-      bodyHtml = "<p>这篇文章暂时还没有正文内容。</p>";
-    }
-
-    var tagChips = Array.isArray(post.tags) && post.tags.length
-      ? '<div class="blog-card__tags">' +
-        post.tags.map(function (t) { return '<span class="md-chip">#' + esc(t) + "</span>"; }).join("") +
-        "</div>"
-      : "";
-
-    // 上一篇 / 下一篇
-    var pagerHtml = "";
-    if (Array.isArray(state.posts) && state.posts.length > 1) {
-      var idx = state.posts.findIndex(function (p) { return p.slug === post.slug; });
-      if (idx !== -1) {
-        var prev = idx > 0 ? state.posts[idx - 1] : null;
-        var next = idx + 1 < state.posts.length ? state.posts[idx + 1] : null;
-        pagerHtml =
-          '<nav class="blog-article__pager" aria-label="相邻文章">' +
-          (prev
-            ? '<a class="md-card md-card--elevated blog-pager-link" href="./blog.html?post=' + encodeURIComponent(prev.slug) + '" data-slug="' + esc(prev.slug) + '">' +
-              '<span class="blog-pager-link__label">← 上一篇</span>' +
-              '<span class="blog-pager-link__title">' + esc(prev.title) + "</span></a>"
-            : "<div></div>") +
-          (next
-            ? '<a class="md-card md-card--elevated blog-pager-link blog-pager-link--next" href="./blog.html?post=' + encodeURIComponent(next.slug) + '" data-slug="' + esc(next.slug) + '">' +
-              '<span class="blog-pager-link__label">下一篇 →</span>' +
-              '<span class="blog-pager-link__title">' + esc(next.title) + "</span></a>"
-            : "<div></div>") +
-          "</nav>";
-      }
-    }
-
-    root.innerHTML =
-      '<div class="blog-article-nav">' +
-      '<a class="md-btn md-btn--outlined md-ripple blog-back" href="./blog.html" id="blog-back-btn">← 返回列表</a>' +
-      "</div>" +
-      '<article class="md-card md-card--elevated blog-article">' +
-      '<header class="blog-article__head">' +
-      '<h1 class="blog-article__title">' + esc(post.title || "未命名文章") + "</h1>" +
-      '<div class="blog-article__meta">' +
-      '<time class="md-mono" datetime="' + esc(post.publishedAt || "") + '">' + esc(formatDate(post.publishedAt)) + "</time>" +
-      "<span>约 " + mins + " 分钟阅读</span>" +
-      "</div>" +
-      tagChips +
-      "</header>" +
-      (cover ? '<img class="blog-article__cover" src="' + esc(cover) + '" alt="' + esc(post.coverAlt || post.title || "") + '" />' : "") +
-      '<div class="blog-prose">' + bodyHtml + "</div>" +
-      "</article>" +
-      pagerHtml;
-
-    var backBtn = document.getElementById("blog-back-btn");
-    if (backBtn) {
-      backBtn.addEventListener("click", function (e) {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-        e.preventDefault();
-        navigateTo("");
+    var copyLinkBtn = document.getElementById("blog-copy-link");
+    if (copyLinkBtn && activePost) {
+      copyLinkBtn.addEventListener("click", function () {
+        var shareUrl =
+          location.origin +
+          location.pathname +
+          "?post=" +
+          encodeURIComponent(activePost.slug);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(function () {
+            copyLinkBtn.textContent = "COPIED";
+            setTimeout(function () { copyLinkBtn.textContent = "↗"; }, 1400);
+          }).catch(function () {});
+        }
       });
     }
-
-    root.querySelectorAll(".blog-pager-link[data-slug]").forEach(function (a) {
-      a.addEventListener("click", function (e) {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-        e.preventDefault();
-        navigateTo(a.getAttribute("data-slug"));
-      });
-    });
 
     root.querySelectorAll(".blog-code__copy").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var pre = btn.closest(".blog-code") && btn.closest(".blog-code").querySelector("pre");
         if (!pre || !navigator.clipboard) return;
         navigator.clipboard.writeText(pre.textContent || "").then(function () {
-          btn.textContent = "已复制";
-          setTimeout(function () { btn.textContent = "复制"; }, 1400);
+          btn.textContent = "COPIED";
+          setTimeout(function () { btn.textContent = "COPY"; }, 1400);
         });
       });
     });
@@ -801,22 +849,24 @@
 
   function renderRoute() {
     var slug = getSlugFromUrl();
-    renderLoading();
-    if (slug) {
-      fetchSinglePost(slug)
-        .then(function (post) {
-          renderArticle(post);
-          // 后台顺手把列表也拉一下，方便显示上一篇/下一篇
-          if (!state.posts) {
-            fetchPostList().then(function () {
-              if (getSlugFromUrl() === slug && post) renderArticle(post);
-            }).catch(function () {});
-          }
-        })
-        .catch(renderError);
-    } else {
-      fetchPostList().then(renderList).catch(renderError);
+    if (!state.posts) {
+      renderLoading();
     }
+    fetchPostList()
+      .then(function (posts) {
+        if (slug && !posts.some(function (p) { return p.slug === slug; })) {
+          return fetchSinglePost(slug).then(function (single) {
+            if (single) {
+              var merged = [single].concat(posts);
+              renderWorkspace(merged, slug);
+            } else {
+              renderWorkspace(posts, slug);
+            }
+          });
+        }
+        renderWorkspace(posts, slug);
+      })
+      .catch(renderError);
   }
 
   window.addEventListener("popstate", renderRoute);
