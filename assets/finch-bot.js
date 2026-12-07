@@ -82,7 +82,7 @@
   const shadow = host.attachShadow({ mode: 'open' });
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = new URL('finch-bot.css?v=chat-orbit-4', script.src).href;
+  css.href = new URL('finch-bot.css?v=chat-orbit-5', script.src).href;
   const template = document.createElement('template');
   template.innerHTML = `
     <div class="pearl-position" data-emotion="idle" data-behavior="resting">
@@ -1879,11 +1879,12 @@
     return document.hidden ? Infinity : thinkingStarted + (step + 1) * thinkingFrameMs;
   }
 
-  const STREAM_CHARS_PER_SEC = 20;
+  const STREAM_CHARS_PER_SEC = 30;
   let streamShown = '';
   let streamQueue = [];
   let streamLastTick = 0;
   let streamCarry = 0;
+  let streamEdge = null;
   let streamDrainResolvers = [];
 
   function stopStreamPacer(flush = false) {
@@ -1898,6 +1899,28 @@
     const resolvers = streamDrainResolvers;
     streamDrainResolvers = [];
     for (const resolve of resolvers) resolve();
+  }
+
+  function appendStreamChars(chars) {
+    if (!streamBubble || !chars.length) return;
+    const content = streamBubble.querySelector('.bot-markdown');
+    if (!content) return;
+    const frag = document.createDocumentFragment();
+    for (const ch of chars) {
+      if (ch === '\n') {
+        frag.appendChild(document.createElement('br'));
+      } else {
+        const span = document.createElement('span');
+        span.className = 'pearl-stream-char';
+        span.textContent = ch;
+        frag.appendChild(span);
+      }
+    }
+    if (streamEdge && streamEdge.parentNode === content) {
+      content.insertBefore(frag, streamEdge);
+    } else {
+      content.appendChild(frag);
+    }
   }
 
   function stepStreamPacer(now) {
@@ -1916,14 +1939,15 @@
     const take = Math.floor(streamCarry);
     if (take > 0) {
       streamCarry -= take;
-      streamShown += streamQueue.splice(0, take).join('');
+      const batch = streamQueue.splice(0, take);
+      streamShown += batch.join('');
+      const atBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 44;
+      appendStreamChars(batch);
       if (streamShown.trim()) {
         syncThinking();
         streamBubble.hidden = false;
-        const atBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 44;
-        renderReply(streamBubble.querySelector('.bot-markdown'), streamShown);
-        if (atBottom) log.scrollTop = log.scrollHeight;
       }
+      if (atBottom) log.scrollTop = log.scrollHeight;
     }
     if (streamQueue.length) {
       streamRenderFrame = requestAnimationFrame(stepStreamPacer);
@@ -1964,6 +1988,17 @@
     streamBubble = addMessage('', [], false);
     streamBubble.classList.add('bot-message--streaming');
     streamBubble.hidden = true;
+    const content = streamBubble.querySelector('.bot-markdown');
+    if (content) {
+      content.textContent = '';
+      content.classList.add('pearl-stream-live');
+      streamEdge = document.createElement('span');
+      streamEdge.className = 'pearl-stream-edge';
+      streamEdge.setAttribute('aria-hidden', 'true');
+      content.appendChild(streamEdge);
+    } else {
+      streamEdge = null;
+    }
   }
 
   function appendDelta(delta) {
@@ -2004,13 +2039,29 @@
 
   function finishStream(text) {
     stopStreamPacer(false);
-    if (streamBubble) {
-      streamBubble.classList.remove('bot-message--streaming');
-      const atBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 44;
-      streamBubble.hidden = false;
-      renderReply(streamBubble.querySelector('.bot-markdown'), text);
-      if (atBottom) log.scrollTop = log.scrollHeight;
-      streamBubble = null;
+    const bubble = streamBubble;
+    const edge = streamEdge;
+    streamBubble = null;
+    streamEdge = null;
+    if (bubble) {
+      bubble.classList.remove('bot-message--streaming');
+      bubble.hidden = false;
+      const content = bubble.querySelector('.bot-markdown');
+      if (edge && edge.parentNode === content) {
+        edge.classList.add('pearl-stream-edge--done');
+        setTimeout(() => {
+          if (!bubble.isConnected || !content) return;
+          const atBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 44;
+          content.classList.remove('pearl-stream-live');
+          renderReply(content, text);
+          if (atBottom) log.scrollTop = log.scrollHeight;
+        }, 420);
+      } else if (content) {
+        const atBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 44;
+        content.classList.remove('pearl-stream-live');
+        renderReply(content, text);
+        if (atBottom) log.scrollTop = log.scrollHeight;
+      }
     }
     lastReply = text;
     rememberChat('assistant', text);
@@ -2024,6 +2075,7 @@
     stopStreamPacer(false);
     if (streamBubble) streamBubble.remove();
     streamBubble = null;
+    streamEdge = null;
     streamText = '';
     finishReply(reply, notice);
   }
