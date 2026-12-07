@@ -33,6 +33,8 @@ window.SITE_NAV = [
   { id: "home", title: "主页", icon: "🏠", url: "./home.html" },
   { id: "tools", title: "工具", icon: "🧰", url: "./home.html#features" },
   { id: "startpage", title: "起始页", icon: "🧭", url: "./startpage.html" },
+  { id: "steam_status", title: "Steam 信息", icon: "🎮", url: "./steaminfo.html" },
+  { id: "letter", title: "信", icon: "✉️", url: "./letter.html" },
   { id: "changelog", title: "更新日志", icon: "🗓️", url: "./changelog.html" },
   { id: "blog", title: "博客", icon: "✍️", url: "./blog.html" },
   { id: "about", title: "关于", icon: "ℹ️", url: "./about.html" },
