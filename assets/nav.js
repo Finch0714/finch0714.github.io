@@ -1044,6 +1044,10 @@
   function initStats() {
     if (location.protocol === "file:") return;
     if (location.hostname === "127.0.0.1" || location.hostname === "localhost") return;
+    if (document.prerendering) {
+      document.addEventListener("prerenderingchange", initStats, { once: true });
+      return;
+    }
 
     var body = {
       path: location.pathname || "/",

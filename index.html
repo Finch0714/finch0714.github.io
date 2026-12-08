@@ -14,9 +14,26 @@
     <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/png" sizes="64x64" href="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/Favicon.png" onerror="this.onerror=null;this.href='Favicon.png'" />
     <link rel="apple-touch-icon" href="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/apple-touch-icon.png" onerror="this.onerror=null;this.href='apple-touch-icon.png'" />
-    <link rel="prefetch" href="./assets/fonts/jinkai.css" />
-    <link rel="prefetch" href="./home.html" />
-    <link rel="prefetch" href="./assets/md.css" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preconnect" href="https://nav.classdisk.dynv6.net:9443" crossorigin />
+    <link rel="prefetch" href="./home.html" as="document" />
+    <link rel="prefetch" href="./assets/md.css" as="style" />
+    <link rel="prefetch" href="./assets/home.css" as="style" />
+    <link rel="prefetch" href="./assets/fonts/jinkai.css" as="style" />
+    <link rel="prefetch" href="./assets/site.js" as="script" />
+    <link rel="prefetch" href="./assets/nav.js" as="script" />
+    <link rel="prefetch" href="./assets/font-loader.js?v=cdn1" as="script" />
+    <link rel="prefetch" href="./assets/about-ocean.svg" as="image" />
+    <script type="speculationrules">
+      {
+        "prerender": [
+          {
+            "urls": ["./home.html"],
+            "eagerness": "eager"
+          }
+        ]
+      }
+    </script>
     <link rel="stylesheet" href="./assets/theme.css" />
     <style>
       @view-transition {
@@ -588,7 +605,7 @@
         box-shadow: 0 0 12px rgba(239, 48, 56, 0.7);
         transform: scaleX(0);
         transform-origin: left center;
-        transition: transform 900ms var(--ease-out-circ);
+        transition: transform 450ms var(--ease-out-circ);
         will-change: transform;
       }
 
@@ -914,7 +931,7 @@
 
         phaseTimer = setTimeout(() => {
           if (isProcessing && !leaving) tip.textContent = "Access Granted // Redirecting";
-        }, 520);
+        }, 240);
 
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
@@ -930,7 +947,7 @@
         };
         bar.addEventListener("transitionend", barEnded);
 
-        navTimer = setTimeout(go, 1400);
+        navTimer = setTimeout(go, 800);
 
         setTimeout(() => {
           if (leaving || !isProcessing) return;
