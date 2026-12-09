@@ -82,7 +82,7 @@ window.STEAM_DATA = {
     }
   ],
   "image_cdn": {
-    "revision": "44956b3d02a20ef4b35b069627b50c327620da24",
+    "revision": "2fb6ddc4d78cd80ea632d58502187b8970c60f84",
     "files": [
       "2358720.jpg",
       "245390.jpg",
