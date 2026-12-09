@@ -1,0 +1,15 @@
+Bundled character sources (all downloaded as GLB; author pages label these CC0 1.0).
+CC0 legal text: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+boy.glb: "Anime Schoolboy in Blazer Uniform", Mint
+https://mint.gg/free-3d-models/anime-schoolboy-in-blazer-uniform
+girl.glb: "Anime Schoolgirl in Sailor Uniform", Mint
+https://mint.gg/free-3d-models/anime-schoolgirl-in-sailor-uniform
+firefly.glb: "Anime Android Girl", Mint; an original sci-fi substitute for the optional local Firefly slot.
+https://mint.gg/free-3d-models/anime-android-girl
+frog.glb: "Cute Frog", Grab3D; a generic frog substitute for the optional local Naiwa slot.
+https://grab3d.com/models/animals/cute-frog/
+https://grab3d.com/dl/cute-frog/LICENSE.txt
+
+The actual Firefly and Naiwa characters and their models are not bundled.
+No external models are hotlinked by the game. Optional GLB imports stay in the visitor's browser.
