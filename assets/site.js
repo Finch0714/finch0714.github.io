@@ -32,6 +32,7 @@ window.SITE = {
 window.SITE_NAV = [
   { id: "home", title: "主页", icon: "🏠", url: "./home.html" },
   { id: "tools", title: "工具", icon: "🧰", url: "./home.html#features" },
+  { id: "campus", title: "庐中漫游", icon: "🏫", url: "./campus/" },
   { id: "startpage", title: "起始页", icon: "🧭", url: "./startpage.html" },
   { id: "steam_status", title: "Steam 信息", icon: "🎮", url: "./steaminfo.html" },
   { id: "letter", title: "信", icon: "✉️", url: "./letter.html" },
@@ -59,6 +60,15 @@ window.SITE_FEATURES = [
     btn: "查看详情",
     desc: "站点基本信息、技术架构与致谢名单。",
     tags: ["About", "致谢"],
+  },
+  {
+    id: "campus",
+    title: "庐中漫游",
+    icon: "🏫",
+    url: "./campus/",
+    btn: "进入漫游",
+    desc: "安徽省庐江中学校园 3D WebGL 漫游，支持键鼠/触屏移动与小地图传送。",
+    tags: ["3D", "WebGL"],
   },
   {
     id: "mc_query",

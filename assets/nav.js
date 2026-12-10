@@ -15,6 +15,7 @@
     { id: "letter", title: "信", icon: "✉️", url: "./letter.html" },
     { id: "changelog", title: "更新日志", icon: "🗓️", url: "./changelog.html" },
     { id: "blog", title: "博客", icon: "✍️", url: "./blog.html" },
+    { id: "campus", title: "庐中漫游", icon: "🏫", url: "./campus/" },
     { id: "about", title: "关于", icon: "ℹ️", url: "./about.html" },
   ];
 
@@ -27,6 +28,7 @@
     letter: "信",
     changelog: "更新日志",
     blog: "博客",
+    campus: "庐中漫游",
     about: "关于",
   };
 
