@@ -4,9 +4,9 @@ window.STEAM_DATA = {
   "avatar": "./assets/steam/avatar.jpg",
   "state": 0,
   "game_ingame": null,
-  "total_hours": 1036.2,
+  "total_hours": 1037.2,
   "game_count": 12,
-  "updated_at": 1796549975,
+  "updated_at": 1796967778,
   "games_list": [
     {
       "appid": "manual_02",
@@ -53,7 +53,7 @@ window.STEAM_DATA = {
     {
       "appid": 3240220,
       "name": "Grand Theft Auto V Enhanced",
-      "playtime": 4.8,
+      "playtime": 5.9,
       "icon": "./assets/steam/3240220.jpg"
     },
     {
@@ -82,7 +82,7 @@ window.STEAM_DATA = {
     }
   ],
   "image_cdn": {
-    "revision": "3fa98b72cf925a4ccfd96bfd029234e11c3da749",
+    "revision": "54489f2c903847c3c91a5b778a3263709b2cb14a",
     "files": [
       "2358720.jpg",
       "245390.jpg",
