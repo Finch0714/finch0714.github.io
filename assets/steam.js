@@ -2,11 +2,11 @@
 window.STEAM_DATA = {
   "name": "苏通666",
   "avatar": "./assets/steam/avatar.jpg",
-  "state": 0,
+  "state": 3,
   "game_ingame": null,
-  "total_hours": 1037.2,
+  "total_hours": 1042.1,
   "game_count": 12,
-  "updated_at": 1796967778,
+  "updated_at": 1797049666,
   "games_list": [
     {
       "appid": "manual_02",
@@ -45,16 +45,16 @@ window.STEAM_DATA = {
       "icon": "./assets/steam/431960.jpg"
     },
     {
+      "appid": 3240220,
+      "name": "Grand Theft Auto V Enhanced",
+      "playtime": 10.8,
+      "icon": "./assets/steam/3240220.jpg"
+    },
+    {
       "appid": 322330,
       "name": "Don't Starve Together",
       "playtime": 7.7,
       "icon": "./assets/steam/322330.jpg"
-    },
-    {
-      "appid": 3240220,
-      "name": "Grand Theft Auto V Enhanced",
-      "playtime": 5.9,
-      "icon": "./assets/steam/3240220.jpg"
     },
     {
       "appid": 2567870,
@@ -82,7 +82,7 @@ window.STEAM_DATA = {
     }
   ],
   "image_cdn": {
-    "revision": "54489f2c903847c3c91a5b778a3263709b2cb14a",
+    "revision": "b747fc00503ae82a8d61a3ef45742631b71baa84",
     "files": [
       "2358720.jpg",
       "245390.jpg",
