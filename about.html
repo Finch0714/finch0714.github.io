@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-site-theme="dark" lang="zh-CN">
+<html class="about-expressive" data-theme="light" lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -30,6 +30,21 @@
       href="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/apple-touch-icon.png"
       onerror="this.onerror=null;this.href='apple-touch-icon.png'"
     />
+    <script>
+      (function () {
+        document.documentElement.classList.add("md-js");
+        try {
+          var saved = localStorage.getItem("about-md3e-theme");
+          if (saved === "light" || saved === "dark") {
+            document.documentElement.setAttribute("data-theme", saved);
+            return;
+          }
+        } catch (e) {}
+        var preferDark =
+          window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", preferDark ? "dark" : "light");
+      })();
+    </script>
     <link rel="stylesheet" href="./assets/md.css" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" href="./assets/fonts/jinkai.css" media="not all" data-jinkai />
@@ -40,74 +55,158 @@
     ></script>
     <noscript><link rel="stylesheet" href="./assets/fonts/jinkai.css" /></noscript>
     <link rel="stylesheet" href="./assets/theme.css" />
-    <link rel="stylesheet" href="./assets/about-page.css" />
-    <script>
-      document.documentElement.classList.add("md-js");
-    </script>
+    <link rel="stylesheet" href="./assets/about-expressive.css" />
     <script defer src="./assets/click-effects.js"></script>
     <script src="./assets/legacy-webview-notice.js" defer></script>
   </head>
 
-  <body class="about-glass-page">
+  <body class="about-expressive-page">
     <main class="md-page">
-      <div class="md-container about-page">
-        <header class="md-hero">
-          <h1 class="md-display md-hero__title">关于本站 <span lang="en">/ About</span></h1>
-          <p class="md-hero__desc">
-            这里记录着这座个人小站的基本信息、运转方式，以及一路帮忙把想法落地的工具与伙伴。
-          </p>
+      <div class="about-shell">
+        <!-- 顶部状态胶囊 + 亮/暗双视觉切换器 -->
+        <div class="expressive-topbar md-reveal">
+          <div class="expressive-eyebrow">
+            <span class="expressive-eyebrow__dot" aria-hidden="true"></span>
+            <span>Material 3 Expressive · 持续折腾中</span>
+          </div>
+
+          <div class="theme-switcher" role="group" aria-label="切换亮色或暗色视觉">
+            <button
+              type="button"
+              class="theme-switcher__btn"
+              data-set-theme="light"
+              aria-pressed="false"
+            >
+              <span class="theme-switcher__ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"></path>
+                </svg>
+              </span>
+              <span>活力亮色</span>
+            </button>
+            <button
+              type="button"
+              class="theme-switcher__btn"
+              data-set-theme="dark"
+              aria-pressed="false"
+            >
+              <span class="theme-switcher__ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path>
+                </svg>
+              </span>
+              <span>霓虹暗色</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Hero Bento 双块开屏 -->
+        <header class="e-hero">
+          <div class="e-hero__main md-reveal">
+            <svg class="e-hero__shape-deco" viewBox="0 0 200 200" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M100 6C113 6 121 22 133 27C145 32 162 25 171 34C180 43 173 60 178 72C183 84 199 92 199 105C199 118 183 126 178 138C173 150 180 167 171 176C162 185 145 178 133 183C121 188 113 200 100 200C87 200 79 188 67 183C55 178 38 185 29 176C20 167 27 150 22 138C17 126 1 118 1 105C1 92 17 84 22 72C27 60 20 43 29 34C38 25 55 32 67 27C79 22 87 6 100 6Z"
+              />
+            </svg>
+
+            <h1 class="e-hero__title" data-split="off">
+              关于本站<span class="e-hero__title-en" lang="en">About</span>
+            </h1>
+            <p class="e-hero__desc">
+              这里记录着这座个人小站的基本信息、运转方式，以及一路帮忙把想法落地的工具与伙伴。
+            </p>
+
+            <div class="e-btn-group">
+              <a class="e-btn e-btn--primary md-ripple" href="#site-info-title">
+                探索架构 <span aria-hidden="true">↓</span>
+              </a>
+              <a class="e-btn e-btn--surface md-ripple" href="#credits-title">
+                特别致谢
+              </a>
+              <a class="e-btn e-btn--tonal md-ripple" href="./home.html">
+                回到主页 <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+
+          <aside class="e-hero__side md-reveal" aria-label="站主名片">
+            <div class="e-avatar-stage">
+              <svg class="e-avatar-burst" viewBox="0 0 200 200" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M100 4C112 4 120 19 131 24C142 29 158 21 167 30C176 39 168 55 173 66C178 77 194 85 194 97C194 109 178 117 173 128C168 139 176 155 167 164C158 173 142 165 131 170C120 175 112 190 100 190C88 190 80 175 69 170C58 165 42 173 33 164C24 155 32 139 27 128C22 117 6 109 6 97C6 85 22 77 27 66C32 55 24 39 33 30C42 21 58 29 69 24C80 19 88 4 100 4Z"
+                />
+              </svg>
+              <div class="e-avatar-frame">
+                <img
+                  class="e-avatar-img"
+                  src="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/assets/avatar-160.jpg"
+                  onerror="this.onerror=null;this.src='./assets/avatar-160.jpg'"
+                  alt="Finch0714 头像"
+                  width="160"
+                  height="160"
+                />
+              </div>
+            </div>
+            <div>
+              <h2 class="e-hero__handle">Finch0714</h2>
+              <div class="e-hero__quote" style="margin-top: 10px">
+                <span aria-hidden="true">🌊</span>
+                <span>海浪的声音平静了我的心灵</span>
+              </div>
+            </div>
+          </aside>
         </header>
 
         <!-- 本站基本信息 -->
-        <section class="about-section" aria-labelledby="site-info-title">
-          <div class="about-section__head">
-            <h2 class="about-section__title" id="site-info-title">本站基本信息</h2>
-            <p class="about-section__sub">轻量、免费、免登录、持续折腾</p>
+        <section class="e-section" aria-labelledby="site-info-title">
+          <div class="e-section__head md-reveal">
+            <div class="e-section__title-wrap">
+              <span class="e-section__badge e-section__badge--warm" aria-hidden="true">⚡</span>
+              <h2 class="e-section__title" id="site-info-title">本站基本信息</h2>
+            </div>
+            <p class="e-section__sub">轻量 · 免费 · 免登录 · 持续折腾</p>
           </div>
 
-          <article class="glass-card glass-profile md-reveal">
-            <div class="glass-profile__media">
-              <img
-                class="glass-profile__avatar"
-                src="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/assets/avatar-160.jpg"
-                onerror="this.onerror=null;this.src='./assets/avatar-160.jpg'"
-                alt="Finch0714 头像"
-                width="96"
-                height="96"
-              />
-            </div>
-            <div class="glass-profile__body">
-              <div class="glass-profile__top">
-                <h3 class="glass-profile__name">Finch0714 的个人空间</h3>
-                <span class="glass-badge">海浪的声音平静了我的心灵</span>
-              </div>
-              <p class="glass-profile__desc">
+          <article class="e-overview md-reveal">
+            <div>
+              <h3 class="e-overview__title">Finch0714 的个人空间</h3>
+              <p class="e-overview__desc">
                 一个用来安放个人简介、博客随笔和自用小工具的地方。所有工具免费开放、打开即用，不追复杂框架，把速度、手感和有趣的细节留给每一次访问。
               </p>
-              <div class="glass-meta-grid">
-                <div class="glass-meta-item">
-                  <span class="glass-meta-item__label">主域名</span>
-                  <span class="glass-meta-item__value md-mono">finch.xn--0iv.gay</span>
-                </div>
-                <div class="glass-meta-item">
-                  <span class="glass-meta-item__label">站主</span>
-                  <span class="glass-meta-item__value">Finch（GitHub @Finch0714）</span>
-                </div>
-                <div class="glass-meta-item">
-                  <span class="glass-meta-item__label">前端托管</span>
-                  <span class="glass-meta-item__value">GitHub Pages · 原生三件套</span>
-                </div>
-                <div class="glass-meta-item">
-                  <span class="glass-meta-item__label">后端接入</span>
-                  <span class="glass-meta-item__value">IPv6 直连首选 · Tailscale 兜底</span>
-                </div>
+              <div class="e-overview__chips">
+                <span class="e-chip e-chip--coral">原生三件套</span>
+                <span class="e-chip e-chip--violet">IPv6 优先</span>
+                <span class="e-chip e-chip--lime">免费免登录</span>
+                <span class="e-chip e-chip--aqua">双主题视觉</span>
               </div>
             </div>
+
+            <dl class="e-meta-grid">
+              <div class="e-meta-tile">
+                <dt class="e-meta-tile__label">主域名</dt>
+                <dd class="e-meta-tile__value md-mono">finch.xn--0iv.gay</dd>
+              </div>
+              <div class="e-meta-tile">
+                <dt class="e-meta-tile__label">站主</dt>
+                <dd class="e-meta-tile__value">Finch（GitHub @Finch0714）</dd>
+              </div>
+              <div class="e-meta-tile">
+                <dt class="e-meta-tile__label">前端托管</dt>
+                <dd class="e-meta-tile__value">GitHub Pages · 原生三件套</dd>
+              </div>
+              <div class="e-meta-tile">
+                <dt class="e-meta-tile__label">后端接入</dt>
+                <dd class="e-meta-tile__value">IPv6 直连首选 · Tailscale 兜底</dd>
+              </div>
+            </dl>
           </article>
 
-          <div class="glass-grid glass-grid--info" style="margin-top: 1.2rem">
-            <article class="glass-card md-reveal">
-              <div class="glass-card__media">
+          <div class="e-grid e-grid--info">
+            <article class="e-card e-card--coral md-reveal">
+              <div class="e-card__media">
                 <img
                   src="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@c0e35b97e65ac19544a0e4dff0cf8ae85accf98d/assets/credits/site-frontend.svg"
                   onerror="this.onerror=null;this.src='./assets/credits/site-frontend.svg'"
@@ -118,19 +217,19 @@
                   decoding="async"
                 />
               </div>
-              <div class="glass-card__content">
-                <div class="glass-card__head">
-                  <h3 class="glass-card__title">原生静态前端</h3>
-                  <span class="glass-pill">极速加载</span>
+              <div class="e-card__body">
+                <div class="e-card__head">
+                  <h3 class="e-card__title">原生静态前端</h3>
+                  <span class="e-pill e-pill--coral">极速加载</span>
                 </div>
-                <p class="glass-card__desc">
+                <p class="e-card__desc">
                   全站采用原生 HTML、CSS 与 JavaScript 编写，配合自托管精简字体与按需加载，不依赖笨重构建栈也能保持丝滑体验。
                 </p>
               </div>
             </article>
 
-            <article class="glass-card md-reveal">
-              <div class="glass-card__media">
+            <article class="e-card e-card--violet md-reveal">
+              <div class="e-card__media">
                 <img
                   src="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@c0e35b97e65ac19544a0e4dff0cf8ae85accf98d/assets/credits/site-server.svg"
                   onerror="this.onerror=null;this.src='./assets/credits/site-server.svg'"
@@ -141,19 +240,19 @@
                   decoding="async"
                 />
               </div>
-              <div class="glass-card__content">
-                <div class="glass-card__head">
-                  <h3 class="glass-card__title">家庭主机与双线选路</h3>
-                  <span class="glass-pill">N1 · Armbian</span>
+              <div class="e-card__body">
+                <div class="e-card__head">
+                  <h3 class="e-card__title">家庭主机与双线选路</h3>
+                  <span class="e-pill e-pill--violet">N1 · Armbian</span>
                 </div>
-                <p class="glass-card__desc">
+                <p class="e-card__desc">
                   服务器状态、自建访客统计、私密信件与聊天服务由家中 Phicomm N1 承载；进站自动探测 IPv6 直连，不通时无缝切往 Tailscale Funnel。
                 </p>
               </div>
             </article>
 
-            <article class="glass-card md-reveal">
-              <div class="glass-card__media">
+            <article class="e-card e-card--aqua md-reveal">
+              <div class="e-card__media">
                 <img
                   src="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@c0e35b97e65ac19544a0e4dff0cf8ae85accf98d/assets/credits/site-companion.svg"
                   onerror="this.onerror=null;this.src='./assets/credits/site-companion.svg'"
@@ -164,12 +263,12 @@
                   decoding="async"
                 />
               </div>
-              <div class="glass-card__content">
-                <div class="glass-card__head">
-                  <h3 class="glass-card__title">博客与 Pearl 陪伴</h3>
-                  <span class="glass-pill">Shadow DOM</span>
+              <div class="e-card__body">
+                <div class="e-card__head">
+                  <h3 class="e-card__title">博客与 Pearl 陪伴</h3>
+                  <span class="e-pill e-pill--aqua">Shadow DOM</span>
                 </div>
-                <p class="glass-card__desc">
+                <p class="e-card__desc">
                   独立博客支持云端实时发文，页面里的珍珠白悬浮球 Pearl 则以原生 Shadow DOM 自由漂浮，陪你逛站、导览和聊天。
                 </p>
               </div>
@@ -178,15 +277,18 @@
         </section>
 
         <!-- 致谢名单 -->
-        <section class="about-section" aria-labelledby="credits-title">
-          <div class="about-section__head">
-            <h2 class="about-section__title" id="credits-title">致谢名单</h2>
-            <p class="about-section__sub">感谢以下服务与模型为本站提供的底层能力与创作助力</p>
+        <section class="e-section" aria-labelledby="credits-title">
+          <div class="e-section__head md-reveal">
+            <div class="e-section__title-wrap">
+              <span class="e-section__badge" aria-hidden="true">✨</span>
+              <h2 class="e-section__title" id="credits-title">致谢名单</h2>
+            </div>
+            <p class="e-section__sub">感谢以下服务与模型为本站提供的底层能力与创作助力</p>
           </div>
 
-          <div class="glass-grid glass-grid--credits">
-            <article class="glass-card md-reveal">
-              <div class="glass-card__media glass-card__media--logo">
+          <div class="e-grid e-grid--credits">
+            <article class="e-card e-card--aqua md-reveal">
+              <div class="e-card__media e-card__media--logo">
                 <img
                   src="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@c0e35b97e65ac19544a0e4dff0cf8ae85accf98d/assets/credits/dynv6-official.svg"
                   onerror="this.onerror=null;this.src='./assets/credits/dynv6-official.svg'"
@@ -195,29 +297,30 @@
                   decoding="async"
                 />
               </div>
-              <div class="glass-card__content">
-                <div class="glass-card__head">
-                  <h3 class="glass-card__title">Dynv6.net</h3>
-                  <span class="glass-pill">IPv6 DDNS</span>
+              <div class="e-card__body">
+                <div class="e-card__head">
+                  <h3 class="e-card__title">Dynv6.net</h3>
+                  <span class="e-pill e-pill--aqua">IPv6 DDNS</span>
                 </div>
-                <p class="glass-card__desc">
+                <p class="e-card__desc">
                   提供免费且可靠的 IPv6 动态域名解析服务，让家里不断变动前缀的宽带 IPv6 始终能通过固定域名稳定直连到 N1 小主机。
                 </p>
-                <div class="glass-card__foot">
-                  <span class="glass-card__tag">网络基础设施</span>
+                <div class="e-card__foot">
+                  <span class="e-card__tag">网络基础设施</span>
                   <a
-                    class="glass-card__link"
+                    class="e-card__link e-card__link--aqua"
                     href="https://dynv6.com/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    >访问官网 <span aria-hidden="true">↗</span></a
                   >
+                    访问官网 <span aria-hidden="true">↗</span>
+                  </a>
                 </div>
               </div>
             </article>
 
-            <article class="glass-card md-reveal">
-              <div class="glass-card__media">
+            <article class="e-card e-card--coral md-reveal">
+              <div class="e-card__media">
                 <img
                   src="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@c0e35b97e65ac19544a0e4dff0cf8ae85accf98d/assets/credits/openai-official.png"
                   onerror="this.onerror=null;this.src='./assets/credits/openai-official.png'"
@@ -228,29 +331,30 @@
                   decoding="async"
                 />
               </div>
-              <div class="glass-card__content">
-                <div class="glass-card__head">
-                  <h3 class="glass-card__title">GPT 6.2 Sol</h3>
-                  <span class="glass-pill">AI 协作</span>
+              <div class="e-card__body">
+                <div class="e-card__head">
+                  <h3 class="e-card__title">GPT 6.2 Sol</h3>
+                  <span class="e-pill e-pill--coral">AI 协作</span>
                 </div>
-                <p class="glass-card__desc">
+                <p class="e-card__desc">
                   在站点功能重构、交互细节打磨与复杂排错过程中提供了扎实的工程思路与代码协作，帮很多折腾的想法顺利落地。
                 </p>
-                <div class="glass-card__foot">
-                  <span class="glass-card__tag">OpenAI 模型支持</span>
+                <div class="e-card__foot">
+                  <span class="e-card__tag">OpenAI 模型支持</span>
                   <a
-                    class="glass-card__link"
+                    class="e-card__link"
                     href="https://openai.com/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    >了解更多 <span aria-hidden="true">↗</span></a
                   >
+                    了解更多 <span aria-hidden="true">↗</span>
+                  </a>
                 </div>
               </div>
             </article>
 
-            <article class="glass-card md-reveal">
-              <div class="glass-card__media glass-card__media--logo">
+            <article class="e-card e-card--violet md-reveal">
+              <div class="e-card__media e-card__media--logo">
                 <img
                   src="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@c0e35b97e65ac19544a0e4dff0cf8ae85accf98d/assets/credits/gemini-official.png"
                   onerror="this.onerror=null;this.src='./assets/credits/gemini-official.png'"
@@ -261,29 +365,30 @@
                   decoding="async"
                 />
               </div>
-              <div class="glass-card__content">
-                <div class="glass-card__head">
-                  <h3 class="glass-card__title">Gemini 4 Neon</h3>
-                  <span class="glass-pill">AI 协作</span>
+              <div class="e-card__body">
+                <div class="e-card__head">
+                  <h3 class="e-card__title">Gemini 4 Neon</h3>
+                  <span class="e-pill e-pill--violet">AI 协作</span>
                 </div>
-                <p class="glass-card__desc">
+                <p class="e-card__desc">
                   在界面设计、视觉质感优化与前后端联调中带来灵动创意与高效协助，让这座个人小站越来越有自己的风格。
                 </p>
-                <div class="glass-card__foot">
-                  <span class="glass-card__tag">Google DeepMind 模型支持</span>
+                <div class="e-card__foot">
+                  <span class="e-card__tag">Google DeepMind 模型支持</span>
                   <a
-                    class="glass-card__link"
+                    class="e-card__link e-card__link--violet"
                     href="https://deepmind.google/technologies/gemini/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    >了解更多 <span aria-hidden="true">↗</span></a
                   >
+                    了解更多 <span aria-hidden="true">↗</span>
+                  </a>
                 </div>
               </div>
             </article>
 
-            <article class="glass-card md-reveal">
-              <div class="glass-card__media">
+            <article class="e-card e-card--coral md-reveal">
+              <div class="e-card__media">
                 <img
                   src="https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@c0e35b97e65ac19544a0e4dff0cf8ae85accf98d/assets/credits/sanity-official.png"
                   onerror="this.onerror=null;this.src='./assets/credits/sanity-official.png'"
@@ -294,34 +399,39 @@
                   decoding="async"
                 />
               </div>
-              <div class="glass-card__content">
-                <div class="glass-card__head">
-                  <h3 class="glass-card__title">Sanity.io</h3>
-                  <span class="glass-pill">Headless CMS</span>
+              <div class="e-card__body">
+                <div class="e-card__head">
+                  <h3 class="e-card__title">Sanity.io</h3>
+                  <span class="e-pill e-pill--lime">Headless CMS</span>
                 </div>
-                <p class="glass-card__desc">
+                <p class="e-card__desc">
                   为本站博客提供云端写作后台与高速内容分发接口，让纯静态托管的个人网站也能随时写文章、配插图并实时发布。
                 </p>
-                <div class="glass-card__foot">
-                  <span class="glass-card__tag">内容驱动</span>
+                <div class="e-card__foot">
+                  <span class="e-card__tag">内容驱动</span>
                   <a
-                    class="glass-card__link"
+                    class="e-card__link e-card__link--lime"
                     href="https://www.sanity.io/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    >访问官网 <span aria-hidden="true">↗</span></a
                   >
+                    访问官网 <span aria-hidden="true">↗</span>
+                  </a>
                 </div>
               </div>
             </article>
           </div>
         </section>
 
-        <footer class="glass-card about-foot-note md-reveal">
-          <p>© <span id="about-year"></span> Finch0714 · 保持好奇，继续折腾。</p>
-          <div class="about-foot-note__actions">
-            <a class="md-btn md-btn--tonal md-ripple" href="./home.html">回到主页</a>
-            <a class="md-btn md-btn--outlined md-ripple" href="./blog.html">去看看博客</a>
+        <!-- 底部 Expressive 横幅 -->
+        <footer class="e-footer md-reveal">
+          <div class="e-footer__copy">
+            <p class="e-footer__title">© <span id="about-year"></span> Finch0714</p>
+            <p class="e-footer__sub">保持好奇，继续折腾。</p>
+          </div>
+          <div class="e-btn-group">
+            <a class="e-btn e-btn--primary md-ripple" href="./home.html">回到主页</a>
+            <a class="e-btn e-btn--surface md-ripple" href="./blog.html">去看看博客</a>
           </div>
         </footer>
       </div>
@@ -331,7 +441,55 @@
     <script src="./assets/site.js"></script>
     <script src="./assets/nav.js"></script>
     <script>
-      document.getElementById("about-year").textContent = new Date().getFullYear();
+      (function () {
+        var yearEl = document.getElementById("about-year");
+        if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+        var root = document.documentElement;
+        var buttons = document.querySelectorAll("[data-set-theme]");
+
+        function syncButtons(theme) {
+          buttons.forEach(function (btn) {
+            btn.setAttribute("aria-pressed", btn.getAttribute("data-set-theme") === theme ? "true" : "false");
+          });
+        }
+
+        function applyTheme(theme, persist) {
+          root.setAttribute("data-theme", theme);
+          syncButtons(theme);
+          if (persist) {
+            try {
+              localStorage.setItem("about-md3e-theme", theme);
+            } catch (e) {}
+          }
+        }
+
+        syncButtons(root.getAttribute("data-theme") || "light");
+
+        buttons.forEach(function (btn) {
+          btn.addEventListener("click", function (ev) {
+            var target = btn.getAttribute("data-set-theme");
+            if (window.MD && typeof window.MD.setTheme === "function") {
+              window.MD.setTheme(target, ev);
+            } else {
+              applyTheme(target, true);
+            }
+          });
+        });
+
+        if (window.matchMedia) {
+          var mq = window.matchMedia("(prefers-color-scheme: dark)");
+          var onMediaChange = function (e) {
+            try {
+              if (localStorage.getItem("about-md3e-theme")) return;
+            } catch (err) {}
+            applyTheme(e.matches ? "dark" : "light", false);
+          };
+          if (mq.addEventListener) {
+            mq.addEventListener("change", onMediaChange);
+          }
+        }
+      })();
     </script>
   </body>
 </html>

@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-site-theme="dark" lang="zh-CN">
+<html data-theme="light" lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -294,6 +294,20 @@
     <link rel="stylesheet" href="./assets/theme.css" />
     <script defer src="./assets/click-effects.js"></script>
     <script src="./assets/legacy-webview-notice.js" defer></script>
+    <script>(function(){var m="light";try{var s=localStorage.getItem("about-md3e-theme");if(s==="light"||s==="dark")m=s;else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)m="dark";}catch(e){}document.documentElement.setAttribute("data-theme",m);document.documentElement.setAttribute("data-site-theme",m);})();</script>
+    <style>
+      .md-hero {
+        padding: clamp(24px, 4vw, 40px);
+        border-radius: var(--e-radius-xl) var(--e-radius-md) var(--e-radius-xl) var(--e-radius-md);
+        background: var(--e-tertiary-container);
+        color: var(--e-on-tertiary-container);
+        box-shadow: var(--e-shadow-md);
+        margin-bottom: 24px;
+      }
+      .md-hero__title, .md-hero__desc { color: var(--e-on-tertiary-container); }
+      #capture-area, .board-side { border-radius: 26px; box-shadow: var(--e-shadow-md); }
+      .pool-container { border-radius: 26px; border: 2px dashed var(--e-primary); background: var(--e-surface-low); }
+    </style>
   </head>
 
   <body>
@@ -323,7 +337,8 @@
             accept="image/*"
             onchange="handleFiles(this.files)"
           />
-          <button
+          <div class="e-split e-split--tonal"><button class="e-split__main md-ripple btn-download" type="button" onclick="downloadRank()">⬇ 保存高清图</button><button class="e-split__toggle" type="button" aria-label="更多排行操作" aria-expanded="false" aria-haspopup="menu"><span class="e-split__caret" aria-hidden="true">▾</span></button><div class="e-split__menu" role="menu"><button class="e-split__item" type="button" role="menuitem" onclick="document.getElementById('desc-font').value='site';document.getElementById('desc-font').dispatchEvent(new Event('change'));MD.toast&&MD.toast('已切换：霞鹜文楷字体')">🖋️ 使用霞鹜文楷字体</button><button class="e-split__item" type="button" role="menuitem" onclick="document.getElementById('desc-font').value='system';document.getElementById('desc-font').dispatchEvent(new Event('change'));MD.toast&&MD.toast('已切换：系统默认字体')">🔤 使用系统默认字体</button><button class="e-split__item" type="button" role="menuitem" onclick="document.getElementById('pool').innerHTML='';MD.toast&&MD.toast('已清空待分配区')">🧹 清空待分配区</button></div></div>
+          <button hidden
             class="md-btn md-btn--tonal md-btn--lg md-ripple btn-download"
             onclick="downloadRank()"
           >

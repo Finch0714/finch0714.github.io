@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html data-theme="light" lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -653,8 +653,71 @@
     </style>
     <script defer src="./assets/click-effects.js"></script>
     <script src="./assets/legacy-webview-notice.js" defer></script>
+    <script>(function(){var m="light";try{var s=localStorage.getItem("about-md3e-theme");if(s==="light"||s==="dark")m=s;else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)m="dark";}catch(e){}document.documentElement.setAttribute("data-theme",m);document.documentElement.setAttribute("data-site-theme",m);})();</script>
+    <style>
+      /* MD3 Expressive 双主题适配：保留 Person of Interest 3D 监控入场交互 */
+      html[data-theme="light"] {
+        --poi-bg: var(--e-bg);
+        --poi-surface: rgba(251, 248, 244, 0.9);
+        --poi-yellow: #5c4bc4;
+        --poi-red: #c64b32;
+        --poi-red-dim: rgba(198, 75, 50, 0.24);
+        --poi-ink: #251d20;
+        --poi-muted: #786a70;
+        --poi-line: #d9ccc2;
+      }
+      html[data-theme="dark"] {
+        --poi-bg: var(--e-bg);
+        --poi-surface: rgba(27, 21, 37, 0.86);
+        --poi-yellow: #ceff4d;
+        --poi-red: #ff7a59;
+        --poi-red-dim: rgba(255, 122, 89, 0.34);
+        --poi-ink: #faf2f8;
+        --poi-muted: #aa96ab;
+        --poi-line: #3c304f;
+      }
+      body {
+        background-color: var(--e-bg);
+        background-image:
+          radial-gradient(48rem 36rem at 12% 10%, var(--e-primary-glow), transparent 62%),
+          radial-gradient(44rem 34rem at 88% 14%, var(--e-secondary-glow), transparent 62%),
+          radial-gradient(40rem 32rem at 78% 86%, var(--e-tertiary-glow), transparent 64%),
+          linear-gradient(var(--e-stripe-bg) 1px, transparent 1px),
+          linear-gradient(90deg, var(--e-stripe-bg) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+      }
+      html[data-theme="light"] body::before { opacity: 0.14; }
+      .hud-layer { color: var(--e-ink-variant); }
+      .machine-card {
+        border-radius: 34px 24px 40px 24px;
+        border: 1.5px solid var(--poi-line);
+        box-shadow: var(--e-shadow-lg);
+      }
+      .card-tick { display: none; }
+      .id-name { color: var(--poi-ink); text-shadow: none; font-weight: 900; }
+      .telemetry-val { color: var(--poi-ink); }
+      .target-main { background: var(--e-surface); border-radius: 999px; padding: 2px 10px; }
+      .badge-safe { border-radius: 999px; color: var(--e-on-primary); }
+      #init-btn {
+        border-radius: 999px;
+        border-width: 1.5px;
+        color: var(--poi-ink);
+        background: var(--e-primary-container);
+        border-color: var(--poi-red);
+        transition: transform 280ms var(--e-spring), border-radius 280ms var(--e-spring), color 180ms ease;
+      }
+      #init-btn:hover, #init-btn:focus-visible { color: var(--e-on-primary); }
+      #init-btn:hover .btn-key, #init-btn:focus-visible .btn-key { color: var(--e-on-primary); border-color: currentColor; }
+      #init-btn:active { border-radius: 14px; }
+      .btn-key { border-color: var(--poi-line); color: var(--poi-muted); border-radius: 6px; }
+      .bar-track { border-radius: 999px; background: var(--e-surface-high); }
+    </style>
   </head>
   <body>
+    <button class="e-float-theme" id="e-theme-btn" type="button" aria-label="切换亮色或暗色视觉">
+      <span id="e-theme-label">霓虹暗色</span>
+    </button>
+    <script>(function(){var b=document.getElementById("e-theme-btn"),l=document.getElementById("e-theme-label");function s(m){document.documentElement.setAttribute("data-theme",m);document.documentElement.setAttribute("data-site-theme",m);l.textContent=m==="dark"?"☀ 活力亮色":"☾ 霓虹暗色";}s(document.documentElement.getAttribute("data-theme")||"light");b.addEventListener("click",function(){var n=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";try{localStorage.setItem("about-md3e-theme",n);}catch(e){}s(n);});})();</script>
     <div class="hud-layer" aria-hidden="true">
       <div class="hud-corner hud-tl">
         <div class="hud-row">

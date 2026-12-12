@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-site-theme="dark" lang="zh-CN">
+<html data-theme="light" lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -27,6 +27,7 @@
     </script>
     <script defer src="./assets/click-effects.js"></script>
     <script src="./assets/legacy-webview-notice.js" defer></script>
+    <script>(function(){var m="light";try{var s=localStorage.getItem("about-md3e-theme");if(s==="light"||s==="dark")m=s;else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)m="dark";}catch(e){}document.documentElement.setAttribute("data-theme",m);document.documentElement.setAttribute("data-site-theme",m);})();</script>
   </head>
   <body class="blog-editorial">
     <main class="md-page">
@@ -42,7 +43,7 @@
           <p class="blog-hero__desc">记录一些技术、生活，以及偶然产生的想法。</p>
         </header>
 
-        <section class="blog-app" id="blog-app" aria-live="polite"></section>
+        <section class="blog-app" id="blog-app" aria-live="polite"><div style="padding: 40px 0; display: flex; justify-content: center"><span class="e-loader-wrap"><span class="e-loader e-loader--contained" aria-hidden="true"><span class="e-loader__shape"></span></span><span>正在载入文章归档…</span></span></div></section>
       </div>
     </main>
 

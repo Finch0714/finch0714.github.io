@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-site-theme="dark" lang="zh-CN">
+<html data-theme="light" lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -28,6 +28,188 @@
     <link rel="stylesheet" href="./assets/theme.css" />
     <script defer src="./assets/click-effects.js"></script>
     <script src="./assets/legacy-webview-notice.js" defer></script>
+    <script>(function(){var m="light";try{var s=localStorage.getItem("about-md3e-theme");if(s==="light"||s==="dark")m=s;else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)m="dark";}catch(e){}document.documentElement.setAttribute("data-theme",m);document.documentElement.setAttribute("data-site-theme",m);})();</script>
+    <style>
+      .steam-hero {
+        padding: clamp(24px, 4vw, 42px);
+        border-radius: var(--e-radius-xl) var(--e-radius-md) var(--e-radius-xl) var(--e-radius-md);
+        background: var(--e-secondary-container);
+        color: var(--e-on-secondary-container);
+        box-shadow: var(--e-shadow-md);
+      }
+      .steam-hero .md-hero__title,
+      .steam-hero .md-hero__desc,
+      .steam-hero .md-label { color: var(--e-on-secondary-container); }
+      .steam-hero__avatar {
+        border-radius: 34% 66% 52% 48% / 48% 42% 58% 52% !important;
+        border: 3px solid var(--e-primary);
+        box-shadow: 0 10px 24px var(--e-primary-glow);
+      }
+      .steam-stat {
+        padding: 12px 18px;
+        border-radius: 20px;
+        background: var(--e-surface);
+        color: var(--e-ink);
+        border: 1px solid var(--e-outline-variant);
+        box-shadow: var(--e-shadow-sm);
+      }
+      .steam-stat .md-label { color: var(--e-ink-muted); }
+      .steam-stat b { color: var(--e-primary); font-size: 1.25rem; }
+
+      /* ---------- 隐式主色调卡片进度条 ---------- */
+      .steam-game {
+        --game-h: 18;
+        --game-s: 62%;
+        --game-pct: 0%;
+        position: relative;
+        overflow: hidden;
+        padding: 15px 18px !important;
+        border-radius: 22px 22px 28px 22px !important;
+        isolation: isolate;
+        transition:
+          transform 340ms var(--e-spring),
+          border-color 220ms ease,
+          box-shadow 240ms ease;
+      }
+
+      .steam-game:hover {
+        transform: translateY(-3px);
+        border-color: hsl(var(--game-h) var(--game-s) 48% / 0.52);
+        box-shadow:
+          0 12px 28px hsl(var(--game-h) var(--game-s) 45% / 0.14),
+          var(--e-shadow-md);
+      }
+
+      /* 隐式背景填充：铺满卡片高度，宽度按对数比例映射游玩时长 */
+      .steam-game__fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: max(12%, var(--game-pct));
+        z-index: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          90deg,
+          hsl(var(--game-h) var(--game-s) 54% / 0.11) 0%,
+          hsl(var(--game-h) var(--game-s) 54% / 0.2) 82%,
+          hsl(var(--game-h) var(--game-s) 48% / 0.27) 100%
+        );
+        border-right: 2px solid hsl(var(--game-h) var(--game-s) 46% / 0.45);
+        border-radius: 0 14px 14px 0;
+        transition:
+          width 820ms cubic-bezier(0.22, 1, 0.36, 1),
+          background 320ms ease,
+          border-color 320ms ease;
+      }
+
+      /* 100% 满格时去掉右边界线，融为一体 */
+      .steam-game.is-max .steam-game__fill {
+        border-right-color: transparent;
+        border-radius: 0;
+      }
+
+      /* 底部极细主色调高亮边线，进一步强化进度落点 */
+      .steam-game__fill::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: linear-gradient(
+          90deg,
+          hsl(var(--game-h) var(--game-s) 46% / 0.28),
+          hsl(var(--game-h) var(--game-s) 46% / 0.78)
+        );
+      }
+
+      html[data-theme="dark"] .steam-game__fill,
+      html[data-site-theme="dark"] .steam-game__fill {
+        background: linear-gradient(
+          90deg,
+          hsl(var(--game-h) var(--game-s) 58% / 0.13) 0%,
+          hsl(var(--game-h) var(--game-s) 58% / 0.24) 82%,
+          hsl(var(--game-h) var(--game-s) 62% / 0.33) 100%
+        );
+        border-right-color: hsl(var(--game-h) var(--game-s) 66% / 0.55);
+      }
+
+      html[data-theme="dark"] .steam-game__fill::after,
+      html[data-site-theme="dark"] .steam-game__fill::after {
+        background: linear-gradient(
+          90deg,
+          hsl(var(--game-h) var(--game-s) 64% / 0.38),
+          hsl(var(--game-h) var(--game-s) 68% / 0.92)
+        );
+      }
+
+      .steam-game__content {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-width: 0;
+      }
+
+      .steam-game__cover {
+        width: 128px;
+        height: 48px;
+        object-fit: cover;
+        border-radius: 10px;
+        flex-shrink: 0;
+        background: var(--e-surface-container);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+      }
+
+      .steam-game__info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .steam-game__name {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--e-ink);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .steam-game__hours {
+        flex-shrink: 0;
+        padding: 5px 12px;
+        border-radius: var(--e-pill);
+        background: hsl(var(--game-h) var(--game-s) 50% / 0.15);
+        color: hsl(var(--game-h) var(--game-s) 32%);
+        font-weight: 800;
+        font-size: 0.86rem;
+        white-space: nowrap;
+        border: 1px solid hsl(var(--game-h) var(--game-s) 46% / 0.24);
+        transition: background-color 280ms ease, color 280ms ease, border-color 280ms ease;
+      }
+
+      html[data-theme="dark"] .steam-game__hours,
+      html[data-site-theme="dark"] .steam-game__hours {
+        background: hsl(var(--game-h) var(--game-s) 62% / 0.2);
+        color: hsl(var(--game-h) var(--game-s) 82%);
+        border-color: hsl(var(--game-h) var(--game-s) 66% / 0.3);
+      }
+
+      @media (max-width: 520px) {
+        .steam-game__cover {
+          width: 96px;
+          height: 36px;
+        }
+        .steam-game__content {
+          gap: 12px;
+        }
+      }
+    </style>
   </head>
 
   <body>
@@ -83,7 +265,7 @@
           <div
             id="games-container"
             style="display: flex; flex-direction: column; gap: 12px"
-          ></div>
+          ><div class="md-card" style="padding: 32px; display: flex; justify-content: center"><span class="e-loader-wrap"><span class="e-loader e-loader--contained" aria-hidden="true"><span class="e-loader__shape"></span></span><span>正在加载 Steam 游戏库…</span></span></div></div>
         </section>
       </div>
 
@@ -189,6 +371,92 @@
             }),
           );
 
+          /* 从游戏封面提取主色调（按色相分桶 + 饱和度/亮度加权，避开死黑和死白） */
+          function rgbToHsl(r, g, b) {
+            r /= 255; g /= 255; b /= 255;
+            var max = Math.max(r, g, b), min = Math.min(r, g, b);
+            var h = 0, s = 0, l = (max + min) / 2;
+            if (max !== min) {
+              var d = max - min;
+              s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+              if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+              else if (max === g) h = (b - r) / d + 2;
+              else h = (r - g) / d + 4;
+              h *= 60;
+            }
+            return { h: h, s: s * 100, l: l * 100 };
+          }
+
+          function fallbackTone(key) {
+            var str = String(key || "");
+            var hash = 0;
+            for (var i = 0; i < str.length; i++) {
+              hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+            }
+            return { h: hash % 360, s: 56 };
+          }
+
+          var sampleCanvas = document.createElement("canvas");
+          sampleCanvas.width = 28;
+          sampleCanvas.height = 14;
+          var sampleCtx = sampleCanvas.getContext && sampleCanvas.getContext("2d", { willReadFrequently: true });
+
+          function applyCardTone(img) {
+            var card = img && img.closest ? img.closest(".steam-game") : null;
+            if (!card) return;
+            var tone = null;
+            if (sampleCtx && img.naturalWidth > 0 && img.naturalHeight > 0) {
+              try {
+                sampleCtx.clearRect(0, 0, 28, 14);
+                sampleCtx.drawImage(img, 0, 0, 28, 14);
+                var px = sampleCtx.getImageData(0, 0, 28, 14).data;
+                var bins = new Array(24);
+                var best = null;
+                var sumR = 0, sumG = 0, sumB = 0, sumW = 0;
+
+                for (var i = 0; i < px.length; i += 4) {
+                  if (px[i + 3] < 128) continue;
+                  var r = px[i], g = px[i + 1], b = px[i + 2];
+                  var hsl = rgbToHsl(r, g, b);
+                  var lumWeight = 1 - Math.abs(hsl.l - 50) / 52;
+                  if (lumWeight < 0.08) continue;
+                  sumR += r * lumWeight;
+                  sumG += g * lumWeight;
+                  sumB += b * lumWeight;
+                  sumW += lumWeight;
+                  if (hsl.s < 14 || hsl.l < 12 || hsl.l > 90) continue;
+                  var weight = Math.pow(hsl.s / 100, 1.35) * lumWeight;
+                  var idx = Math.floor(hsl.h / 15) % 24;
+                  if (!bins[idx]) bins[idx] = { w: 0, r: 0, g: 0, b: 0 };
+                  bins[idx].w += weight;
+                  bins[idx].r += r * weight;
+                  bins[idx].g += g * weight;
+                  bins[idx].b += b * weight;
+                  if (!best || bins[idx].w > best.w) best = bins[idx];
+                }
+
+                if (best && best.w > 0) {
+                  var dom = rgbToHsl(best.r / best.w, best.g / best.w, best.b / best.w);
+                  tone = {
+                    h: Math.round(dom.h),
+                    s: Math.round(Math.max(42, Math.min(78, dom.s))),
+                  };
+                } else if (sumW > 0) {
+                  var avg = rgbToHsl(sumR / sumW, sumG / sumW, sumB / sumW);
+                  tone = {
+                    h: Math.round(avg.h),
+                    s: Math.round(Math.max(22, Math.min(48, avg.s))),
+                  };
+                }
+              } catch (e) {
+                /* 跨域或 file:// 场景下 Canvas 受限时走兜底色调 */
+              }
+            }
+            if (!tone) tone = fallbackTone(img.getAttribute("data-appid") || img.alt);
+            card.style.setProperty("--game-h", String(tone.h));
+            card.style.setProperty("--game-s", tone.s + "%");
+          }
+
           /* 本地缓存不可用时先选该游戏确实存在的 Steam 图片。 */
           window.capsuleFallback = function (img) {
             if (retryLocalSteamImage(img)) return;
@@ -196,6 +464,7 @@
             var step = img.getAttribute("data-step") || "0";
             if (step === "0") {
               img.setAttribute("data-step", "1");
+              img.removeAttribute("crossorigin");
               var fallbackUrl = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/" +
                 (appid === "manual_01" ? "1091500" : appid) +
                 (appid === "3240220" ? "/header.jpg" : "/capsule_184x69.jpg");
@@ -208,36 +477,69 @@
             img.style.visibility = "hidden";
           };
 
+          var useCorsAttr = location.protocol !== "file:" ? ' crossorigin="anonymous"' : "";
+
+          var totalHours = games.reduce(function (sum, g) {
+            return sum + (Number(g.playtime) || 0);
+          }, 0);
+          var logDenom = maxTime > 0 ? Math.log1p(maxTime * 2) : 1;
+
           container.innerHTML = games
             .map(function (game) {
-              var progress = ((game.playtime / maxTime) * 100).toFixed(1);
+              var pt = Math.max(0, Number(game.playtime) || 0);
+              /* 使用对数比例缩放，避免单个超高时长游戏把其余游戏压成极窄细条 */
+              var pct = pt > 0 && logDenom > 0
+                ? Math.min(100, (Math.log1p(pt * 2) / logDenom) * 100)
+                : 0;
+              var progress = pct.toFixed(2);
+              var realShare = totalHours > 0 ? ((pt / totalHours) * 100).toFixed(1) : "0.0";
+              var isMax = pct >= 99.5;
               var iconUrl = steamImageUrl(game.icon, imageCache);
               var localIcon = iconUrl !== game.icon ? game.icon : "";
+              var initTone = fallbackTone(game.appid);
               return (
-                '<article class="md-card md-card--elevated md-reveal" style="padding:16px">' +
-                '<div class="md-row" style="gap:18px; flex-wrap:nowrap; align-items:center">' +
-                '<img src="' +
+                '<article class="md-card md-card--elevated md-reveal steam-game' +
+                (isMax ? " is-max" : "") +
+                '" title="游玩时长 ' + pt + ' h（占总时长 ' + realShare + '%，进度条采用对数视觉比例）"' +
+                ' data-pct="' + progress + '" style="--game-h:' + initTone.h + ';--game-s:' + initTone.s + '%;--game-pct:0%">' +
+                '<div class="steam-game__fill" aria-hidden="true"></div>' +
+                '<div class="steam-game__content">' +
+                '<img class="steam-game__cover" src="' +
                 esc(iconUrl) +
-                '" alt="" loading="lazy" data-step="0" data-appid="' + esc(game.appid) + '" ' +
+                '" alt="" loading="lazy"' + useCorsAttr + ' data-step="0" data-appid="' + esc(game.appid) + '" ' +
                 'data-local-src="' + esc(localIcon) + '" ' +
-                'style="width:128px; height:48px; object-fit:cover; border-radius:8px; flex-shrink:0; background:var(--md-surface-container)" ' +
                 'onerror="window.capsuleFallback&&capsuleFallback(this)">' +
-                '<div style="flex:1; min-width:0">' +
-                '<div class="md-row" style="justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:8px">' +
-                '<h3 class="md-subtitle" style="margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">' +
+                '<div class="steam-game__info">' +
+                '<h3 class="steam-game__name">' +
                 esc(game.name) +
                 "</h3>" +
-                '<span class="md-mono" style="color:var(--md-primary-dark); font-weight:700; white-space:nowrap; font-size:0.875rem">' +
+                '<span class="md-mono steam-game__hours">' +
                 game.playtime +
                 " h</span>" +
-                "</div>" +
-                '<div class="md-progress"><div class="md-progress__fill" style="width:' +
-                progress +
-                '%"></div></div>' +
                 "</div></div></article>"
               );
             })
             .join("");
+
+          /* 绑定封面加载完成事件，动态提取每个游戏的主色调 */
+          container.querySelectorAll(".steam-game__cover").forEach(function (img) {
+            if (img.complete && img.naturalWidth > 0) {
+              applyCardTone(img);
+            } else {
+              img.addEventListener("load", function () {
+                applyCardTone(img);
+              });
+            }
+          });
+
+          /* 下一帧触发隐式进度条弹性展开 */
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              container.querySelectorAll(".steam-game").forEach(function (card) {
+                card.style.setProperty("--game-pct", card.getAttribute("data-pct") + "%");
+              });
+            });
+          });
 
           /* 卡片是异步渲染的，渲染完再登记入场动画 */
           MD.reveal(container);

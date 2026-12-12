@@ -510,7 +510,7 @@
     root.innerHTML =
       '<div class="blog-frame blog-state">' +
       '<p class="blog-kicker">[ LOADING ]</p>' +
-      "<h2>正在连接博客内容…</h2>" +
+      '<div style="margin: 14px 0 8px"><span class="e-loader-wrap"><span class="e-loader e-loader--contained" aria-hidden="true"><span class="e-loader__shape"></span></span><h2 style="margin:0">正在连接博客内容…</h2></span></div>' +
       "<p>正在从 Sanity 读取最新文章归档。</p>" +
       "</div>";
   }
@@ -642,7 +642,7 @@
     });
 
     var tagsHtml = tags.length
-      ? '<div class="blog-archive__tags">' +
+      ? '<div class="blog-archive__tags e-btn-group" role="group" aria-label="按标签筛选">' +
         '<button type="button" class="blog-tag-btn' + (!state.activeTag ? " is-active" : "") + '" data-tag="">ALL</button>' +
         tags
           .map(function (t) {
@@ -754,7 +754,7 @@
         '<article class="blog-frame blog-reader" id="blog-reader">' +
         '<div class="blog-pane__head">' +
         '<div class="blog-cmd"><span class="blog-cmd__host">finch@home:~</span> $ cat <span class="blog-cmd__file">' + esc(slugFileName(activePost)) + "</span></div>" +
-        '<button type="button" class="blog-copy-link" id="blog-copy-link" title="复制文章链接" aria-label="复制文章链接">↗</button>' +
+        '<div class="e-split e-split--sm e-split--tonal"><button type="button" class="e-split__main" id="blog-copy-link" title="复制文章链接" aria-label="复制文章链接">↗ 复制链接</button><button type="button" class="e-split__toggle" aria-label="更多阅读操作" aria-expanded="false" aria-haspopup="menu"><span class="e-split__caret" aria-hidden="true">▾</span></button><div class="e-split__menu" role="menu" style="left:auto;right:0;transform-origin:top right"><button type="button" class="e-split__item" role="menuitem" onclick="window.scrollTo({top:0,behavior:\'smooth\'})">⬆ 回到页面顶部</button><a class="e-split__item" href="./home.html#features" role="menuitem">🧰 探索小工具</a></div></div>' +
         "</div>" +
         '<div class="blog-reader__body">' +
         '<p class="blog-article__num">[ ARTICLE / ' + articleNo + " ]</p>" +
@@ -828,8 +828,8 @@
           encodeURIComponent(activePost.slug);
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(shareUrl).then(function () {
-            copyLinkBtn.textContent = "COPIED";
-            setTimeout(function () { copyLinkBtn.textContent = "↗"; }, 1400);
+            copyLinkBtn.textContent = "✓ 已复制"; if (window.MD && MD.toast) MD.toast("已复制文章链接");
+            setTimeout(function () { copyLinkBtn.textContent = "↗ 复制链接"; }, 1400);
           }).catch(function () {});
         }
       });

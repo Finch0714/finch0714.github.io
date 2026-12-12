@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-site-theme="dark" lang="zh-CN">
+<html data-theme="light" lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -30,6 +30,23 @@
     <link rel="stylesheet" href="./assets/theme.css" />
     <script defer src="./assets/click-effects.js"></script>
     <script src="./assets/legacy-webview-notice.js" defer></script>
+    <script>(function(){var m="light";try{var s=localStorage.getItem("about-md3e-theme");if(s==="light"||s==="dark")m=s;else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)m="dark";}catch(e){}document.documentElement.setAttribute("data-theme",m);document.documentElement.setAttribute("data-site-theme",m);})();</script>
+    <style>
+      .md-hero {
+        padding: clamp(24px, 4vw, 40px);
+        border-radius: var(--e-radius-xl) var(--e-radius-md) var(--e-radius-xl) var(--e-radius-md);
+        background: var(--e-quaternary-container);
+        color: var(--e-on-quaternary-container);
+        box-shadow: var(--e-shadow-md);
+      }
+      .md-hero__title, .md-hero__desc { color: var(--e-on-quaternary-container); }
+      #server_display > div {
+        border-radius: 20px !important;
+        border: 1px solid var(--e-outline-variant);
+        background: var(--e-surface-low) !important;
+      }
+      #mc_online, #mc_players, #mc_ver { color: var(--e-primary); font-size: 1.1rem; }
+    </style>
   </head>
 
   <body>
@@ -71,9 +88,17 @@
               开始查询
             </button>
           </div>
-          <p class="md-body" style="margin: 14px 0 0; font-size: 0.8125rem">
-            示例：<span class="md-mono">play.example.com</span> ·
-            <span class="md-mono">Notch</span>
+          <p class="md-body" style="margin: 14px 0 0; font-size: 0.8125rem; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+            <span class="md-label">一键试试：</span>
+            <span class="e-btn-group" role="group" aria-label="快捷示例">
+              <button type="button" onclick="document.getElementById('mc_input').value='mc.hypixel.net';smartQuery()">mc.hypixel.net</button>
+              <button type="button" onclick="document.getElementById('mc_input').value='Notch';smartQuery()">Notch</button>
+              <button type="button" onclick="document.getElementById('mc_input').value='';document.getElementById('mc_input').focus()">清空</button>
+            </span>
+          </p>
+          <div id="mc_loading" style="display: none; margin-top: 16px"><span class="e-loader-wrap"><span class="e-loader e-loader--contained e-loader--sm" aria-hidden="true"><span class="e-loader__shape"></span></span><span>正在向 Mojang / MCStatus 查询…</span></span></div>
+            <!-- 快捷示例已在上方按钮组展示 -->
+            <span class="md-mono" hidden>Notch</span>
           </p>
         </section>
 
@@ -269,7 +294,7 @@
 
         resultBox.style.display = "block";
         btn.disabled = true;
-        btn.textContent = "查询中...";
+        btn.textContent = "查询中..."; var ml = document.getElementById("mc_loading"); if (ml) ml.style.display = "block";
 
         try {
           if (val.indexOf(".") !== -1) {
@@ -340,7 +365,7 @@
           setResult("查询出错", "接口暂时不可用，请稍后重试");
         } finally {
           btn.disabled = false;
-          btn.textContent = "开始查询";
+          btn.textContent = "开始查询"; var ml = document.getElementById("mc_loading"); if (ml) ml.style.display = "none";
         }
       }
 

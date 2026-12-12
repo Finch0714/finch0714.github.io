@@ -30,6 +30,7 @@
     <link rel="stylesheet" href="./assets/theme.css" />
     <script defer src="./assets/click-effects.js"></script>
     <script src="./assets/legacy-webview-notice.js" defer></script>
+    <script>(function(){var m="light";try{var s=localStorage.getItem("about-md3e-theme");if(s==="light"||s==="dark")m=s;else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)m="dark";}catch(e){}document.documentElement.setAttribute("data-theme",m);document.documentElement.setAttribute("data-site-theme",m);})();</script>
   </head>
 
   <body class="home-editorial">
@@ -43,10 +44,25 @@
             <h1 class="ed-title" id="intro-title">你好，我是<em><span class="rainbow"><span class="rainbow__glow" aria-hidden="true"><span>Finch.</span></span><span class="rainbow__text">Finch.</span></span></em></h1>
             <p class="ed-intro">一个热衷于终身学习和影视、游戏的探索者。这里放着我平时写给自己用的小工具，全部免费、免登录、打开就能用。</p>
             <div class="ed-actions">
-              <a class="ed-button" href="#features">探索小工具 <span aria-hidden="true">↗</span></a>
+              <div class="e-split">
+                <a class="e-split__main" href="#features">探索小工具 <span aria-hidden="true">↗</span></a>
+                <button class="e-split__toggle" type="button" aria-label="快捷直达常用工具" aria-expanded="false" aria-haspopup="menu"><span class="e-split__caret" aria-hidden="true">▾</span></button>
+                <div class="e-split__menu" role="menu">
+                  <a class="e-split__item" href="./mcquery.html" role="menuitem">⛏️ MC 智能查询</a>
+                  <a class="e-split__item" href="./steaminfo.html" role="menuitem">🎮 Steam 游戏库</a>
+                  <a class="e-split__item" href="./status.html" role="menuitem">🖥️ 家庭服务器状态</a>
+                  <a class="e-split__item" href="./cps.html" role="menuitem">⚡ 点击速度 CPS</a>
+                  <a class="e-split__item" href="./rank.html" role="menuitem">🏆 夯到拉排行生成器</a>
+                  <a class="e-split__item" href="./startpage.html" role="menuitem">🧭 浏览器起始页</a>
+                </div>
+              </div>
               <button class="ed-button ed-button--plain" type="button" onclick="MD.open('contact-dialog')">获取联系方式 <span aria-hidden="true">＋</span></button>
             </div>
-            <a class="ed-social" href="https://space.bilibili.com/2066563707" target="_blank" rel="noopener">我的 Bilibili <span aria-hidden="true">↗</span></a>
+            <div class="e-btn-group" style="margin-top: 18px" role="group" aria-label="快捷链接">
+              <a href="https://space.bilibili.com/2066563707" target="_blank" rel="noopener">Bilibili ↗</a>
+              <a href="./changelog.html">更新日志</a>
+              <a href="./about.html">关于本站</a>
+            </div>
           </div>
           <figure class="ed-terminal ed-frame" style="margin: 0" aria-label="终端点阵画">
             <div class="ed-terminal__bar ed-kicker"><span>[ FINCH / PERSONAL TERMINAL ]</span><span aria-hidden="true">↗</span></div>
@@ -84,7 +100,7 @@
               <span class="ed-kicker">[ 每日一言 ]</span><h2>随手换一句</h2>
               <button class="md-icon-btn" type="button" onclick="fetchHitokoto()" aria-label="换一句" title="换一句">↻</button>
             </div>
-            <p id="hitokoto_text" aria-live="polite">加载中...</p>
+            <p id="hitokoto_text" aria-live="polite"><span class="e-loader-wrap"><span class="e-loader e-loader--contained e-loader--sm" aria-hidden="true"><span class="e-loader__shape"></span></span><span>正在撷取一言…</span></span></p>
             <p id="hitokoto_from" class="ed-kicker"></p>
           </article>
         </section>

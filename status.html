@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-site-theme="dark" lang="zh-CN">
+<html data-theme="light" lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -515,6 +515,46 @@
     <link rel="stylesheet" href="./assets/theme.css" />
     <script defer src="./assets/click-effects.js"></script>
     <script src="./assets/legacy-webview-notice.js" defer></script>
+    <script>(function(){var m="light";try{var s=localStorage.getItem("about-md3e-theme");if(s==="light"||s==="dark")m=s;else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)m="dark";}catch(e){}document.documentElement.setAttribute("data-theme",m);document.documentElement.setAttribute("data-site-theme",m);})();</script>
+    <style>
+      .md-hero {
+        padding: clamp(24px, 4vw, 42px);
+        border-radius: var(--e-radius-xl) var(--e-radius-md) var(--e-radius-xl) var(--e-radius-md);
+        background: var(--e-secondary-container);
+        color: var(--e-on-secondary-container);
+        box-shadow: var(--e-shadow-md);
+        margin-bottom: 24px;
+      }
+      .md-hero__title, .md-hero__desc { color: var(--e-on-secondary-container); }
+      .status-stat {
+        padding: 12px 18px;
+        border-radius: 20px;
+        background: var(--e-surface);
+        color: var(--e-ink);
+        border: 1px solid var(--e-outline-variant);
+        box-shadow: var(--e-shadow-sm);
+      }
+      .status-stat b { color: var(--e-primary); }
+      .status-rail__btn {
+        border-radius: 999px;
+        background: var(--e-surface);
+        border: 1.5px solid var(--e-outline-variant);
+        transition: transform 280ms var(--e-spring), border-radius 280ms var(--e-spring), background-color 180ms ease;
+      }
+      .status-rail__btn.is-active {
+        background: var(--e-primary);
+        border-color: transparent;
+        color: var(--e-on-primary);
+        box-shadow: 0 8px 20px var(--e-primary-glow);
+      }
+      .container-chip {
+        border-radius: 999px;
+        background: var(--e-quaternary-container);
+        color: var(--e-on-quaternary-container);
+        border-color: transparent;
+        font-weight: 750;
+      }
+    </style>
   </head>
 
   <body>
@@ -547,11 +587,21 @@
           <div class="status-actions">
             <button
               class="md-btn md-btn--filled md-ripple"
-              id="refresh-btn"
+              id="refresh-btn-legacy" hidden
               type="button"
             >
               刷新
             </button>
+            <div class="e-split e-split--sm">
+              <button class="e-split__main md-ripple" id="refresh-btn" type="button">刷新状态</button>
+              <button class="e-split__toggle" type="button" aria-label="更多状态操作" aria-expanded="false" aria-haspopup="menu"><span class="e-split__caret" aria-hidden="true">▾</span></button>
+              <div class="e-split__menu" role="menu">
+                <button class="e-split__item" type="button" role="menuitem" onclick="selectTab('server')">🖥️ 切换到服务器信息</button>
+                <button class="e-split__item" type="button" role="menuitem" onclick="selectTab('astrbot')">🤖 切换到 AstrBot 信息</button>
+                <a class="e-split__item" href="./stats.html" role="menuitem">📊 查看全站访客统计</a>
+              </div>
+            </div>
+            <span class="e-loader e-loader--contained e-loader--sm" id="status-loader" aria-hidden="true" style="display: none"><span class="e-loader__shape"></span></span>
             <span class="md-label" id="fetch-state"></span>
           </div>
         </section>
@@ -1473,7 +1523,7 @@
         var dot = document.getElementById("live-dot");
         var liveText = document.getElementById("live-text");
 
-        btn.disabled = true;
+        btn.disabled = true; var sl = document.getElementById("status-loader"); if (sl) sl.style.display = "inline-grid";
         state.textContent = background ? "正在同步最新数据…" : "正在读取实时数据…";
         liveText.textContent = "连接中";
 
@@ -1525,7 +1575,7 @@
           renderAstrbot(null);
         } finally {
           clearTimeout(timer);
-          btn.disabled = false;
+          btn.disabled = false; var sl = document.getElementById("status-loader"); if (sl) sl.style.display = "none";
           busy = false;
         }
 

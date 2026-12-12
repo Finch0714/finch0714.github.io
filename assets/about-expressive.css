@@ -1,0 +1,1157 @@
+/* ==========================================================================
+   关于本站（about.html）—— Material Design 3 Expressive（高活力双主题）
+   亮色：Solar Pop（电光珊瑚 × 紫外蓝 × 酸柠绿 × 薄荷青）
+   暗色：Neon Midnight（霓虹橘红 × 极光紫 × 荧光柠 × 电光青）
+   特点：高饱和度 Tonal 色彩层级、Expressive 非对称圆角与形态形变、
+        弹簧物理曲线（Spring Motion）、Connected Button Group 与无缝双主题切换。
+   ========================================================================== */
+
+:root,
+html.about-expressive[data-theme="light"] {
+  color-scheme: light;
+
+  /* 表面色阶（Soft Warm Oatmeal Surface — 柔和护眼不刺眼） */
+  --e-bg: #f4eee8;
+  --e-surface: #fbf8f4;
+  --e-surface-low: #f0e8e0;
+  --e-surface-container: #e8ded4;
+  --e-surface-high: #dfd3c8;
+  --e-surface-highest: #d5c7ba;
+
+  /* 文字与轮廓 */
+  --e-ink: #251d20;
+  --e-ink-variant: #574b50;
+  --e-ink-muted: #786a70;
+  --e-outline: #928287;
+  --e-outline-variant: #d9ccc2;
+
+  /* 主题色：柔陶珊瑚红（Primary） */
+  --e-primary: #c64b32;
+  --e-on-primary: #fffaf7;
+  --e-primary-container: #f3dcd3;
+  --e-on-primary-container: #4a190e;
+  --e-primary-glow: rgba(198, 75, 50, 0.14);
+
+  /* 辅助色：柔雾电光紫（Secondary） */
+  --e-secondary: #5c4bc4;
+  --e-on-secondary: #ffffff;
+  --e-secondary-container: #e4e0f6;
+  --e-on-secondary-container: #241963;
+  --e-secondary-glow: rgba(92, 75, 196, 0.12);
+
+  /* 第三色：柔光抹茶绿（Tertiary） */
+  --e-tertiary: #4e6b1d;
+  --e-on-tertiary: #ffffff;
+  --e-tertiary-container: #dde8bc;
+  --e-on-tertiary-container: #223309;
+  --e-tertiary-glow: rgba(126, 160, 62, 0.14);
+
+  /* 第四活力色：柔雾青瓷绿（Quaternary） */
+  --e-quaternary: #1e736a;
+  --e-on-quaternary: #ffffff;
+  --e-quaternary-container: #cde7e2;
+  --e-on-quaternary-container: #0c332f;
+
+  /* 阴影与高光 */
+  --e-shadow-sm: 0 3px 12px rgba(68, 42, 32, 0.06);
+  --e-shadow-md: 0 10px 26px rgba(68, 42, 32, 0.09);
+  --e-shadow-lg: 0 18px 42px rgba(68, 42, 32, 0.13);
+  --e-appbar-bg: rgba(248, 243, 237, 0.86);
+  --e-media-stage: #f8f4ef;
+  --e-logo-stage: linear-gradient(145deg, #fbf8f4 0%, #efe7df 100%);
+  --e-click-color: #c64b32;
+
+  /* Expressive 形状与弹簧动效 */
+  --e-radius-xl: clamp(28px, 4.2vw, 48px);
+  --e-radius-lg: 28px;
+  --e-radius-md: 20px;
+  --e-radius-sm: 12px;
+  --e-radius-xs: 8px;
+  --e-pill: 999px;
+  --e-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --e-spring-soft: cubic-bezier(0.2, 1.32, 0.38, 1);
+  --e-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 映射到全站 md.css 变量，让顶栏/抽屉/下拉自动同步 */
+  --md-background: var(--e-bg);
+  --md-surface: var(--e-surface);
+  --md-surface-container: var(--e-surface-low);
+  --md-surface-variant: var(--e-surface-container);
+  --md-on-surface: var(--e-ink);
+  --md-on-surface-variant: var(--e-ink-variant);
+  --md-on-surface-muted: var(--e-ink-muted);
+  --md-primary: var(--e-primary);
+  --md-primary-dark: var(--e-primary);
+  --md-primary-light: var(--e-primary);
+  --md-primary-container: var(--e-primary-container);
+  --md-primary-soft: var(--e-primary-container);
+  --md-primary-tint: var(--e-surface-container);
+  --md-on-primary: var(--e-on-primary);
+  --md-outline: var(--e-outline);
+  --md-outline-variant: var(--e-outline-variant);
+
+  background: var(--e-bg);
+  color: var(--e-ink);
+}
+
+html.about-expressive[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* 表面色阶（Deep Cosmic Aubergine — 拒绝死灰） */
+  --e-bg: #120e19;
+  --e-surface: #1b1525;
+  --e-surface-low: #171221;
+  --e-surface-container: #221b2f;
+  --e-surface-high: #2d243d;
+  --e-surface-highest: #392e4d;
+
+  /* 文字与轮廓 */
+  --e-ink: #faf2f8;
+  --e-ink-variant: #d9c8d8;
+  --e-ink-muted: #aa96ab;
+  --e-outline: #7c6882;
+  --e-outline-variant: #3c304f;
+
+  /* 主题色：霓虹珊瑚橘（Primary） */
+  --e-primary: #ff7a59;
+  --e-on-primary: #3b0a00;
+  --e-primary-container: #661c0b;
+  --e-on-primary-container: #ffe0d6;
+  --e-primary-glow: rgba(255, 114, 76, 0.34);
+
+  /* 辅助色：极光电光紫（Secondary） */
+  --e-secondary: #c4b5fd;
+  --e-on-secondary: #1e0a66;
+  --e-secondary-container: #362282;
+  --e-on-secondary-container: #ede8ff;
+  --e-secondary-glow: rgba(154, 118, 255, 0.3);
+
+  /* 第三色：荧光酸柠绿（Tertiary） */
+  --e-tertiary: #ceff4d;
+  --e-on-tertiary: #192900;
+  --e-tertiary-container: #2d4500;
+  --e-on-tertiary-container: #e3ff99;
+  --e-tertiary-glow: rgba(206, 255, 77, 0.24);
+
+  /* 第四活力色：霓虹薄荷青（Quaternary） */
+  --e-quaternary: #5cf2e2;
+  --e-on-quaternary: #00332e;
+  --e-quaternary-container: #064a44;
+  --e-on-quaternary-container: #bafff6;
+
+  /* 阴影与高光 */
+  --e-shadow-sm: 0 4px 16px rgba(4, 2, 10, 0.34);
+  --e-shadow-md: 0 14px 34px rgba(4, 2, 10, 0.44);
+  --e-shadow-lg: 0 24px 56px rgba(4, 2, 10, 0.56);
+  --e-appbar-bg: rgba(18, 14, 25, 0.82);
+  --e-media-stage: #171221;
+  --e-logo-stage: radial-gradient(circle at 50% 45%, rgba(196, 181, 253, 0.16), rgba(23, 18, 33, 0.94) 76%);
+  --e-click-color: #ceff4d;
+}
+
+/* ---------- 全局背景氛围光晕 ---------- */
+html.about-expressive {
+  scroll-behavior: smooth;
+}
+
+body.about-expressive-page {
+  position: relative;
+  min-height: 100vh;
+  margin: 0;
+  background-color: var(--e-bg);
+  background-image:
+    radial-gradient(46rem 34rem at 6% 4%, var(--e-primary-glow), transparent 62%),
+    radial-gradient(42rem 32rem at 94% 12%, var(--e-secondary-glow), transparent 62%),
+    radial-gradient(38rem 30rem at 82% 84%, var(--e-tertiary-glow), transparent 64%);
+  background-attachment: fixed;
+  color: var(--e-ink);
+  transition: background-color 320ms var(--e-ease-out), color 320ms var(--e-ease-out);
+  overflow-x: clip;
+}
+
+body.about-expressive-page::before,
+body.about-expressive-page::after {
+  content: none;
+}
+
+/* ---------- 顶栏 / 抽屉 / 下拉同步 MD3 Expressive 视觉 ---------- */
+.about-expressive-page .md-appbar {
+  background: var(--e-appbar-bg);
+  border: 1.5px solid var(--e-outline-variant);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease,
+    box-shadow 260ms ease,
+    top 300ms var(--e-spring);
+}
+
+/* 兜底可见性：防止任何脚本延迟导致 .md-reveal 长时间停留在 opacity: 0 */
+@keyframes e-reveal-fallback {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+html.md-js .about-expressive-page .md-reveal:not(.is-visible) {
+  animation: e-reveal-fallback 0.42s var(--e-ease-out) 0.55s forwards;
+}
+
+.about-expressive-page .md-nav__link {
+  border-radius: var(--e-pill);
+  color: var(--e-ink-variant);
+  transition:
+    border-radius 320ms var(--e-spring),
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 240ms var(--e-spring);
+}
+
+.about-expressive-page .md-nav__link:hover {
+  background: var(--e-surface-container);
+  color: var(--e-ink);
+}
+
+.about-expressive-page .md-nav__link:active {
+  border-radius: var(--e-radius-sm);
+  transform: scale(0.95);
+}
+
+.about-expressive-page .md-nav__link.is-active,
+.about-expressive-page .md-drawer__link.is-active {
+  background: var(--e-primary-container);
+  color: var(--e-on-primary-container);
+  font-weight: 700;
+}
+
+.about-expressive-page .md-drawer,
+.about-expressive-page .md-dropdown__panel {
+  background: var(--e-surface);
+  border: 1px solid var(--e-outline-variant);
+  color: var(--e-ink);
+  box-shadow: var(--e-shadow-lg);
+}
+
+.about-expressive-page .md-readbar {
+  background: linear-gradient(90deg, var(--e-primary), var(--e-secondary), var(--e-tertiary));
+}
+
+.about-expressive-page :is(a, button, [role="button"]):focus-visible {
+  outline: 3px solid var(--e-primary);
+  outline-offset: 3px;
+}
+
+.about-expressive-page ::selection {
+  background: var(--e-tertiary-container);
+  color: var(--e-on-tertiary-container);
+}
+
+/* ---------- 点击特效（继承全站 click-effects.js） ---------- */
+.site-click-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 2147483647;
+  pointer-events: none;
+  user-select: none;
+}
+
+.site-click-symbol {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  color: var(--e-click-color);
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 20px;
+  line-height: 1;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  animation: site-click-float 720ms ease-out both;
+}
+
+@keyframes site-click-float {
+  0% { transform: translate(-50%, -50%) scale(0.65); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translate(-50%, calc(-50% - 44px)) scale(1.06); opacity: 0; }
+}
+
+/* ---------- 页面主容器 ---------- */
+.about-expressive-page .md-page {
+  padding-top: calc(var(--md-appbar-real, 68px) + clamp(18px, 3vw, 34px));
+  padding-bottom: clamp(48px, 7vw, 88px);
+}
+
+.about-shell {
+  width: min(1240px, calc(100% - clamp(24px, 6vw, 72px)));
+  margin-inline: auto;
+}
+
+/* ---------- 顶部 Expressive 状态条 + 亮/暗切换胶囊 ---------- */
+.expressive-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: clamp(14px, 2vw, 22px);
+}
+
+.expressive-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--e-pill);
+  background: var(--e-tertiary-container);
+  color: var(--e-on-tertiary-container);
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: var(--e-shadow-sm);
+}
+
+.expressive-eyebrow__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--e-primary);
+  box-shadow: 0 0 0 4px rgba(224, 58, 22, 0.2);
+  animation: e-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes e-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.28); opacity: 0.72; }
+}
+
+/* 双主题切换按钮（Expressive Tonal Toggle Pill） */
+.theme-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: var(--e-pill);
+  background: var(--e-surface-container);
+  border: 1px solid var(--e-outline-variant);
+  box-shadow: var(--e-shadow-sm);
+}
+
+.theme-switcher__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--e-pill);
+  background: transparent;
+  color: var(--e-ink-variant);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 220ms ease,
+    color 220ms ease,
+    border-radius 340ms var(--e-spring),
+    transform 260ms var(--e-spring);
+}
+
+.theme-switcher__btn:hover {
+  color: var(--e-ink);
+  background: var(--e-surface-high);
+}
+
+.theme-switcher__btn:active {
+  border-radius: var(--e-radius-sm);
+  transform: scale(0.94);
+}
+
+.theme-switcher__btn[aria-pressed="true"] {
+  background: var(--e-primary);
+  color: var(--e-on-primary);
+  box-shadow: 0 6px 16px var(--e-primary-glow);
+}
+
+.theme-switcher__ico {
+  display: inline-flex;
+  width: 17px;
+  height: 17px;
+}
+
+/* ---------- Hero Bento（双块非对称高活力开屏） ---------- */
+.e-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.e-hero__main {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(18px, 2.4vw, 26px);
+  padding: clamp(28px, 4.6vw, 56px);
+  min-height: clamp(320px, 34vw, 430px);
+  border-radius: var(--e-radius-xl) var(--e-radius-md) var(--e-radius-md) var(--e-radius-xl);
+  background: var(--e-primary-container);
+  color: var(--e-on-primary-container);
+  box-shadow: var(--e-shadow-md);
+  isolation: isolate;
+}
+
+/* 装饰性 Expressive 几何光斑 */
+.e-hero__shape-deco {
+  position: absolute;
+  right: -36px;
+  top: -36px;
+  width: clamp(160px, 22vw, 250px);
+  height: clamp(160px, 22vw, 250px);
+  color: var(--e-primary);
+  opacity: 0.16;
+  z-index: -1;
+  pointer-events: none;
+  animation: e-spin-slow 36s linear infinite;
+}
+
+@keyframes e-spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.e-hero__title {
+  margin: 0;
+  font-size: clamp(2.85rem, 6.4vw, 5.2rem);
+  font-weight: 900;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  color: var(--e-on-primary-container);
+}
+
+.e-hero__title-en {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.18em;
+  padding: 0.08em 0.34em;
+  border-radius: 0.32em;
+  background: var(--e-tertiary-container);
+  color: var(--e-on-tertiary-container);
+  font-family: "Outfit", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  font-size: 0.42em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  vertical-align: 0.22em;
+  transform: rotate(-3deg);
+  transition: transform 360ms var(--e-spring);
+}
+
+.e-hero__main:hover .e-hero__title-en {
+  transform: rotate(2deg) scale(1.06);
+}
+
+.e-hero__desc {
+  margin: 0;
+  max-width: 34em;
+  font-size: clamp(1rem, 1.3vw, 1.12rem);
+  line-height: 1.76;
+  color: var(--e-on-primary-container);
+  opacity: 0.9;
+}
+
+/* Hero 右侧：头像与签名卡片（Secondary Container） */
+.e-hero__side {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: clamp(26px, 4vw, 44px);
+  border-radius: var(--e-radius-md) var(--e-radius-xl) var(--e-radius-xl) var(--e-radius-md);
+  background: var(--e-secondary-container);
+  color: var(--e-on-secondary-container);
+  box-shadow: var(--e-shadow-md);
+  text-align: center;
+}
+
+.e-avatar-stage {
+  position: relative;
+  width: clamp(128px, 15vw, 176px);
+  height: clamp(128px, 15vw, 176px);
+  display: grid;
+  place-items: center;
+}
+
+.e-avatar-burst {
+  position: absolute;
+  inset: -12px;
+  color: var(--e-tertiary-container);
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.14));
+  transition: transform 620ms var(--e-spring);
+}
+
+.e-hero__side:hover .e-avatar-burst {
+  transform: rotate(28deg) scale(1.06);
+}
+
+.e-avatar-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  border-radius: 42% 58% 48% 52% / 50% 42% 58% 50%;
+  background: linear-gradient(135deg, var(--e-primary), var(--e-secondary), var(--e-quaternary));
+  box-shadow: var(--e-shadow-md);
+  transition: border-radius 480ms var(--e-spring), transform 420ms var(--e-spring);
+}
+
+.e-hero__side:hover .e-avatar-frame {
+  border-radius: 54% 46% 52% 48% / 44% 56% 44% 56%;
+  transform: scale(1.04) rotate(-3deg);
+}
+
+.e-avatar-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  background: var(--e-surface);
+}
+
+.e-hero__handle {
+  margin: 0;
+  font-size: 1.32rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.e-hero__quote {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: var(--e-pill);
+  background: var(--e-quaternary-container);
+  color: var(--e-on-quaternary-container);
+  font-size: 0.86rem;
+  font-weight: 750;
+  box-shadow: var(--e-shadow-sm);
+  transition: transform 340ms var(--e-spring);
+}
+
+.e-hero__side:hover .e-hero__quote {
+  transform: translateY(-2px) scale(1.03);
+}
+
+/* ---------- MD3 Expressive Connected Button Group ---------- */
+.e-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.e-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--e-pill);
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-radius 360ms var(--e-spring),
+    transform 320ms var(--e-spring),
+    box-shadow 200ms ease,
+    filter 180ms ease;
+}
+
+/* 相邻按钮的内侧圆角收紧，呈现 MD3 Expressive Connected 形态 */
+.e-btn-group .e-btn:first-child:not(:only-child) {
+  border-start-end-radius: var(--e-radius-sm);
+  border-end-end-radius: var(--e-radius-sm);
+}
+
+.e-btn-group .e-btn:last-child:not(:only-child) {
+  border-start-start-radius: var(--e-radius-sm);
+  border-end-start-radius: var(--e-radius-sm);
+}
+
+.e-btn-group .e-btn:not(:first-child):not(:last-child) {
+  border-radius: var(--e-radius-sm);
+}
+
+.e-btn:hover {
+  border-radius: var(--e-pill) !important;
+  transform: translateY(-3px);
+  filter: brightness(1.04);
+}
+
+.e-btn:active {
+  border-radius: var(--e-radius-sm) !important;
+  transform: scale(0.95);
+}
+
+.e-btn--primary {
+  background: var(--e-primary);
+  color: var(--e-on-primary);
+  box-shadow: 0 8px 20px var(--e-primary-glow);
+}
+
+.e-btn--secondary {
+  background: var(--e-secondary);
+  color: var(--e-on-secondary);
+  box-shadow: 0 8px 20px var(--e-secondary-glow);
+}
+
+.e-btn--surface {
+  background: var(--e-surface);
+  color: var(--e-ink);
+  box-shadow: var(--e-shadow-sm);
+}
+
+.e-btn--tonal {
+  background: var(--e-tertiary-container);
+  color: var(--e-on-tertiary-container);
+}
+
+/* ---------- 通用区块标题 ---------- */
+.e-section {
+  margin-top: clamp(46px, 6.5vw, 84px);
+}
+
+.e-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-bottom: clamp(18px, 2.5vw, 28px);
+}
+
+.e-section__title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.e-section__badge {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 16px 22px 16px 22px;
+  background: var(--e-secondary-container);
+  color: var(--e-on-secondary-container);
+  font-size: 1.25rem;
+  flex-shrink: 0;
+  transition: transform 360ms var(--e-spring), border-radius 360ms var(--e-spring);
+}
+
+.e-section__title-wrap:hover .e-section__badge {
+  transform: rotate(-10deg) scale(1.08);
+  border-radius: 50%;
+}
+
+.e-section__badge--warm {
+  background: var(--e-primary-container);
+  color: var(--e-on-primary-container);
+}
+
+.e-section__title {
+  margin: 0;
+  font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+  font-weight: 880;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--e-ink);
+  scroll-margin-block-start: calc(var(--md-appbar-real, 68px) + 24px);
+}
+
+.e-section__sub {
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: var(--e-pill);
+  background: var(--e-surface-container);
+  color: var(--e-ink-variant);
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+/* ---------- 站点总览 Bento 卡片 + 2x2 Connected 元数据 ---------- */
+.e-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+  gap: clamp(18px, 3vw, 32px);
+  align-items: center;
+  padding: clamp(22px, 3.6vw, 40px);
+  border-radius: var(--e-radius-xl) var(--e-radius-xl) var(--e-radius-md) var(--e-radius-md);
+  background: var(--e-surface-container);
+  border: 1px solid var(--e-outline-variant);
+  box-shadow: var(--e-shadow-sm);
+}
+
+.e-overview__title {
+  margin: 0;
+  font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+  font-weight: 850;
+  color: var(--e-ink);
+}
+
+.e-overview__desc {
+  margin: 12px 0 0;
+  font-size: 0.98rem;
+  line-height: 1.78;
+  color: var(--e-ink-variant);
+}
+
+.e-overview__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.e-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 13px;
+  border-radius: var(--e-pill);
+  font-size: 0.8rem;
+  font-weight: 800;
+  transition: transform 300ms var(--e-spring);
+}
+
+.e-chip:hover {
+  transform: translateY(-2px) rotate(-1.5deg);
+}
+
+.e-chip--coral {
+  background: var(--e-primary-container);
+  color: var(--e-on-primary-container);
+}
+
+.e-chip--violet {
+  background: var(--e-secondary-container);
+  color: var(--e-on-secondary-container);
+}
+
+.e-chip--lime {
+  background: var(--e-tertiary-container);
+  color: var(--e-on-tertiary-container);
+}
+
+.e-chip--aqua {
+  background: var(--e-quaternary-container);
+  color: var(--e-on-quaternary-container);
+}
+
+/* 2x2 Connected Segmented Metadata Grid */
+.e-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+
+.e-meta-tile {
+  padding: 16px 18px;
+  border-radius: var(--e-radius-xs);
+  background: var(--e-surface);
+  border: 1px solid var(--e-outline-variant);
+  transition:
+    transform 340ms var(--e-spring),
+    border-radius 340ms var(--e-spring),
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.e-meta-tile:nth-child(1) { border-start-start-radius: 24px; }
+.e-meta-tile:nth-child(2) { border-start-end-radius: 24px; }
+.e-meta-tile:nth-child(3) { border-end-start-radius: 24px; }
+.e-meta-tile:nth-child(4) { border-end-end-radius: 24px; }
+
+.e-meta-tile:hover {
+  transform: translateY(-3px);
+  border-radius: 20px;
+  box-shadow: var(--e-shadow-md);
+}
+
+.e-meta-tile__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--e-ink-muted);
+}
+
+.e-meta-tile__value {
+  margin: 7px 0 0;
+  font-size: 0.96rem;
+  font-weight: 750;
+  color: var(--e-ink);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 架构特性三列高活力卡片 ---------- */
+.e-grid {
+  display: grid;
+  gap: clamp(14px, 1.8vw, 20px);
+}
+
+.e-grid--info {
+  margin-top: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.e-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 30px 30px 44px 30px;
+  background: var(--e-surface);
+  border: 1px solid var(--e-outline-variant);
+  box-shadow: var(--e-shadow-sm);
+  transition:
+    transform 380ms var(--e-spring),
+    border-radius 420ms var(--e-spring),
+    box-shadow 240ms ease,
+    border-color 240ms ease;
+}
+
+.e-card:hover {
+  transform: translateY(-6px);
+  border-radius: 36px;
+  box-shadow: var(--e-shadow-lg);
+}
+
+/* 为三张架构卡片赋予不同 Tonal 边框/微调底色 */
+.e-card--coral {
+  background: linear-gradient(180deg, var(--e-surface) 45%, var(--e-primary-container) 240%);
+}
+.e-card--coral:hover { border-color: var(--e-primary); }
+
+.e-card--violet {
+  background: linear-gradient(180deg, var(--e-surface) 45%, var(--e-secondary-container) 240%);
+}
+.e-card--violet:hover { border-color: var(--e-secondary); }
+
+.e-card--aqua {
+  background: linear-gradient(180deg, var(--e-surface) 45%, var(--e-quaternary-container) 240%);
+}
+.e-card--aqua:hover { border-color: var(--e-quaternary); }
+
+.e-card__media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 22px 22px 12px 12px;
+  background: var(--e-media-stage);
+  border: 1px solid var(--e-outline-variant);
+}
+
+.e-card__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 480ms var(--e-spring-soft);
+}
+
+.e-card:hover .e-card__media img {
+  transform: scale(1.05);
+}
+
+.e-card__media--logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 32px;
+  background: var(--e-logo-stage);
+}
+
+.e-card__media--logo img {
+  width: auto;
+  height: auto;
+  max-width: 72%;
+  max-height: 82%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.14));
+}
+
+.e-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 18px 16px 14px;
+}
+
+.e-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.e-card__title {
+  margin: 0;
+  font-size: 1.22rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  color: var(--e-ink);
+}
+
+.e-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: var(--e-pill);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: var(--e-surface-high);
+  color: var(--e-ink);
+}
+
+.e-pill--coral { background: var(--e-primary-container); color: var(--e-on-primary-container); }
+.e-pill--violet { background: var(--e-secondary-container); color: var(--e-on-secondary-container); }
+.e-pill--lime { background: var(--e-tertiary-container); color: var(--e-on-tertiary-container); }
+.e-pill--aqua { background: var(--e-quaternary-container); color: var(--e-on-quaternary-container); }
+
+.e-card__desc {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.72;
+  color: var(--e-ink-variant);
+  flex: 1;
+}
+
+.e-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--e-outline-variant);
+}
+
+.e-card__tag {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--e-ink-muted);
+}
+
+.e-card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: var(--e-pill);
+  background: var(--e-primary-container);
+  color: var(--e-on-primary-container);
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition:
+    transform 320ms var(--e-spring),
+    border-radius 320ms var(--e-spring),
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.e-card__link:hover {
+  background: var(--e-primary);
+  color: var(--e-on-primary);
+  transform: translateY(-2px) scale(1.03);
+}
+
+.e-card__link:active {
+  border-radius: var(--e-radius-sm);
+  transform: scale(0.95);
+}
+
+.e-card__link--violet {
+  background: var(--e-secondary-container);
+  color: var(--e-on-secondary-container);
+}
+.e-card__link--violet:hover {
+  background: var(--e-secondary);
+  color: var(--e-on-secondary);
+}
+
+.e-card__link--aqua {
+  background: var(--e-quaternary-container);
+  color: var(--e-on-quaternary-container);
+}
+.e-card__link--aqua:hover {
+  background: var(--e-quaternary);
+  color: var(--e-on-quaternary);
+}
+
+.e-card__link--lime {
+  background: var(--e-tertiary-container);
+  color: var(--e-on-tertiary-container);
+}
+.e-card__link--lime:hover {
+  background: var(--e-tertiary);
+  color: var(--e-on-tertiary);
+}
+
+/* ---------- 致谢名单 12 列不对称 Bento ---------- */
+.e-grid--credits {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.e-grid--credits .e-card {
+  grid-column: span 5;
+}
+
+.e-grid--credits .e-card:nth-child(2),
+.e-grid--credits .e-card:nth-child(3) {
+  grid-column: span 7;
+}
+
+.e-grid--credits .e-card:nth-child(even) {
+  border-radius: 30px 30px 30px 44px;
+}
+
+.e-grid--credits .e-card__media {
+  aspect-ratio: auto;
+  height: clamp(168px, 19vw, 232px);
+}
+
+/* ---------- Expressive 底部收尾横幅 ---------- */
+.e-footer {
+  margin-top: clamp(44px, 6.5vw, 78px);
+  padding: clamp(22px, 3.4vw, 36px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  border-radius: var(--e-radius-md) var(--e-radius-xl) var(--e-radius-xl) var(--e-radius-md);
+  background: var(--e-secondary-container);
+  color: var(--e-on-secondary-container);
+  box-shadow: var(--e-shadow-md);
+}
+
+.e-footer__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.e-footer__title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 850;
+}
+
+.e-footer__sub {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+/* ---------- 响应式适配 ---------- */
+@media (max-width: 980px) {
+  .e-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .e-hero__main {
+    min-height: 0;
+    border-radius: var(--e-radius-xl) var(--e-radius-xl) var(--e-radius-md) var(--e-radius-md);
+  }
+
+  .e-hero__side {
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+    border-radius: var(--e-radius-md) var(--e-radius-md) var(--e-radius-xl) var(--e-radius-xl);
+  }
+
+  .e-overview {
+    grid-template-columns: 1fr;
+  }
+
+  .e-grid--info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .e-grid--info .e-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 700px) {
+  .e-hero__side {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .e-grid--info,
+  .e-grid--credits {
+    grid-template-columns: 1fr;
+  }
+
+  .e-grid--info .e-card:last-child,
+  .e-grid--credits .e-card,
+  .e-grid--credits .e-card:nth-child(2),
+  .e-grid--credits .e-card:nth-child(3) {
+    grid-column: auto;
+  }
+
+  .e-meta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .e-meta-tile:nth-child(n) {
+    border-radius: var(--e-radius-sm);
+  }
+  .e-meta-tile:first-child {
+    border-start-start-radius: 22px;
+    border-start-end-radius: 22px;
+  }
+  .e-meta-tile:last-child {
+    border-end-start-radius: 22px;
+    border-end-end-radius: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.about-expressive {
+    scroll-behavior: auto;
+  }
+
+  .e-hero__shape-deco,
+  .expressive-eyebrow__dot,
+  .site-click-symbol {
+    animation: none !important;
+  }
+
+  .about-expressive-page * {
+    transition-duration: 0.01ms !important;
+  }
+}

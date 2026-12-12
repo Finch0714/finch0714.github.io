@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-site-theme="dark" lang="zh-CN">
+<html data-theme="light" lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -158,11 +158,27 @@
     <link rel="stylesheet" href="./assets/theme.css" />
     <script defer src="./assets/click-effects.js"></script>
     <script src="./assets/legacy-webview-notice.js" defer></script>
+    <script>(function(){var m="light";try{var s=localStorage.getItem("about-md3e-theme");if(s==="light"||s==="dark")m=s;else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)m="dark";}catch(e){}document.documentElement.setAttribute("data-theme",m);document.documentElement.setAttribute("data-site-theme",m);})();</script>
+    <style>
+      #click-area {
+        background-color: transparent !important;
+        background-image: radial-gradient(circle at center, var(--e-primary-glow) 0%, transparent 62%) !important;
+      }
+      #click-area:active {
+        background-image: radial-gradient(circle at center, var(--e-secondary-glow) 0%, transparent 66%) !important;
+      }
+      .cps-seg { padding: 5px; gap: 4px; border: 1px solid var(--e-outline-variant); background: var(--e-surface-container); box-shadow: var(--e-shadow-sm); }
+      .cps-seg button { border-radius: 999px; border-left: 0 !important; font-weight: 800; transition: transform 280ms var(--e-spring), background-color 180ms ease; }
+      .cps-seg button.active { background: var(--e-primary) !important; color: var(--e-on-primary) !important; box-shadow: 0 6px 16px var(--e-primary-glow); }
+      .cps-stat { border-radius: 26px 26px 34px 26px; background: var(--e-surface); border: 1px solid var(--e-outline-variant); box-shadow: var(--e-shadow-md); }
+      .cps-stat b { color: var(--e-primary); font-weight: 900; }
+      .cps-hint h1 { font-weight: 900; letter-spacing: -0.04em; }
+    </style>
   </head>
 
   <body>
     <div id="click-area" onclick="handleClick(event)">
-      <div class="cps-seg">
+      <div class="e-btn-group" role="group" aria-label="选择测试时长">
         <button id="btn-5" class="active md-ripple" onclick="setMode(5, event)">
           5 秒
         </button>
@@ -182,6 +198,7 @@
         </div>
       </div>
 
+      <div style="width: min(320px, 82vw); pointer-events: none" aria-hidden="true"><div class="md-progress"><div class="md-progress__fill" id="cps-wave-fill" style="width: 100%"></div></div></div>
       <div class="cps-hint">
         <h1 id="hint-text">点击屏幕开始</h1>
         <p>在时间结束前尽可能快地点击</p>
@@ -266,7 +283,7 @@
         if (isRunning) return;
         initialTime = sec;
         timeLeft = sec;
-        timerDisplay.textContent = sec.toFixed(1);
+        timerDisplay.textContent = sec.toFixed(1); var wf = document.getElementById("cps-wave-fill"); if (wf) wf.style.width = "100%";
         document.getElementById("btn-5").classList.toggle("active", sec === 5);
         document
           .getElementById("btn-10")
@@ -299,7 +316,7 @@
         timer = setInterval(function () {
           var elapsed = (Date.now() - startAt) / 1000;
           timeLeft = Math.max(0, initialTime - elapsed);
-          timerDisplay.textContent = timeLeft.toFixed(1);
+          timerDisplay.textContent = timeLeft.toFixed(1); var wf = document.getElementById("cps-wave-fill"); if (wf) wf.style.width = ((timeLeft / initialTime) * 100).toFixed(1) + "%";
           if (timeLeft <= 0) endTest();
         }, 100);
       }
@@ -329,7 +346,7 @@
         timeLeft = initialTime;
         isRunning = false;
         countDisplay.textContent = "0";
-        timerDisplay.textContent = initialTime.toFixed(1);
+        timerDisplay.textContent = initialTime.toFixed(1); var wf = document.getElementById("cps-wave-fill"); if (wf) wf.style.width = "100%";
         hintText.textContent = "点击屏幕开始";
         MD.close("result-dialog");
       }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-site-theme="dark" lang="zh-CN">
+<html data-theme="light" lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -229,6 +229,28 @@
     <link rel="stylesheet" href="./assets/theme.css" />
     <script defer src="./assets/click-effects.js"></script>
     <script src="./assets/legacy-webview-notice.js" defer></script>
+    <script>(function(){var m="light";try{var s=localStorage.getItem("about-md3e-theme");if(s==="light"||s==="dark")m=s;else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)m="dark";}catch(e){}document.documentElement.setAttribute("data-theme",m);document.documentElement.setAttribute("data-site-theme",m);})();</script>
+    <style>
+      .md-hero {
+        padding: clamp(24px, 4vw, 42px);
+        border-radius: var(--e-radius-xl) var(--e-radius-md) var(--e-radius-xl) var(--e-radius-md);
+        background: var(--e-primary-container);
+        color: var(--e-on-primary-container);
+        box-shadow: var(--e-shadow-md);
+      }
+      .md-hero__title, .md-hero__desc { color: var(--e-on-primary-container); }
+      .stats-hero__item {
+        padding: 14px 18px;
+        border-radius: 22px;
+        background: var(--e-surface);
+        color: var(--e-ink);
+        border: 1px solid var(--e-outline-variant);
+        box-shadow: var(--e-shadow-sm);
+        min-width: 140px;
+      }
+      .stats-hero__value { color: var(--e-primary); }
+      .visit-row:nth-child(odd) { background: var(--e-stripe-bg); }
+    </style>
   </head>
 
   <body>
@@ -269,7 +291,7 @@
           </div>
 
           <div class="stats-actions">
-            <button class="md-btn md-btn--filled md-ripple" id="refresh-btn" type="button">
+            <div class="e-split e-split--sm"><button class="e-split__main md-ripple" id="refresh-btn" type="button">刷新统计</button><button class="e-split__toggle" type="button" aria-label="快速跳转分区" aria-expanded="false" aria-haspopup="menu"><span class="e-split__caret" aria-hidden="true">▾</span></button><div class="e-split__menu" role="menu"><button class="e-split__item" type="button" role="menuitem" onclick="document.getElementById('days-section').scrollIntoView({behavior:'smooth'})">📅 最近 30 天走势</button><button class="e-split__item" type="button" role="menuitem" onclick="document.getElementById('client-section').scrollIntoView({behavior:'smooth'})">📱 访客客户端分布</button><button class="e-split__item" type="button" role="menuitem" onclick="document.getElementById('recent-section').scrollIntoView({behavior:'smooth'})">🕒 最近访问记录</button></div></div><span class="e-loader e-loader--contained e-loader--sm" id="stats-loader" aria-hidden="true" style="display:none"><span class="e-loader__shape"></span></span><button hidden
               刷新
             </button>
             <span class="md-label" id="fetch-state"></span>
@@ -507,7 +529,7 @@
           if (ctrl) ctrl.abort();
         }, TIMEOUT_MS);
 
-        document.getElementById("fetch-state").textContent = "读取中…";
+        document.getElementById("fetch-state").textContent = "读取中…"; var stl = document.getElementById("stats-loader"); if (stl) stl.style.display = "inline-grid";
 
         var reqInit = { signal: ctrl ? ctrl.signal : undefined, cache: force ? "reload" : "default" };
         var req =
@@ -532,7 +554,7 @@
             fail(err && err.name === "AbortError" ? "超时了，小主机可能没在线" : "取不到数据：" + (err.message || err));
           })
           .finally(function () {
-            clearTimeout(timer);
+            clearTimeout(timer); var stl = document.getElementById("stats-loader"); if (stl) stl.style.display = "none";
           });
       }
 

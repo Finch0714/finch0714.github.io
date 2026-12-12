@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-site-theme="dark" lang="zh-CN">
+<html data-theme="light" lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -59,6 +59,37 @@
       .changelog-entry a { color: var(--md-info); text-decoration: underline; }
     </style>
     <script src="./assets/legacy-webview-notice.js" defer></script>
+    <script>(function(){var m="light";try{var s=localStorage.getItem("about-md3e-theme");if(s==="light"||s==="dark")m=s;else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)m="dark";}catch(e){}document.documentElement.setAttribute("data-theme",m);document.documentElement.setAttribute("data-site-theme",m);})();</script>
+    <style>
+      html[data-site-theme="dark"], html[data-site-theme="light"], body {
+        --md-background: var(--e-bg) !important;
+        --md-surface: var(--e-surface) !important;
+        --md-surface-container: var(--e-surface-low) !important;
+        background-color: var(--e-bg) !important;
+        background-image:
+          radial-gradient(46rem 34rem at 6% 4%, var(--e-primary-glow), transparent 62%),
+          radial-gradient(42rem 32rem at 94% 12%, var(--e-secondary-glow), transparent 62%),
+          radial-gradient(38rem 30rem at 82% 84%, var(--e-tertiary-glow), transparent 64%) !important;
+      }
+      body .md-appbar { background: var(--e-appbar-bg) !important; }
+      .changelog { max-width: 54rem; }
+      .changelog .md-hero {
+        padding: clamp(24px, 4vw, 44px);
+        border-radius: var(--e-radius-xl) var(--e-radius-md) var(--e-radius-xl) var(--e-radius-md);
+        background: var(--e-primary-container);
+        color: var(--e-on-primary-container);
+        box-shadow: var(--e-shadow-md);
+        margin-bottom: 12px;
+      }
+      .changelog .md-hero__title, .changelog .md-hero__desc { color: var(--e-on-primary-container); }
+      .changelog-list { border-inline-start: 2px dashed var(--e-outline-variant); gap: 1rem; }
+      .changelog-item::before { width: .82rem; height: .82rem; background: var(--e-primary); box-shadow: 0 0 0 4px var(--e-primary-container); }
+      .changelog-item:nth-child(3n+2)::before { background: var(--e-secondary); box-shadow: 0 0 0 4px var(--e-secondary-container); }
+      .changelog-item:nth-child(3n+3)::before { background: var(--e-quaternary); box-shadow: 0 0 0 4px var(--e-quaternary-container); }
+      .changelog-entry:hover { transform: translateY(-3px); border-color: var(--e-primary); }
+      .changelog-meta time { padding: 3px 10px; border-radius: 999px; background: var(--e-tertiary-container); color: var(--e-on-tertiary-container); font-weight: 800; font-size: .8rem; }
+      .changelog-entry a { color: var(--e-primary); font-weight: 700; text-underline-offset: 3px; }
+    </style>
   </head>
   <body>
     <main class="md-page">
@@ -66,6 +97,14 @@
         <header class="md-hero">
           <h1 class="md-display md-hero__title">更新日志 <span lang="en">/ Changelog</span></h1>
           <p class="md-hero__desc">汇总站点的主要功能更新与修复，按日期从新到旧排列。</p>
+          <div class="e-btn-group" style="margin-top: 18px" role="group" aria-label="按月份跳转">
+            <a href="#dec-2026">2026 · 12月</a>
+            <a href="#nov-2026">11月</a>
+            <a href="#oct-2026">10月</a>
+            <a href="#sep-2026">9月</a>
+            <a href="#apr-2026">4月</a>
+            <a href="#mar-2026">3月</a>
+          </div>
         </header>
 
         <section class="md-section" aria-labelledby="dec-2026">

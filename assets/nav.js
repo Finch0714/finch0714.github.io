@@ -101,6 +101,210 @@
     return esc(BASE && u.indexOf("./") === 0 ? BASE + u.slice(2) : u);
   }
 
+  /* ---------- 全站 MD3 Expressive 双主题同步 + 圆形扩散切换 + Toast ---------- */
+  var THEME_KEY = "about-md3e-theme";
+  var toastTimer = 0;
+
+  function showToast(msg) {
+    var el = document.getElementById("e-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "e-toast";
+      el.className = "e-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      el.innerHTML = '<span class="e-toast__star" aria-hidden="true">✦</span><span class="e-toast__msg"></span>';
+      document.body.appendChild(el);
+    }
+    var txt = el.querySelector(".e-toast__msg");
+    if (txt) txt.textContent = msg;
+    el.classList.add("is-show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.classList.remove("is-show");
+    }, 2200);
+  }
+
+  function readPreferredTheme() {
+    try {
+      var saved = localStorage.getItem(THEME_KEY);
+      if (saved === "light" || saved === "dark") return saved;
+    } catch (e) {}
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }
+
+  function applyGlobalTheme(theme, persist) {
+    var mode = theme === "dark" ? "dark" : "light";
+    var root = document.documentElement;
+    root.setAttribute("data-theme", mode);
+    root.setAttribute("data-site-theme", mode);
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_KEY, mode);
+      } catch (e) {}
+    }
+    var toggle = document.getElementById("md-theme-toggle");
+    if (toggle) {
+      var label = toggle.querySelector(".md-theme-toggle__label");
+      toggle.setAttribute("aria-pressed", mode === "dark" ? "true" : "false");
+      toggle.setAttribute("title", mode === "dark" ? "切换到活力亮色" : "切换到霓虹暗色");
+      if (label) label.textContent = mode === "dark" ? "活力亮色" : "霓虹暗色";
+    }
+    /* 同步页面内自带的 data-set-theme 按钮（如 about.html） */
+    var pageBtns = document.querySelectorAll("[data-set-theme]");
+    Array.prototype.forEach.call(pageBtns, function (btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-set-theme") === mode ? "true" : "false");
+    });
+  }
+
+  function switchThemeAnimated(mode, ev) {
+    var next = mode === "dark" ? "dark" : "light";
+    var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var notice = next === "dark" ? "已切换 · Neon Midnight 霓虹暗色" : "已切换 · Solar Pop 活力亮色";
+
+    if (!document.startViewTransition || reduced) {
+      applyGlobalTheme(next, true);
+      showToast(notice);
+      return;
+    }
+
+    var x = ev && typeof ev.clientX === "number" && ev.clientX > 0 ? ev.clientX : window.innerWidth - 48;
+    var y = ev && typeof ev.clientY === "number" && ev.clientY > 0 ? ev.clientY : 36;
+    var endR = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    var root = document.documentElement;
+    root.classList.add("e-theme-transition");
+
+    var vt = document.startViewTransition(function () {
+      applyGlobalTheme(next, true);
+    });
+
+    vt.ready.then(function () {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            "circle(0px at " + x + "px " + y + "px)",
+            "circle(" + Math.ceil(endR) + "px at " + x + "px " + y + "px)",
+          ],
+        },
+        {
+          duration: 520,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          pseudoElement: "::view-transition-new(root)",
+        },
+      );
+    })["catch"](function () {});
+
+    vt.finished.then(
+      function () { root.classList.remove("e-theme-transition"); },
+      function () { root.classList.remove("e-theme-transition"); },
+    );
+    showToast(notice);
+  }
+
+  function initThemeSwitcher() {
+    applyGlobalTheme(readPreferredTheme(), false);
+    var toggle = document.getElementById("md-theme-toggle");
+    if (toggle) {
+      toggle.addEventListener("click", function (ev) {
+        var cur = document.documentElement.getAttribute("data-theme") || "light";
+        switchThemeAnimated(cur === "dark" ? "light" : "dark", ev);
+      });
+    }
+    if (window.matchMedia) {
+      var mq = window.matchMedia("(prefers-color-scheme: dark)");
+      var onChange = function (e) {
+        try {
+          if (localStorage.getItem(THEME_KEY)) return;
+        } catch (err) {}
+        applyGlobalTheme(e.matches ? "dark" : "light", false);
+      };
+      if (mq.addEventListener) mq.addEventListener("change", onChange);
+    }
+  }
+
+  /* ---------- 顶栏弹簧滑动药丸指示器 ---------- */
+  function initNavPill() {
+    var nav = document.querySelector("#md-appbar .md-nav");
+    if (!nav) return;
+    var pill = document.createElement("span");
+    pill.className = "md-nav__pill";
+    pill.setAttribute("aria-hidden", "true");
+    nav.insertBefore(pill, nav.firstChild);
+
+    function moveTo(el) {
+      if (!el) {
+        pill.classList.remove("is-ready");
+        return;
+      }
+      var nr = nav.getBoundingClientRect();
+      var er = el.getBoundingClientRect();
+      if (!er.width) return;
+      pill.style.setProperty("--pill-x", (er.left - nr.left + nav.scrollLeft).toFixed(1) + "px");
+      pill.style.setProperty("--pill-w", er.width.toFixed(1) + "px");
+      pill.classList.add("is-ready");
+    }
+
+    function snapActive() {
+      var active = nav.querySelector(".md-nav__link.is-active");
+      moveTo(active);
+    }
+
+    nav.addEventListener("pointerover", function (e) {
+      var link = e.target && e.target.closest ? e.target.closest(".md-nav__link") : null;
+      if (link && nav.contains(link)) moveTo(link);
+    }, { passive: true });
+
+    nav.addEventListener("pointerleave", snapActive, { passive: true });
+    window.addEventListener("resize", snapActive, { passive: true });
+    window.addEventListener("hashchange", function () {
+      setTimeout(snapActive, 20);
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(snapActive);
+    }
+    requestAnimationFrame(snapActive);
+  }
+
+  /* ---------- MD3 Expressive 分体式按钮（Split Button）全局委托 ---------- */
+  function initSplitButtons() {
+    function closeAll(except) {
+      Array.prototype.forEach.call(document.querySelectorAll(".e-split.is-open"), function (wrap) {
+        if (wrap === except) return;
+        wrap.classList.remove("is-open");
+        var btn = wrap.querySelector(".e-split__toggle");
+        if (btn) btn.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    document.addEventListener("click", function (e) {
+      var toggle = e.target && e.target.closest ? e.target.closest(".e-split__toggle") : null;
+      if (toggle) {
+        e.stopPropagation();
+        var wrap = toggle.closest(".e-split");
+        if (!wrap) return;
+        var next = !wrap.classList.contains("is-open");
+        closeAll(wrap);
+        wrap.classList.toggle("is-open", next);
+        toggle.setAttribute("aria-expanded", next ? "true" : "false");
+        return;
+      }
+      var item = e.target && e.target.closest ? e.target.closest(".e-split__item") : null;
+      if (item) {
+        closeAll(null);
+        return;
+      }
+      if (!e.target || !e.target.closest || !e.target.closest(".e-split")) {
+        closeAll(null);
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeAll(null);
+    });
+  }
+
   /* ---------- 顶部应用栏 ---------- */
   function buildAppbar() {
     var localLogo = site.avatar || "./assets/avatar-160.jpg";
@@ -202,6 +406,11 @@
       '<nav class="md-nav">' +
       links +
       "</nav>" +
+      '<button class="md-theme-toggle md-ripple" id="md-theme-toggle" type="button" aria-label="切换亮色或暗色视觉" aria-pressed="false">' +
+      '<span class="md-theme-toggle__ico md-theme-toggle__sun" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"></path></svg></span>' +
+      '<span class="md-theme-toggle__ico md-theme-toggle__moon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></span>' +
+      '<span class="md-theme-toggle__label">霓虹暗色</span>' +
+      "</button>" +
       '<button class="md-icon-btn md-nav-toggle md-ripple" id="md-nav-toggle" aria-label="打开菜单" aria-expanded="false">☰</button>' +
       /* 阅读进度条：贴在顶栏下沿，滚动时才有（见 initScrollShadow） */
       '<span class="md-readbar" id="md-readbar" aria-hidden="true"></span>' +
@@ -229,7 +438,7 @@
     var lastBarH = 0;
 
     function syncBarHeight() {
-      var h = Math.round(bar.getBoundingClientRect().height);
+      var rect = bar.getBoundingClientRect(); var h = Math.round(rect.bottom > 0 ? rect.bottom : rect.height);
 
       if (!h || h === lastBarH) return;
 
@@ -873,6 +1082,18 @@
     esc: esc,
     reveal: reveal,
     revealAll: revealAll,
+    setTheme: function (mode, ev) { switchThemeAnimated(mode, ev); },
+    getTheme: function () { return document.documentElement.getAttribute("data-theme") || readPreferredTheme(); },
+    toast: showToast,
+    loaderHTML: function (label, small) {
+      return (
+        '<span class="e-loader-wrap">' +
+        '<span class="e-loader e-loader--contained' + (small ? " e-loader--sm" : "") + '" aria-hidden="true">' +
+        '<span class="e-loader__shape"></span></span>' +
+        (label ? "<span>" + esc(label) + "</span>" : "") +
+        "</span>"
+      );
+    },
   };
 
   /* ---------- 下拉里的子项（顶栏 / 抽屉 / 关于页卡片共用） ----------
@@ -938,7 +1159,7 @@
       var width = Math.max(208, panel.offsetWidth || 208);
 
       panel.style.position = "fixed";
-      panel.style.top = Math.round(r.bottom + 6) + "px";
+      panel.style.top = Math.round(r.bottom + 12) + "px";
       /* right 必须清掉：面板原本是 left:0 / right:0 撑满卡片的，两个都留着会横着拉满 */
       panel.style.right = "auto";
       panel.style.left =
@@ -1126,6 +1347,9 @@
   /* ---------- 启动 ---------- */
   function boot() {
     buildAppbar();
+    initThemeSwitcher();
+    initNavPill();
+    initSplitButtons();
     initScrollShadow();
     initDrawer();
     initDropdowns();

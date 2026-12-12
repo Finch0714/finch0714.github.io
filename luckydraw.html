@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-site-theme="dark" lang="zh-CN">
+<html data-theme="light" lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -87,6 +87,13 @@
     <link rel="stylesheet" href="./assets/theme.css" />
     <script defer src="./assets/click-effects.js"></script>
     <script src="./assets/legacy-webview-notice.js" defer></script>
+    <script>(function(){var m="light";try{var s=localStorage.getItem("about-md3e-theme");if(s==="light"||s==="dark")m=s;else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)m="dark";}catch(e){}document.documentElement.setAttribute("data-theme",m);document.documentElement.setAttribute("data-site-theme",m);})();</script>
+    <style>
+      .cell { border-radius: 22px; background: var(--e-surface-container); border: 1.5px solid var(--e-outline-variant); color: var(--e-ink); font-weight: 800; transition: transform 280ms var(--e-spring), background-color 140ms ease, box-shadow 140ms ease; }
+      .cell.active { background: var(--e-primary) !important; border-color: transparent !important; color: var(--e-on-primary) !important; transform: scale(1.08); box-shadow: 0 10px 24px var(--e-primary-glow) !important; }
+      .start-btn { background: var(--e-tertiary-container) !important; border-color: transparent !important; color: var(--e-on-tertiary-container) !important; box-shadow: 0 8px 20px var(--e-tertiary-glow); }
+      .start-btn:hover { transform: scale(1.04); }
+    </style>
   </head>
 
   <body>
@@ -148,6 +155,7 @@
           </div>
         </div>
 
+        <div style="margin-top: 18px; display: flex; justify-content: center"><div class="e-btn-group" role="group" aria-label="抽奖快捷操作"><button type="button" class="is-active" onclick="startLottery()">🎰 立即抽奖</button><button type="button" onclick="chances=3;localStorage.setItem('lottery_chances',3);document.getElementById('count').textContent=3;MD.toast&&MD.toast('已补满 3 次体验机会')">↺ 补满次数</button><button type="button" onclick="document.querySelector('.md-section').scrollIntoView({behavior:'smooth'})">📜 奖品说明</button></div></div>
         <section class="md-section">
           <div class="md-card">
             <p class="md-label" style="margin-bottom: 10px">奖品说明</p>

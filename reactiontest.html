@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-site-theme="dark" lang="zh-CN">
+<html data-theme="light" lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -143,11 +143,23 @@
     <link rel="stylesheet" href="./assets/theme.css" />
     <script defer src="./assets/click-effects.js"></script>
     <script src="./assets/legacy-webview-notice.js" defer></script>
+    <script>(function(){var m="light";try{var s=localStorage.getItem("about-md3e-theme");if(s==="light"||s==="dark")m=s;else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)m="dark";}catch(e){}document.documentElement.setAttribute("data-theme",m);document.documentElement.setAttribute("data-site-theme",m);})();</script>
+    <style>
+      #test-area { background-color: transparent; }
+      #test-area.state-waiting { background-color: #e03a16; color: #fff; }
+      #test-area.state-ready { background-color: #00b894; color: #042b23; }
+      #test-area.state-early { background-color: #5a38f5; color: #fff; }
+      .rt-rounds i { width: 42px; height: 6px; transition: opacity 200ms ease, transform 300ms var(--e-spring); }
+      .rt-rounds i.done { transform: scaleY(1.3); }
+      .rt-text h1 { font-weight: 900; letter-spacing: -0.04em; }
+    </style>
   </head>
 
   <body>
     <div id="test-area" class="state-idle" onclick="handleInteraction()">
       <div class="rt-rounds" id="rounds"><i></i><i></i><i></i></div>
+      <div style="width: min(260px, 76vw); margin-bottom: 22px; pointer-events: none" aria-hidden="true"><div class="md-progress"><div class="md-progress__fill" id="rt-wave-fill" style="width: 0%"></div></div></div>
+      <div id="rt-loader" style="display: none; margin-bottom: 14px; pointer-events: none"><span class="e-loader e-loader--contained" aria-hidden="true"><span class="e-loader__shape"></span></span></div>
       <div class="rt-text">
         <h1 id="main-text">反应测试</h1>
         <p id="sub-text">点击屏幕开始第一轮（共 3 轮）</p>
@@ -237,7 +249,7 @@
       function paintRounds(done) {
         var dots = roundsBox.querySelectorAll("i");
         for (var i = 0; i < dots.length; i++) {
-          dots[i].classList.toggle("done", i < done);
+          dots[i].classList.toggle("done", i < done); var rwf = document.getElementById("rt-wave-fill"); if (rwf) rwf.style.width = Math.round((done / 3) * 100) + "%";
         }
       }
 
@@ -264,7 +276,7 @@
       }
 
       function startWaiting() {
-        setState("WAITING", "state-waiting");
+        setState("WAITING", "state-waiting"); var rtl = document.getElementById("rt-loader"); if (rtl) rtl.style.display = "block";
         MD.close("result-dialog");
         mainText.textContent = "···";
         subText.textContent = "等它变绿时，迅速点击！";
@@ -272,7 +284,7 @@
         var waitTime = Math.floor(Math.random() * 4500) + 3500;
 
         timer = setTimeout(function () {
-          setState("READY", "state-ready");
+          setState("READY", "state-ready"); var rtl = document.getElementById("rt-loader"); if (rtl) rtl.style.display = "none";
           mainText.textContent = "点击！";
           subText.textContent = "快！快！快！";
           startTime = performance.now();
@@ -281,7 +293,7 @@
 
       function tooEarly() {
         clearTimeout(timer);
-        setState("EARLY", "state-early");
+        setState("EARLY", "state-early"); var rtl = document.getElementById("rt-loader"); if (rtl) rtl.style.display = "none";
         mainText.textContent = "太快了！";
         subText.textContent = "变绿之前不能点，点击屏幕重试";
       }
