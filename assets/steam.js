@@ -4,9 +4,9 @@ window.STEAM_DATA = {
   "avatar": "./assets/steam/avatar.jpg",
   "state": 1,
   "game_ingame": null,
-  "total_hours": 1042.1,
-  "game_count": 12,
-  "updated_at": 1797091255,
+  "total_hours": 1053.4,
+  "game_count": 14,
+  "updated_at": 1797154614,
   "games_list": [
     {
       "appid": "manual_02",
@@ -45,6 +45,12 @@ window.STEAM_DATA = {
       "icon": "./assets/steam/431960.jpg"
     },
     {
+      "appid": 1881340,
+      "name": "Shadow Burglar",
+      "playtime": 11.1,
+      "icon": "./assets/steam/1881340.jpg"
+    },
+    {
       "appid": 3240220,
       "name": "Grand Theft Auto V Enhanced",
       "playtime": 10.8,
@@ -79,10 +85,16 @@ window.STEAM_DATA = {
       "name": "VRChat",
       "playtime": 0.9,
       "icon": "./assets/steam/438100.jpg"
+    },
+    {
+      "appid": 2600140,
+      "name": "Please, Touch The Artwork 2",
+      "playtime": 0.2,
+      "icon": "./assets/steam/2600140.jpg"
     }
   ],
   "image_cdn": {
-    "revision": "7d375c760919efdaa6241c3632b491d03d2f86aa",
+    "revision": "9dcc3d6d6cdde47e0714c0783610a2558eb4cdac",
     "files": [
       "2358720.jpg",
       "245390.jpg",
