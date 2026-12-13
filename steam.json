@@ -1,11 +1,11 @@
 {
     "name": "苏通666",
     "avatar": "./assets/steam/avatar.jpg",
-    "state": 3,
+    "state": 1,
     "game_ingame": null,
     "total_hours": 1042.1,
     "game_count": 12,
-    "updated_at": 1797049666,
+    "updated_at": 1797091255,
     "games_list": [
         {
             "appid": "manual_02",
@@ -81,7 +81,7 @@
         }
     ],
     "image_cdn": {
-        "revision": "b747fc00503ae82a8d61a3ef45742631b71baa84",
+        "revision": "7d375c760919efdaa6241c3632b491d03d2f86aa",
         "files": [
             "2358720.jpg",
             "245390.jpg",
