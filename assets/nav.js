@@ -412,8 +412,6 @@
       '<span class="md-theme-toggle__label">霓虹暗色</span>' +
       "</button>" +
       '<button class="md-icon-btn md-nav-toggle md-ripple" id="md-nav-toggle" aria-label="打开菜单" aria-expanded="false">☰</button>' +
-      /* 阅读进度条：贴在顶栏下沿，滚动时才有（见 initScrollShadow） */
-      '<span class="md-readbar" id="md-readbar" aria-hidden="true"></span>' +
       "</header>" +
       '<div class="md-scrim" id="md-scrim"></div>' +
       '<aside class="md-drawer" id="md-drawer" aria-hidden="true">' +
@@ -424,12 +422,10 @@
     document.body.insertAdjacentHTML("afterbegin", html);
   }
 
-  /* ---------- 滚动阴影 + 阅读进度条 ---------- */
+  /* ---------- 滚动阴影 ---------- */
   function initScrollShadow() {
     var bar = document.getElementById("md-appbar");
     if (!bar) return;
-    var read = document.getElementById("md-readbar");
-    var lastP = -1;
     var ticking = false;
 
     /* 顶栏实际高度 → CSS 变量。
@@ -458,17 +454,6 @@
     function apply() {
       ticking = false;
       bar.classList.toggle("is-scrolled", window.scrollY > 4);
-      if (!read) return;
-      /* 进度写到 CSS 变量里，transform 由样式表组装（scaleX）：
-         只碰合成属性，滚动时不会触发布局或重绘。值按千分位量化，
-         没变就不写 —— 省掉一次没有意义的样式失效。 */
-      var max = document.documentElement.scrollHeight - window.innerHeight;
-      var p = max > 8 ? window.scrollY / max : 1;
-      p = p < 0 ? 0 : p > 1 ? 1 : p;
-      p = Math.round(p * 1000) / 1000;
-      if (p === lastP) return;
-      lastP = p;
-      read.style.setProperty("--md-read", p);
     }
 
     /* 滚动事件每帧最多处理一次，其余时间不占主线程 */
@@ -479,7 +464,6 @@
     }
 
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
     apply();
   }
 
