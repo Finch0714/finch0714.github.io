@@ -96,7 +96,7 @@ MANUAL_GAMES = [
 def get_data():
     # 1. 统一使用 HTTPS 和你的测试成功的参数格式
     summary_url = f"https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key={KEY}&steamids={ID}"
-    library_url = f"https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key={KEY}&steamid={ID}&format=json&include_appinfo=true&include_played_free_games=true"
+    library_url = f"https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/?key={KEY}&steamid={ID}&format=json&include_appinfo=true&include_played_free_games=true&skip_unvetted_apps=false&include_free_sub=true"
 
     try:
         summary_res = requests.get(summary_url).json()

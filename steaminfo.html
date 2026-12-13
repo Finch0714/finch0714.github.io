@@ -62,15 +62,24 @@
         --game-h: 18;
         --game-s: 62%;
         --game-pct: 0%;
+        display: block;
         position: relative;
         overflow: hidden;
         padding: 15px 18px !important;
         border-radius: 22px 22px 28px 22px !important;
         isolation: isolate;
+        color: inherit;
+        text-decoration: none;
+        cursor: default;
         transition:
           transform 340ms var(--e-spring),
           border-color 220ms ease,
           box-shadow 240ms ease;
+      }
+
+      .steam-game:focus-visible {
+        outline: 2px solid hsl(var(--game-h) var(--game-s) 48%);
+        outline-offset: 3px;
       }
 
       .steam-game:hover {
@@ -498,10 +507,12 @@
               var iconUrl = steamImageUrl(game.icon, imageCache);
               var localIcon = iconUrl !== game.icon ? game.icon : "";
               var initTone = fallbackTone(game.appid);
+              var bingUrl = "https://www.bing.com/search?q=" + encodeURIComponent(game.name || "");
               return (
-                '<article class="md-card md-card--elevated md-reveal steam-game' +
+                '<a class="md-card md-card--elevated md-reveal steam-game' +
                 (isMax ? " is-max" : "") +
-                '" title="游玩时长 ' + pt + ' h（占总时长 ' + realShare + '%，进度条采用对数视觉比例）"' +
+                '" href="' + esc(bingUrl) + '" target="_blank" rel="noopener noreferrer"' +
+                ' title="点击在必应搜索「' + esc(game.name) + '」 · 游玩时长 ' + pt + ' h（占总时长 ' + realShare + '%，进度条采用对数视觉比例）"' +
                 ' data-pct="' + progress + '" style="--game-h:' + initTone.h + ';--game-s:' + initTone.s + '%;--game-pct:0%">' +
                 '<div class="steam-game__fill" aria-hidden="true"></div>' +
                 '<div class="steam-game__content">' +
@@ -517,7 +528,7 @@
                 '<span class="md-mono steam-game__hours">' +
                 game.playtime +
                 " h</span>" +
-                "</div></div></article>"
+                "</div></div></a>"
               );
             })
             .join("");
