@@ -309,7 +309,7 @@
   function buildAppbar() {
     var localLogo = site.avatar || "./assets/avatar-160.jpg";
     var logo = localLogo === "./assets/avatar-160.jpg" && location.protocol !== "file:"
-      ? "https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/assets/avatar-160.jpg"
+      ? "https://jsd.cdn.noisework.cn/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/assets/avatar-160.jpg"
       : localLogo;
     var links = features
       .map(function (f, i) {

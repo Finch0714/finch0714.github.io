@@ -22,8 +22,6 @@ window.SITE = {
     statusPath: "/status.json",
     statusUrl: "https://nav.classdisk.dynv6.net:9443/status.json",
     statusPage: "status.html",
-    /* 字体样式表：自托管（assets/fonts.css）。 */
-    fontCss: "./assets/fonts.css",
     /* 外域预连接由 assets/home-route.js 按探测结果动态决定 */
     origins: [],
   },

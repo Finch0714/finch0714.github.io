@@ -4,10 +4,10 @@
   var script = document.currentScript;
   var stylesheet = script.previousElementSibling;
   var family = "JinKai Local";
-  var cdnBase = "https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@a5b8c4f6d1679dd3ea6ff3b2020c41b7791a4134/assets/fonts/";
+  var cdnBase = "https://jsd.cdn.noisework.cn/gh/Finch0714/finch0714.github.io@a5b8c4f6d1679dd3ea6ff3b2020c41b7791a4134/assets/fonts/";
   // Only switch to the CDN when the stylesheet references the verified shard set.
   var cdnManifest = "7eb96961e675db3bf73f3704d16a2f08298cb78459901e1d6cf12a681177e13f";
-  var cdnTimeoutMs = 3000;
+  var cdnTimeoutMs = 4500;
   var recoveryTimeoutMs = 8000;
   var retryDelayMs = 1000;
   var retryCooldownMs = 30000;

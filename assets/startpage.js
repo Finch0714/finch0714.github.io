@@ -443,7 +443,7 @@
     if (tile.iconUrl) addSource(tile.iconUrl, tile.artMode === 'cover' ? 'full-bleed' : '');
     const addRepoArt = (path, style) => {
       if (!tile.localArtOnly && location.protocol !== 'file:') {
-        addSource(`https://cdn.jsdelivr.net/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/${path}`, style);
+        addSource(`https://jsd.cdn.noisework.cn/gh/Finch0714/finch0714.github.io@0c34bf2ef3ebec97ce31d3a8808503cc8b866d49/${path}`, style);
       }
       addSource(`./${path}`, style);
     };
