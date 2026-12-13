@@ -28,7 +28,7 @@
         document.documentElement.setAttribute("data-site-theme", m);
       })();
     </script>
-    <link rel="stylesheet" href="./assets/theme.css" onerror="this.href='/assets/theme.css'" />
+    <link rel="stylesheet" href="/assets/theme.css" />
     <style>
       * { box-sizing: border-box; }
       html, body { margin: 0; min-height: 100%; }
@@ -113,16 +113,22 @@
       .e404-robot {
         width: 150px;
         height: 170px;
-        background: url(//www.google.com/images/errors/robot.png) center / contain no-repeat;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.14));
+      }
+      .e404-robot svg {
+        width: 100%;
+        height: 100%;
       }
       @media (max-width: 580px) {
         .e404-card { grid-template-columns: 1fr; text-align: left; }
         .e404-robot { display: none; }
       }
     </style>
-    <script defer src="./assets/click-effects.js" onerror="this.src='/assets/click-effects.js'"></script>
-    <script src="./assets/legacy-webview-notice.js" defer onerror="this.src='/assets/legacy-webview-notice.js'"></script>
+    <script defer src="/assets/click-effects.js"></script>
+    <script src="/assets/legacy-webview-notice.js" defer></script>
   </head>
   <body>
     <button class="e-float-theme" id="e-theme-btn" type="button" aria-label="切换亮色或暗色视觉">
@@ -133,18 +139,37 @@
       <div class="e404-copy">
         <span class="e404-badge">HTTP 404 · NOT FOUND</span>
         <div>
-          <a href="./home.html" id="logo-text" aria-label="Finch">
+          <a href="/home.html" id="logo-text" aria-label="Finch">
             <span class="g-blue">F</span><span class="g-red">i</span><span class="g-yellow">n</span><span class="g-blue">c</span><span class="g-green">h</span>
           </a>
         </div>
         <p><b>404.</b> <ins>That’s an error.</ins></p>
         <p>The requested URL was not found on this server. <ins>That’s all we know.</ins></p>
         <div class="e404-actions">
-          <a class="e404-btn" href="./home.html">回到主页 ↗</a>
-          <a class="e404-btn e404-btn--tonal" href="./about.html">关于本站</a>
+          <a class="e404-btn" href="/home.html">回到主页 ↗</a>
+          <a class="e404-btn e404-btn--tonal" href="/about.html">关于本站</a>
         </div>
       </div>
-      <div class="e404-robot" aria-hidden="true"></div>
+      <div class="e404-robot" aria-hidden="true">
+        <svg viewBox="0 0 150 170" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="75" y1="18" x2="75" y2="38" stroke="var(--e-outline)" stroke-width="4" stroke-linecap="round" />
+          <circle cx="75" cy="14" r="6" fill="var(--e-primary)" />
+          <rect x="35" y="38" width="80" height="50" rx="14" fill="var(--e-surface-high)" stroke="var(--e-outline-variant)" stroke-width="3" />
+          <path d="M53 56l10 10m0-10l-10 10" stroke="var(--e-primary)" stroke-width="3.5" stroke-linecap="round" />
+          <path d="M87 56l10 10m0-10l-10 10" stroke="var(--e-primary)" stroke-width="3.5" stroke-linecap="round" />
+          <path d="M62 77c5-4 21-4 26 0" stroke="var(--e-ink-muted)" stroke-width="3" stroke-linecap="round" />
+          <rect x="27" y="54" width="8" height="18" rx="4" fill="var(--e-secondary-container)" stroke="var(--e-outline-variant)" stroke-width="2" />
+          <rect x="115" y="54" width="8" height="18" rx="4" fill="var(--e-secondary-container)" stroke="var(--e-outline-variant)" stroke-width="2" />
+          <rect x="43" y="96" width="64" height="46" rx="12" fill="var(--e-surface-high)" stroke="var(--e-outline-variant)" stroke-width="3" />
+          <rect x="57" y="109" width="36" height="16" rx="5" fill="var(--e-tertiary-container)" />
+          <text x="75" y="121" text-anchor="middle" font-size="10" font-weight="800" fill="var(--e-on-tertiary-container)" font-family="ui-monospace, monospace">404</text>
+          <path d="M43 108c-12 2-18 10-16 20" stroke="var(--e-outline)" stroke-width="4" stroke-linecap="round" />
+          <path d="M107 108c12 2 18 10 16 20" stroke="var(--e-outline)" stroke-width="4" stroke-linecap="round" />
+          <line x1="60" y1="142" x2="60" y2="158" stroke="var(--e-outline)" stroke-width="5" stroke-linecap="round" />
+          <line x1="90" y1="142" x2="90" y2="158" stroke="var(--e-outline)" stroke-width="5" stroke-linecap="round" />
+          <ellipse cx="75" cy="162" rx="34" ry="5" fill="var(--e-outline-variant)" opacity="0.45" />
+        </svg>
+      </div>
     </main>
 
     <script>

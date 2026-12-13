@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /mfuvgs.html
+Disallow: /ngvwht.html
+
+Sitemap: https://finch.xn--0iv.gay/sitemap.xml

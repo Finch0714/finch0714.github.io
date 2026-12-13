@@ -71,6 +71,15 @@ window.SITE_FEATURES = [
     tags: ["3D", "WebGL"],
   },
   {
+    id: "startpage",
+    title: "浏览器起始页",
+    icon: "🧭",
+    url: "./startpage.html",
+    btn: "打开起始页",
+    desc: "简洁无广告的自用浏览器起始页，支持聚合搜索与常用站点快捷导航。",
+    tags: ["导航", "起始页"],
+  },
+  {
     id: "mc_query",
     title: "MC 智能查询",
     icon: "⛏️",
@@ -177,8 +186,8 @@ window.SITE_FEATURES = [
     icon: "✍️",
     url: "./blog.html",
     btn: "进入博客",
-    desc: "随笔与技术折腾记录，正在筹备中。",
-    tags: ["Blog", "筹备中"],
+    desc: "独立博客，记录技术折腾、生活随笔与偶然产生的想法，支持云端实时发文。",
+    tags: ["Blog", "随笔"],
   },
 ];
 
