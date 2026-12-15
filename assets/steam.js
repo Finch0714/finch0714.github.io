@@ -6,7 +6,7 @@ window.STEAM_DATA = {
   "game_ingame": null,
   "total_hours": 1053.4,
   "game_count": 14,
-  "updated_at": 1797227041,
+  "updated_at": 1797264319,
   "games_list": [
     {
       "appid": "manual_02",
@@ -94,7 +94,7 @@ window.STEAM_DATA = {
     }
   ],
   "image_cdn": {
-    "revision": "9aa6349df5506d3ff83627aaf04acdc9cdb6db45",
+    "revision": "1f2902fbec4e45af389af9cfc3465ea973d57420",
     "files": [
       "1881340.jpg",
       "2358720.jpg",
