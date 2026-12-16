@@ -1,0 +1,5 @@
+.art-interior .art-class-enter,.art-class-status{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:79px;margin:0;border-radius:10px;color:#fff8e9;background:#1b3028ed;white-space:nowrap;box-shadow:0 7px 25px #1c272b54}
+.art-interior .art-class-enter{min-height:46px;padding:9px 17px;border:1px solid #c1d3c17a;cursor:pointer}
+.art-class-status{padding:9px 14px;bottom:136px;font-size:12px}
+.art-interior[data-touch="true"] .art-class-enter{bottom:120px}
+.art-interior[data-touch="true"] .art-class-status{bottom:175px}

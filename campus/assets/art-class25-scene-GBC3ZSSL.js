@@ -1,0 +1,1 @@
+import{a as o}from"./art-chunk-N4YF2ZQ3.js";import"./art-chunk-2B5OZAP4.js";var r=[4.12,0,-2.8],i=[5.14,0,-2.91],l="\u9AD8\u4E8C25\u73ED",a="class25",d=s=>o(s);export{d as buildRoom,i as doorway,a as id,r as spawn,l as title};

@@ -199,7 +199,7 @@ const campusCdnRoot = "https://jsd.cdn.noisework.cn/gh/Finch0714/finch0714.githu
 const campusCdnBudgetMs = 4000;
 function campusUsesCdn() {
   return location.protocol === "https:" &&
-    (location.hostname === "finch.xn--0iv.gay" || location.hostname === "finch0714.github.io");
+    (location.hostname === "latetelly.xn--0iv.gay" || location.hostname === "finch.xn--0iv.gay" || location.hostname === "finch0714.github.io");
 }
 function campusTextureCdnUrl(path) {
   if (!campusUsesCdn() || typeof path !== "string") return;
@@ -5053,7 +5053,55 @@ function readCampusRunSpeed() {
 }
 function jEA({speed:g,setSpeed:A,avatar:I,setAvatar:C,oxygen:i,death:B,onRespawn:e}){const[Q,o]=R.useState(!1),[s,l]=R.useState(!1),c=R.useId(),h=R.useId(),S=R.useRef(null),u=R.useRef(null),f=sU.find(y=>y.id===I)??sU[0],d=i===null?100:Math.round(Math.min(1,Math.max(0,i))*100);return R.useEffect(()=>{const y=M=>{if(M.key==="Escape"){o(!1),l(!1);return}if(B&&(M.key==="Enter"||M.key===" ")){M.preventDefault(),e()}},p=M=>{const k=M.target;k instanceof Element&&(k.closest(".campus-play-panel")||(o(!1),l(!1)))};return window.addEventListener("keydown",y),window.addEventListener("pointerdown",p),()=>{window.removeEventListener("keydown",y),window.removeEventListener("pointerdown",p)}},[B,e]),R.useEffect(()=>{if(!B)return;u.current=document.activeElement instanceof HTMLElement?document.activeElement:null;const y=requestAnimationFrame(()=>S.current?.focus({preventScroll:!0}));return()=>{cancelAnimationFrame(y),u.current?.focus({preventScroll:!0}),u.current=null}},[B]),G.jsxs("div",{className:"sandbox-ui","aria-label":"自由漫游",children:[G.jsxs("section",{className:"campus-play-panel","aria-label":"角色与移动",inert:!!B,children:[G.jsxs("button",{type:"button",className:"campus-avatar-toggle","aria-controls":c,"aria-expanded":Q,onClick:()=>{document.pointerLockElement&&document.exitPointerLock(),o(y=>!y),l(!1)},children:[G.jsx(TQ,{name:"user"}),G.jsx("span",{className:"sr-only",children:"角色："}),G.jsx("strong",{children:f.name}),G.jsx("i",{"data-up":Q,children:G.jsx(TQ,{name:"chevron"})})]}),G.jsxs("button",{className:"compact-speed-button",type:"button","aria-label":"调节跑速",title:"调节跑速","aria-expanded":s,"aria-controls":c+"-speed-panel",onClick:()=>{document.pointerLockElement&&document.exitPointerLock(),l(y=>!y),o(!1)},children:[G.jsx(TQ,{name:"speed"}),G.jsx("b",{children:g.toFixed(1)})]}),G.jsxs("div",{id:c+"-speed-panel",className:"campus-run panel",hidden:!s,children:[G.jsx("label",{htmlFor:c+"-speed",children:"跑速 1–20"}),G.jsx("input",{id:c+"-speed",type:"range",min:campusRunSpeedMin,max:campusRunSpeedMax,step:.5,value:g,"aria-label":"奔跑速度（1–20 米每秒）","aria-orientation":"vertical","aria-valuetext":g+" 米每秒",onKeyDown:y=>{y.key!=="Escape"&&y.stopPropagation()},onKeyUp:y=>{y.key!=="Escape"&&y.stopPropagation()},onChange:y=>A(normalizeCampusRunSpeed(y.currentTarget.value))}),G.jsxs("output",{htmlFor:c+"-speed",children:[g.toFixed(1),G.jsx("small",{children:" m/s"})]})]}),Q&&G.jsxs("section",{id:c,className:"campus-avatar-picker panel","aria-label":"选择漫游角色",children:[G.jsxs("header",{children:[G.jsx("strong",{children:"选择角色"}),G.jsx("button",{type:"button",className:"campus-close","aria-label":"关闭角色选择",onClick:()=>o(!1),children:"×"})]}),G.jsx("div",{className:"campus-avatar-grid",children:sU.map(y=>G.jsxs("button",{type:"button","aria-pressed":I===y.id,onClick:()=>{C(y.id),o(!1)},children:[G.jsx("span",{className:"campus-avatar-no","aria-hidden":"true",children:y.glyph}),G.jsx("strong",{children:y.name})]},y.id))})]})]}),!B&&i!==null&&G.jsxs("section",{className:"campus-oxygen panel","data-low":d<=24,"aria-label":"潜水状态",children:[G.jsxs("div",{children:[G.jsx("strong",{children:"氧气"}),G.jsxs("span",{children:[d,"%"]})]}),G.jsx("progress",{"aria-label":"剩余氧气",value:d,max:100})]}),B&&G.jsxs("div",{className:"campus-death",role:"dialog","aria-modal":"true","aria-labelledby":h,onKeyDown:y=>{y.key==="Tab"&&(y.preventDefault(),S.current?.focus())},children:[G.jsxs("div",{className:"campus-death-strip",children:[G.jsx("p",{id:h,children:"WASTED"}),G.jsx("strong",{children:B==="fall"?"坠落身亡":"溺水身亡"})]}),G.jsx("button",{type:"button",ref:S,onClick:e,children:"在校门口复活"})]})]})}const CH=JSON.parse(document.getElementById("offline-assets")?.textContent??"{}"),iH=new Map;Ql.setURLModifier(g=>{const A=Object.hasOwn(CH,g)?CH[g]:void 0;if(!A)return g;const I=iH.get(g);if(I)return I;const C=URL.createObjectURL(new Blob([Uint8Array.from(atob(A[1]),i=>i.charCodeAt(0))],{type:A[0]}));return iH.set(g,C),C});Tl.setDecoderPath(e_);var CAMPUS_LOAD=(()=>{var p=Object.defineProperty;var x=Object.getOwnPropertyDescriptor;var L=Object.getOwnPropertyNames;var v=Object.prototype.hasOwnProperty;var U=(e,t)=>{for(var o in t)p(e,o,{get:t[o],enumerable:!0})},B=(e,t,o,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let a of L(t))!v.call(e,a)&&a!==o&&p(e,a,{get:()=>t[a],enumerable:!(n=x(t,a))||n.enumerable});return e};var E=e=>B(p({},"__esModule",{value:!0}),e);var j={};U(j,{CampusLoading:()=>w,createSchoolByteMeter:()=>b,schoolBytesReady:()=>S,schoolRetrying:()=>y});var h=R.useSyncExternalStore;var r={phase:"download",percent:null,route:"initial"},i=new Set,f=-1,c=0,d=()=>r;function g(e){return i.add(e),()=>{i.delete(e)}}function u(e){if(!(r.phase===e.phase&&r.percent===e.percent&&(r.phase!=="download"||e.phase!=="download"||r.route===e.route))){r=e;for(let t of i)t()}}function y(){r.phase==="download"&&(c++,u({phase:"download",percent:null,route:"fallback"}))}function S(){u({phase:"prepare",percent:null})}function b(){let e=c,t=0,o=0,n=new Uint8Array(12);return a=>{if(!(r.phase!=="download"||e!==c)){if(o<n.length&&n.set(a.subarray(0,n.length-o),o),o+=a.byteLength,!t&&o>=n.length){let s=new DataView(n.buffer);s.getUint32(0,!0)===1179937895&&s.getUint32(4,!0)===2&&(t=s.getUint32(8,!0))}if(t>=12&&o<=t){let s=Math.floor(o/t*100);s>=f&&s<100&&(f=s,u({phase:"download",percent:s,route:r.route}))}}}}var l=G.jsx,m=G.jsxs;function w(){let e=h(g,d,d),t=e.phase==="prepare",o=e.phase==="download"&&e.route==="fallback",n=t?"\u6B63\u5728\u89E3\u7801\u6A21\u578B\u5E76\u51C6\u5907\u573A\u666F\u2026":e.percent===null?o?"\u5DF2\u5207\u6362\u7EBF\u8DEF\uFF0C\u6B63\u5728\u91CD\u65B0\u4E0B\u8F7D\u6821\u56ED\u6A21\u578B\u2026":"\u6B63\u5728\u4E0B\u8F7D\u6821\u56ED\u6A21\u578B\u2026":`${o?"\u5907\u7528\u7EBF\u8DEF \xB7 ":""}\u6821\u56ED\u6A21\u578B\u4E0B\u8F7D ${e.percent}%`;return m("div",{className:"panel loading",role:"status","aria-live":"polite","data-campus-loading":e.phase,style:{position:"absolute",zIndex:2,top:"50%",left:"50%",transform:"translate(-50%,-50%)",pointerEvents:"none"},children:[l("strong",{children:"\u6B63\u5728\u52A0\u8F7D\u5E90\u4E2D\u6F2B\u6E38"}),l("progress",{"aria-label":t?"\u573A\u666F\u51C6\u5907\u4E2D":"\u6821\u56ED\u6A21\u578B\u4E0B\u8F7D\u8FDB\u5EA6",max:100,value:e.percent??void 0}),l("small",{children:n})]})}return E(j);})();
 function Id({model:g=!1}){const A=g?["点击下方「重新加载」或强制刷新页面（Ctrl + F5）重试。","切换网络环境（Wi-Fi / 流量），或暂时关闭代理与拦截插件。","若在微信 / QQ 内置浏览器中打开，建议改用系统浏览器访问。"]:["改用最新版 Chrome、Edge、Firefox 或 Safari 浏览器访问。","在浏览器「设置 → 系统」中开启硬件/图形加速后重启浏览器。","若在微信 / QQ 内置浏览器中打开，请点击右上角选择「在浏览器中打开」。"];return G.jsxs("div",{className:"gpu-error panel",role:"alert",children:[G.jsx("h2",{children:g?"校园模型没有加载成功":"此浏览器无法启动 WebGL 2"}),G.jsx("p",{children:g?"未能成功拉取 3D 校园模型，页面不会用示意白模替代。":"当前浏览器环境暂不支持 3D 漫游所需的 WebGL 2 渲染能力。"}),G.jsxs("div",{className:"gpu-error-tips",children:[G.jsx("strong",{children:"可以尝试以下解决方案："}),G.jsx("ol",{children:A.map((I,C)=>G.jsx("li",{children:I},C))})]}),G.jsxs("div",{className:"notice-actions",children:[G.jsx("button",{type:"button",onClick:()=>location.reload(),children:"重新加载"}),G.jsx("a",{href:"../home.html",children:"返回主页"})]})]})}function WEA(){try{const g=document.createElement("canvas").getContext("webgl2");return g?(g.getExtension("WEBGL_lose_context")?.loseContext(),!0):!1}catch{return!1}}/* Outdoor bridge: loaded with campus; the indoor engine and model are imported only on entry. */
-function CampusArtPortal(){return null;}
+function CampusArtPortal({p, enabled, avatar, touch, phase, setPhase}) {
+  const host=R.useRef(null), active=R.useRef(null), token=R.useRef(0), action=R.useRef("outside");
+  const [failed,setFailed]=R.useState(false);
+  const dx=p.x+12.84,dz=p.z+197.27,c=Math.cos(.0604),s=Math.sin(.0604);
+  const side=dx*c-dz*s,front=dz*c+dx*s;
+  const near=enabled&&p.y!==undefined&&p.y<2.9&&p.y>.2&&Math.abs(side)<3.30&&front>.38&&front<4.6;
+  const back=R.useCallback(()=>{
+    token.current++;action.current="outside";active.current?.dispose();active.current=null;setPhase("outside");
+  },[setPhase]);
+  const enter=R.useCallback(async()=>{
+    if(!near||action.current!=="outside")return;
+    const id=++token.current;action.current="loading";setFailed(false);setPhase("loading");
+    document.exitPointerLock?.();
+    for(const [key,code] of [["w","KeyW"],["a","KeyA"],["s","KeyS"],["d","KeyD"],["Shift","ShiftLeft"],[" ","Space"],["ArrowUp","ArrowUp"],["ArrowDown","ArrowDown"],["ArrowLeft","ArrowLeft"],["ArrowRight","ArrowRight"]]){
+      window.dispatchEvent(new KeyboardEvent("keyup",{key,code,bubbles:true}));
+    }
+    window.dispatchEvent(new Event("blur"));
+    try {
+      const mod=await import("./art-interior-classes.js");
+      if(id!==token.current)return;
+      const live=await mod.mountArtInterior(host.current,{avatar,touch,onExit:back,isCurrent:()=>id===token.current});
+      if(id!==token.current){live?.dispose();return;}
+      if(!live)throw new Error("Interior was not mounted");
+      active.current=live;action.current="open";setPhase("open");
+    }catch(error){
+      if(id!==token.current)return;
+      action.current="outside";setPhase("outside");setFailed(true);
+      console.warn("艺术楼内景未加载，室外未切换。",error);
+    }
+  },[near,avatar,touch,setPhase,back]);
+  R.useEffect(()=>{
+    const key=e=>{
+      if(e.defaultPrevented || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target instanceof Element&&e.target.matches("input,textarea,select,[contenteditable]"))return;
+      if(action.current==="loading"){e.preventDefault();e.stopImmediatePropagation();if(e.code==="Escape")back();return;}
+      if(near&&action.current==="outside"&&e.code==="KeyE"){e.preventDefault();enter();}
+    };
+    window.addEventListener("keydown",key,true);return()=>window.removeEventListener("keydown",key,true);
+  },[near,enter,back]);
+  R.useEffect(()=>{if(!near&&phase!=="loading")setFailed(false);},[near,phase]);
+  R.useEffect(()=>()=>{token.current++;active.current?.dispose();},[]);
+  return G.jsxs("div",{className:"campus-art-bridge",children:[
+    near&&phase==="outside"&&G.jsxs("div",{className:"art-callout",children:[
+      failed&&G.jsx("div",{role:"alert",children:"艺术楼加载失败，仍在校园。"}),
+      G.jsxs("button",{type:"button",onClick:enter,children:[G.jsx("span",{"aria-hidden":true,children:touch?"↳":"E"}),failed?"重试进入艺术楼":"进入艺术楼"]})
+    ]}),
+    phase==="loading"&&G.jsx("div",{className:"art-loading-veil",children:G.jsxs("div",{className:"art-loading",role:"status",children:[G.jsx("span",{className:"art-loader", "aria-hidden":true}),G.jsx("b",{children:"正在加载艺术楼…"}),G.jsx("button",{type:"button",onClick:back,children:"取消"})]})}),
+    G.jsx("div",{ref:host})
+  ]});
+}
 
 function VEA(){const[g]=R.useState(WEA),[A,I]=R.useState(!1),[C,i]=R.useState(!1),[B,e]=R.useState(()=>(window.matchMedia("(pointer: coarse), (any-pointer: coarse)").matches||(navigator.maxTouchPoints>0&&window.matchMedia("(max-width: 1100px)").matches)||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))),[Q,o]=R.useState(""),[s,l]=R.useState(readCampusRunSpeed),[c,h]=R.useState(()=>{try{const v=window.localStorage.getItem("campus-avatar");if(v&&sU.some(a=>a.id===v))return v}catch{}return"steve"}),S=R.useRef({...N$}),[u,f]=R.useState(null),[d,y]=R.useState(null),M=KF[0].position,[campusArtPhase,setCampusArtPhase]=R.useState("outside"),[K,N]=R.useState({x:M[0],z:M[2],heading:0}),[q,J]=R.useState({serial:0,position:M}),b=R.useCallback((AA,IA,W,y)=>{N({x:AA,z:IA,heading:W,y}),I(!0)},[]),m=R.useCallback(()=>{i(!0),I(!1)},[]),x=R.useCallback(AA=>{document.pointerLockElement&&document.exitPointerLock(),o(""),f(null),J(IA=>({serial:IA.serial+1,position:AA}))},[]),H=R.useCallback(AA=>{d||x(AA)},[d,x]),v=R.useCallback(()=>{y(null),x(M)},[x,M]),P=R.useCallback(AA=>{document.pointerLockElement&&document.exitPointerLock(),y(IA=>IA??AA),o("")},[]);
 R.useEffect(() => {
@@ -5083,7 +5131,7 @@ function CampusPairedArtStairs(){
     for(const [h,r] of [[.96,.036],[.67,.020],[.14,.018]])vis.push(G.jsx(Rh,{a:at(0,h),b:at(1,h),r,artTint:QC.steel}));
     for(let q=0;q<=n;q++)vis.push(G.jsx(Rh,{a:at(q/n,.07),b:at(q/n,.96),r:q===0||q===n?.023:.012,artTint:QC.steel}));
     if(physical){
-     const yaw=Math.atan2(-side*d[0],d[2]), incline=Math.atan2(-d[1],Math.hypot(d[0],d[2]));
+     const yaw=Math.atan2(-side*d[0],d[2]), incline=Math.atan2((d[2]<0?1:-1)*d[1],Math.hypot(d[0],d[2]));
      ph.push(hit(at(.5,.49),[.10,.95,Math.hypot(...d)+.075],[incline,yaw,0]));
     }
   };
@@ -5137,7 +5185,7 @@ function CampusPairedArtStairs(){
     for(let k=0;k<8;k++){
      const a=Math.PI-k*Math.PI/8,b=Math.PI-(k+1)*Math.PI/8;
      const x1=xMid+radius*Math.cos(a),z1=zTurn+.045-radius*Math.sin(a),x2=xMid+radius*Math.cos(b),z2=zTurn+.045-radius*Math.sin(b);
-     ph.push(hit(pos((x1+x2)*.5,mid+.47,(z1+z2)*.5),[.11,.94,Math.hypot(x2-x1,z2-z1)+.049],[0,Math.atan2(-side*(x2-x1),z2-z1),0]));
+     ph.push(hit(pos((x1+x2)*.5,mid+.47,(z1+z2)*.5),[.11,.94,Math.hypot(x2-x1,z2-z1)+.049],[0,Math.atan2(side*(x2-x1),z2-z1),0]));
     }
   }
   for(const [x,z,h] of [[33.18,-12.34,5.2],[36.3,-12.32,5.2],[33.02,-7.29,6.83],[36.35,-7.29,6.83]])vis.push(box(pos(x,h/2,z),[.22,h,.24],concrete));
@@ -5492,8 +5540,8 @@ function ArtLakeNewDock(){
   cap(x,(a[1]+b[1])/2,z,l+.034,thick,depth,t,[0,yaw,0]);
   if(collide)collider([x,deck+.47,z],[l/2+.03,.48,.061],[0,yaw,0]);
  }
- function rails(a,b,n=3){
-  for(const h of [.30,.77,1.00])bar([a[0],deck+h,a[2]],[b[0],deck+h,b[2]],h===1?.10:.061,h===1?.12:.061,framework,h===.77);
+ function rails(a,b,n=3,solid=true){
+  for(const h of [.30,.77,1.00])bar([a[0],deck+h,a[2]],[b[0],deck+h,b[2]],h===1?.10:.061,h===1?.12:.061,framework,solid&&h===.77);
   for(let k=0;k<n;k++){const t=k/n, x=a[0]+(b[0]-a[0])*t,z=a[2]+(b[2]-a[2])*t;
    cap(x,deck+.52,z,k===0?.128:.043,1.07,k===0?.124:.043,k===0?capTone:framework);}
  }
@@ -5522,7 +5570,9 @@ function ArtLakeNewDock(){
  for(const sign of [-1,1])for(let k=0;k<8;k++){
   const offX=sign*dz/ln*1.30,offZ=-sign*dx/ln*1.30;
   const a=k/8,b=(k+1)/8;
-  rails([shore[0]+dx*a+offX,deck,shore[1]+dz*a+offZ],[shore[0]+dx*b+offX,deck,shore[1]+dz*b+offZ],4);
+  rails([shore[0]+dx*a+offX,deck,shore[1]+dz*a+offZ],[shore[0]+dx*b+offX,deck,shore[1]+dz*b+offZ],4,false);
+  // All eight straight intervals overlap by 6 cm. Their union is exactly one box per side.
+  if(k===0)collider([land[0]+offX,deck+.47,land[2]+offZ],[ln/2+.03,.48,.061],[0,yaw,0]);
  }
  for(let i=0;i<3;i++){const y=.20*(i+1),z=-283.51+i*.38;cap(shore[0],y/2,z,2.93,y,.44,'#929083');collider([shore[0],y/2,z],[1.465,y/2,.22]);}
  return G.jsxs("group",{name:"xiaoxiang-lake-reversed-boardwalk",userData:{opening:[ux,0,uz],center:[cx,cz],approach:[shore,link]},children:[
