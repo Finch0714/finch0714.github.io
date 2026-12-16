@@ -5,7 +5,7 @@
     "game_ingame": null,
     "total_hours": 1053.4,
     "game_count": 14,
-    "updated_at": 1797264319,
+    "updated_at": 1797397386,
     "games_list": [
         {
             "appid": "manual_02",
@@ -93,7 +93,7 @@
         }
     ],
     "image_cdn": {
-        "revision": "1f2902fbec4e45af389af9cfc3465ea973d57420",
+        "revision": "c3b6067d44fe9a3ff8d6212b7cabf8376fa9c5ff",
         "files": [
             "1881340.jpg",
             "2358720.jpg",
