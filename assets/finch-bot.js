@@ -36,7 +36,6 @@
     'home.html': ['主页', /主页|首页|finch|简介|联系|工具|功能|home/i],
     'about.html': ['关于本站', /关于|致谢|鸣谢|站点信息|about/i],
     'blog.html': ['博客', /博客|文章|随笔|blog/i],
-    'startpage.html': ['起始页', /起始|搜索|磁贴|时钟|startpage/i],
     'mcquery.html': ['MC \u667A\u80FD\u67E5\u8BE2', /minecraft|\bmc\b|\u6211\u7684\u4E16\u754C|\u6B63\u7248\u76AE\u80A4|\u73A9\u5BB6|mcquery/i],
     'steaminfo.html': ['Steam 游戏库', /steam|游戏库|游戏时长/i],
     'status.html': ['家庭服务器', /家庭服务器|服务器|主机|cpu|温度|容器|状态|status/i],
@@ -52,11 +51,6 @@
       ['#intro-title', '关于 Finch', '这里有 Finch 的个人简介。'],
       ['#features-title', '全部功能', '这里集中展示了站内的小工具和页面。'],
       ['#visit-title', '访客统计', '在这里可以找到访客统计入口。'],
-    ],
-    startpage: [
-      ['#clock-toggle', '时钟', '这里显示时间和日期。'],
-      ['#search', '网页搜索', '在这里选择搜索引擎并搜索网页。'],
-      ['#board', '磁贴', '可以把常用网站的快捷方式放在磁贴区。'],
     ],
     '404': [['#logo-text', '返回入口', '点击 Finch 标志即可回到网站入口。']],
     cps: [['#hint-text', '点击速度测试提示', '开始测试后，Pearl 会让出点击区域。']],
@@ -82,7 +76,7 @@
   const shadow = host.attachShadow({ mode: 'open' });
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = new URL('finch-bot.css?v=chat-orbit-5', script.src).href;
+  css.href = new URL('finch-bot.css?v=haze-1', script.src).href;
   const template = document.createElement('template');
   template.innerHTML = `
     <div class="pearl-position" data-emotion="idle" data-behavior="resting">
@@ -94,7 +88,14 @@
     </div>
     <div class="bot-marker" aria-hidden="true" hidden></div>
     <section class="bot-panel" id="pearl-panel" role="dialog" aria-labelledby="pearl-title" hidden>
-      <h2 id="pearl-title" class="bot-speaker">与 Pearl 交流</h2>
+      <header class="bot-header">
+        <span class="bot-brand-star" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+            <path d="M12 2.5C12.9 8.2 15.8 11.1 21.5 12C15.8 12.9 12.9 15.8 12 21.5C11.1 15.8 8.2 12.9 2.5 12C8.2 11.1 11.1 8.2 12 2.5Z"/>
+          </svg>
+        </span>
+        <h2 id="pearl-title" class="bot-title">Pearl</h2>
+      </header>
       <div class="bot-log" role="log" aria-label="聊天记录" tabindex="0"></div>
       <p class="bot-status" role="status"></p>
       <form class="bot-auth" hidden>
@@ -111,9 +112,16 @@
         <form class="bot-form">
           <div class="bot-input">
             <span class="bot-input-glow" aria-hidden="true"></span>
-            <input aria-label="消息" placeholder="说声你好，或问问站内功能" maxlength="300" autocomplete="off" enterkeyhint="send" required />
+            <div class="bot-input-inner">
+              <input aria-label="消息" placeholder="说声你好，或问问站内功能…" maxlength="300" autocomplete="off" enterkeyhint="send" required />
+              <button class="bot-send" type="submit" aria-label="发送" title="发送">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 19V5"/>
+                  <path d="M6 11l6-6 6 6"/>
+                </svg>
+              </button>
+            </div>
           </div>
-          <button class="bot-send" type="submit">发送</button>
         </form>
       </div>
       <div class="bot-tour" hidden>
@@ -1405,7 +1413,6 @@
       '- [关于本站](./about.html)：磨砂玻璃风格站点信息与致谢名单',
       '- [博客](./blog.html)：双栏终端风博客，支持归档检索与实时正文阅读',
       '- [更新日志](./changelog.html)：站点主要功能更新与修复记录',
-      '- [起始页](./startpage.html)：自定义直角磁贴、搜索引擎与时钟',
       '- [Steam 游戏库](./steaminfo.html)：Finch 的 Steam 游戏与游玩时长展示',
       '- [MC 智能查询](./mcquery.html)：Minecraft 正版玩家与皮肤查询',
       '- [家庭服务器](./status.html)：Phicomm N1 主机状态、温度与服务监控',
@@ -1722,7 +1729,7 @@
     if (matches.length === 1) return { text: matches[0].text || '可以从这个入口打开。', links: matches };
     if (matches.length > 1) return { text: '这些站内入口可能符合你的问题。', links: matches };
     return { text: '我可以帮你查找站内功能。试试问「Steam 游戏库在哪里」，或看看这些常用入口。',
-      links: ['home.html', 'startpage.html', 'steaminfo.html'].map(catalogEntry) };
+      links: ['home.html', 'blog.html', 'steaminfo.html'].map(catalogEntry) };
   }
 
   /* Temporary history uses this tab's storage. It never groups visitors by IP. */
@@ -2436,7 +2443,7 @@
         const element = document.querySelector(selector);
         if (bounds(element)) steps.push({ target: element, title, text });
       }
-      const outgoing = page === 'home' ? ['mcquery.html', 'steaminfo.html', 'startpage.html'] : ['home.html', 'startpage.html'];
+      const outgoing = page === 'home' ? ['mcquery.html', 'steaminfo.html', 'blog.html'] : ['home.html', 'blog.html'];
       for (const file of outgoing) {
         if (file === page + '.html') continue;
         steps.push({ ...catalogEntry(file), text: '点击下方链接进入这个公开页面。' });

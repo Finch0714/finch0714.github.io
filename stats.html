@@ -6,12 +6,12 @@
     <title>访客统计 · Finch0714</title>
     <meta
       name="description"
-      content="这个站点的访客统计：总浏览、总访客、最近 30 天走势，以及访客的浏览器、系统、设备、分辨率与来源分布。数据自建在家里的小主机上，不落原始 IP。"
+      content="这个站点的访客统计：总浏览、总访客、最近 7 天走势，以及页面统计、最近访问饼图与客户端分布。数据自建在家里的小主机上，不落原始 IP。"
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Finch0714" />
     <meta property="og:title" content="访客统计 · Finch0714" />
-    <meta property="og:description" content="这个站点的访客统计：总浏览、总访客、最近 30 天走势，以及访客的浏览器、系统、设备、分辨率与来源分布。数据自建在家里的小主机上，不落原始 IP。" />
+    <meta property="og:description" content="这个站点的访客统计：总浏览、总访客、最近 7 天走势，以及页面统计、最近访问饼图与客户端分布。数据自建在家里的小主机上，不落原始 IP。" />
     <meta property="og:url" content="https://finch.xn--0iv.gay/stats.html" />
     <link rel="canonical" href="https://finch.xn--0iv.gay/stats.html" />
     <meta property="og:image" content="https://finch.xn--0iv.gay/avatar.jpg" />
@@ -198,6 +198,60 @@
         color: var(--md-on-surface-muted);
       }
 
+      /* ---------- 页面统计 & 最近访问 饼图 ---------- */
+      .pie-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+        gap: 18px;
+      }
+
+      .pie-card {
+        padding: 18px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .pie-card__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .pie-tabs {
+        display: inline-flex;
+        gap: 4px;
+        padding: 3px;
+        border-radius: 999px;
+        background: var(--e-surface-high, rgba(128, 128, 128, 0.12));
+        border: 1px solid var(--e-outline-variant, rgba(128, 128, 128, 0.2));
+      }
+
+      .pie-tab {
+        border: 0;
+        background: transparent;
+        color: var(--md-on-surface-muted);
+        font: inherit;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background-color 180ms ease, color 180ms ease;
+      }
+
+      .pie-tab.is-active {
+        background: var(--e-primary, #2f6f58);
+        color: var(--e-on-primary, #fff);
+      }
+
+      .pie-chart-box {
+        width: 100%;
+        height: 300px;
+      }
+
       @media (max-width: 760px) {
         .stats-hero {
           gap: 22px;
@@ -292,7 +346,7 @@
           </div>
 
           <div class="stats-actions">
-            <div class="e-split e-split--sm"><button class="e-split__main md-ripple" id="refresh-btn" type="button">刷新统计</button><button class="e-split__toggle" type="button" aria-label="快速跳转分区" aria-expanded="false" aria-haspopup="menu"><span class="e-split__caret" aria-hidden="true">▾</span></button><div class="e-split__menu" role="menu"><button class="e-split__item" type="button" role="menuitem" onclick="document.getElementById('days-section').scrollIntoView({behavior:'smooth'})">📅 最近 30 天走势</button><button class="e-split__item" type="button" role="menuitem" onclick="document.getElementById('client-section').scrollIntoView({behavior:'smooth'})">📱 访客客户端分布</button><button class="e-split__item" type="button" role="menuitem" onclick="document.getElementById('recent-section').scrollIntoView({behavior:'smooth'})">🕒 最近访问记录</button></div></div><span class="e-loader e-loader--contained e-loader--sm" id="stats-loader" aria-hidden="true" style="display:none"><span class="e-loader__shape"></span></span><button hidden
+            <div class="e-split e-split--sm"><button class="e-split__main md-ripple" id="refresh-btn" type="button">刷新统计</button><button class="e-split__toggle" type="button" aria-label="快速跳转分区" aria-expanded="false" aria-haspopup="menu"><span class="e-split__caret" aria-hidden="true">▾</span></button><div class="e-split__menu" role="menu"><button class="e-split__item" type="button" role="menuitem" onclick="document.getElementById('days-section').scrollIntoView({behavior:'smooth'})">📅 最近 7 天走势</button><button class="e-split__item" type="button" role="menuitem" onclick="document.getElementById('pie-section').scrollIntoView({behavior:'smooth'})">🥧 页面与最近访问</button><button class="e-split__item" type="button" role="menuitem" onclick="document.getElementById('client-section').scrollIntoView({behavior:'smooth'})">📱 访客客户端分布</button></div></div><span class="e-loader e-loader--contained e-loader--sm" id="stats-loader" aria-hidden="true" style="display:none"><span class="e-loader__shape"></span></span><button hidden
               刷新
             </button>
             <span class="md-label" id="fetch-state"></span>
@@ -300,22 +354,38 @@
         </section>
 
         <section class="md-section" id="days-section" hidden>
-          <h2 class="md-h2">最近 30 天</h2>
+          <h2 class="md-h2">最近 7 天</h2>
           <div class="md-card md-card--elevated" style="padding: 20px 22px">
             <div class="bar-list" id="days-list"></div>
+          </div>
+        </section>
+
+        <section class="md-section" id="pie-section" hidden>
+          <h2 class="md-h2">页面统计与最近访问</h2>
+          <div class="pie-grid">
+            <div class="md-card md-card--elevated pie-card">
+              <div class="pie-card__head">
+                <h3 class="stat-panel__title" style="margin:0">页面统计 <small id="page-pie-total"></small></h3>
+              </div>
+              <div class="pie-chart-box" id="page-pie-chart" aria-label="页面访问占比饼图"></div>
+            </div>
+            <div class="md-card md-card--elevated pie-card">
+              <div class="pie-card__head">
+                <h3 class="stat-panel__title" style="margin:0">最近访问 <small id="recent-pie-total"></small></h3>
+                <div class="pie-tabs" role="tablist" aria-label="最近访问饼图维度">
+                  <button class="pie-tab is-active" type="button" data-recent-dim="path" role="tab" aria-selected="true">按页面</button>
+                  <button class="pie-tab" type="button" data-recent-dim="ref" role="tab" aria-selected="false">按来源</button>
+                  <button class="pie-tab" type="button" data-recent-dim="device" role="tab" aria-selected="false">按设备</button>
+                </div>
+              </div>
+              <div class="pie-chart-box" id="recent-pie-chart" aria-label="最近访问分布饼图"></div>
+            </div>
           </div>
         </section>
 
         <section class="md-section" id="client-section" hidden>
           <h2 class="md-h2">访客客户端</h2>
           <div class="stat-grid" id="client-grid"></div>
-        </section>
-
-        <section class="md-section" id="recent-section" hidden>
-          <h2 class="md-h2">最近访问</h2>
-          <div class="md-card md-card--elevated" style="padding: 16px 14px">
-            <div class="visit-table" id="recent-list"></div>
-          </div>
         </section>
 
         <section class="md-section">
@@ -340,6 +410,7 @@
     <script src="./assets/home-route.js"></script>
     <script src="./assets/site.js"></script>
     <script src="./assets/nav.js" onerror="window.__navjsFailed=1"></script>
+    <script id="echarts-sdk" defer src="https://jsd.cdn.noisework.cn/npm/echarts@5.6.0/dist/echarts.min.js"></script>
     <script>
       /* nav.js 偶发加载失败（GitHub Pages 在国内偶尔把请求吊死，浏览器最后放弃）：
          没有它整页的顶栏和功能入口都渲染不出来，只能刷新。这里失败就带时间戳重试一次。 */
@@ -433,15 +504,117 @@
         );
       }
 
+      var PIE_PALETTE = ["#22c55e","#38bdf8","#f59e0b","#a78bfa","#fb7185","#2dd4bf","#f97316","#60a5fa","#94a3b8"];
+
+      var lastData = null;
+      var recentDim = "path";
+      var charts = { pagePie: null, recentPie: null };
+
+      function isDarkTheme() {
+        var el = document.documentElement;
+        return el.getAttribute("data-theme") === "dark" || el.getAttribute("data-site-theme") === "dark";
+      }
+
+      function ensureChart(key, elId) {
+        if (!window.echarts) return null;
+        var el = document.getElementById(elId);
+        if (!el) return null;
+        if (!charts[key]) charts[key] = echarts.init(el);
+        return charts[key];
+      }
+
+      function groupTopItems(list, maxSlices) {
+        var sorted = list.slice().sort(function (a, b) { return b.value - a.value; });
+        if (sorted.length <= maxSlices) return sorted;
+        var head = sorted.slice(0, maxSlices - 1);
+        var rest = sorted.slice(maxSlices - 1).reduce(function (s, x) { return s + x.value; }, 0);
+        if (rest > 0) head.push({ name: "其他", value: rest });
+        return head;
+      }
+
+      function renderPie(key, elId, items, totalLabelElId) {
+        var total = items.reduce(function (s, x) { return s + x.value; }, 0);
+        var labelEl = document.getElementById(totalLabelElId);
+        if (labelEl) labelEl.textContent = total ? "共 " + num(total) + " 次" : "暂无数据";
+        var el = document.getElementById(elId);
+        if (!el) return;
+        if (!items.length || !total) {
+          if (charts[key]) { charts[key].dispose(); charts[key] = null; }
+          el.innerHTML = '<p class="stats-note" style="text-align:center;padding-top:110px">还没有数据</p>';
+          return;
+        }
+        var chart = ensureChart(key, elId);
+        if (!chart) return;
+        var dark = isDarkTheme();
+        var ink = dark ? "#eef4fb" : "#251d20";
+        var muted = dark ? "#94a3b8" : "#64748b";
+        var borderCol = dark ? "#1b1525" : "#ffffff";
+        var data = groupTopItems(items, 8);
+        chart.setOption({
+          color: PIE_PALETTE,
+          tooltip: {
+            trigger: "item",
+            backgroundColor: dark ? "rgba(22, 28, 42, 0.94)" : "rgba(255, 255, 255, 0.96)",
+            borderColor: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.08)",
+            textStyle: { color: ink, fontSize: 12 },
+            formatter: function (p) {
+              return "<b>" + esc(p.name) + "</b><br/>访问：" + num(p.value) + " 次（" + p.percent + "%）";
+            }
+          },
+          legend: {
+            type: "scroll",
+            bottom: 0,
+            left: "center",
+            itemWidth: 10,
+            itemHeight: 10,
+            icon: "circle",
+            textStyle: { color: muted, fontSize: 11 },
+            pageTextStyle: { color: muted }
+          },
+          series: [
+            {
+              type: "pie",
+              radius: ["44%", "70%"],
+              center: ["50%", "44%"],
+              avoidLabelOverlap: true,
+              itemStyle: { borderRadius: 6, borderColor: borderCol, borderWidth: 2 },
+              label: { show: false },
+              emphasis: {
+                scale: true,
+                scaleSize: 6,
+                label: { show: true, fontSize: 13, fontWeight: "bold", color: ink, formatter: "{b}\n{d}%" }
+              },
+              data: data
+            }
+          ]
+        }, true);
+      }
+
+      function renderRecentPie(d) {
+        var recent = (d && d.recent) || [];
+        var counts = {};
+        recent.forEach(function (r) {
+          var k = r[recentDim] || "未知";
+          counts[k] = (counts[k] || 0) + 1;
+        });
+        var items = Object.keys(counts).map(function (k) {
+          return { name: k, value: counts[k] };
+        });
+        renderPie("recentPie", "recent-pie-chart", items, "recent-pie-total");
+      }
+
       function render(d) {
+        lastData = d;
         document.getElementById("total-pv").textContent = num(d.pv);
         document.getElementById("total-uv").textContent = num(d.uv);
         document.getElementById("today-pv").textContent = num(d.today_pv);
         document.getElementById("today-uv").textContent = num(d.today_uv);
         document.getElementById("today-date").textContent = d.today || "—";
 
-        /* 近 30 天：日期做标签，副标题是当天访客数 */
-        var days = d.days || [];
+        /* 近 7 天：按日期升序取最近 7 天，日期做标签，副标题是当天访客数 */
+        var days = (d.days || []).slice().sort(function (a, b) {
+          return String(a.day).localeCompare(String(b.day));
+        }).slice(-7);
         document.getElementById("days-list").innerHTML = days.length
           ? barRows(
               days.map(function (x) {
@@ -457,8 +630,16 @@
           : '<p class="stats-note">还没有数据</p>';
         document.getElementById("days-section").hidden = false;
 
-        /* 客户端分布 */
+        /* 页面统计 & 最近访问 饼图 */
         var b = d.breakdown || {};
+        var pageItems = ((b.path && b.path.items) || []).map(function (i) {
+          return { name: i.name, value: Number(i.count) || 0 };
+        });
+        document.getElementById("pie-section").hidden = false;
+        renderPie("pagePie", "page-pie-chart", pageItems, "page-pie-total");
+        renderRecentPie(d);
+
+        /* 客户端分布（页面统计已独立为饼图） */
         var total = (b.browser && b.browser.total) || 0;
 
         function items(key) {
@@ -479,44 +660,42 @@
           panel("分辨率", "", items("screen")),
           panel("语言", "", items("lang")),
           panel("来源", "站内 = 从本站其他页面点进来", items("ref")),
-          panel("页面", "", items("path")),
         ];
 
         document.getElementById("client-grid").innerHTML = panels.join("");
         document.getElementById("client-section").hidden = false;
 
-        /* 最近访问 */
-        var recent = d.recent || [];
-        var head =
-          '<div class="visit-row visit-row--head">' +
-          "<span>时间</span><span>页面</span><span>客户端</span>" +
-          '<span class="visit-cell--hide-sm">分辨率</span>' +
-          '<span class="visit-cell--hide-sm">来源</span><span>访客</span>' +
-          "</div>";
-
-        document.getElementById("recent-list").innerHTML =
-          head +
-          (recent.length
-            ? recent
-                .map(function (r) {
-                  return (
-                    '<div class="visit-row">' +
-                    '<span class="visit-cell visit-cell--num visit-cell--muted">' + esc(r.time) + "</span>" +
-                    '<span class="visit-cell md-mono" title="' + esc(r.path) + '">' + esc(r.path) + "</span>" +
-                    '<span class="visit-cell" title="' + esc(r.browser + " / " + r.os) + '">' +
-                    esc(r.browser + " · " + r.os + " · " + r.device) + "</span>" +
-                    '<span class="visit-cell visit-cell--muted visit-cell--hide-sm">' + esc(r.screen) + "</span>" +
-                    '<span class="visit-cell visit-cell--muted visit-cell--hide-sm" title="' + esc(r.ref) + '">' + esc(r.ref) + "</span>" +
-                    '<span class="visit-cell md-mono visit-cell--muted">#' + esc(r.visitor) + "</span>" +
-                    "</div>"
-                  );
-                })
-                .join("")
-            : '<p class="stats-note">还没有访问记录</p>');
-
-        document.getElementById("recent-section").hidden = false;
         setLive("ok", "已更新 · " + new Date(d.generated_at * 1000).toLocaleTimeString("zh-CN"));
       }
+
+      /* 最近访问饼图维度切换 */
+      document.querySelectorAll(".pie-tab[data-recent-dim]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          recentDim = btn.getAttribute("data-recent-dim") || "path";
+          document.querySelectorAll(".pie-tab[data-recent-dim]").forEach(function (b) {
+            var active = b === btn;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-selected", active ? "true" : "false");
+          });
+          if (lastData) renderRecentPie(lastData);
+        });
+      });
+
+      /* 响应窗口缩放与亮/暗主题切换 */
+      window.addEventListener("resize", function () {
+        Object.keys(charts).forEach(function (k) {
+          if (charts[k]) charts[k].resize();
+        });
+      });
+      new MutationObserver(function () {
+        if (!lastData) return;
+        var b = lastData.breakdown || {};
+        var pageItems = ((b.path && b.path.items) || []).map(function (i) {
+          return { name: i.name, value: Number(i.count) || 0 };
+        });
+        renderPie("pagePie", "page-pie-chart", pageItems, "page-pie-total");
+        renderRecentPie(lastData);
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-site-theme"] });
 
       function fail(message) {
         setLive("err", "读取失败");
@@ -562,6 +741,19 @@
       document.getElementById("refresh-btn").addEventListener("click", function () {
         load(true);
       });
+
+      var ecScript = document.getElementById("echarts-sdk");
+      if (ecScript) {
+        ecScript.addEventListener("load", function () {
+          if (!lastData) return;
+          var b = lastData.breakdown || {};
+          var pageItems = ((b.path && b.path.items) || []).map(function (i) {
+            return { name: i.name, value: Number(i.count) || 0 };
+          });
+          renderPie("pagePie", "page-pie-chart", pageItems, "page-pie-total");
+          renderRecentPie(lastData);
+        });
+      }
 
       document.getElementById("year").textContent = new Date().getFullYear();
       load(false);

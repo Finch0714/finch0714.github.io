@@ -10,7 +10,6 @@
   var FALLBACK = [
     { id: "home", title: "主页", icon: "🏠", url: "./home.html" },
     { id: "tools", title: "工具", icon: "🧰", url: "./home.html#features" },
-    { id: "startpage", title: "起始页", icon: "🧭", url: "./startpage.html" },
     { id: "steam_status", title: "Steam 信息", icon: "🎮", url: "./steaminfo.html" },
     { id: "letter", title: "信", icon: "✉️", url: "./letter.html" },
     { id: "changelog", title: "更新日志", icon: "🗓️", url: "./changelog.html" },
@@ -23,7 +22,6 @@
   var SHORT = {
     home: "主页",
     tools: "工具",
-    startpage: "起始页",
     steam_status: "Steam 信息",
     letter: "信",
     changelog: "更新日志",
