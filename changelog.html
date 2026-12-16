@@ -90,6 +90,27 @@
       .changelog-entry:hover { transform: translateY(-3px); border-color: var(--e-primary); }
       .changelog-meta time { padding: 3px 10px; border-radius: 999px; background: var(--e-tertiary-container); color: var(--e-on-tertiary-container); font-weight: 800; font-size: .8rem; }
       .changelog-entry a { color: var(--e-primary); font-weight: 700; text-underline-offset: 3px; }
+      .changelog-shot {
+        margin: .95rem 0 0;
+        padding: .65rem;
+        border-radius: var(--e-radius-md);
+        background: var(--e-surface-low);
+        border: 1px solid var(--e-outline-variant);
+      }
+      .changelog-shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: calc(var(--e-radius-md) - 4px);
+        border: 1px solid var(--e-outline-variant);
+        background: var(--e-surface);
+      }
+      .changelog-shot figcaption {
+        margin-top: .55rem;
+        font-size: .86rem;
+        line-height: 1.55;
+        color: var(--md-on-surface-variant);
+      }
     </style>
   </head>
   <body>
@@ -130,6 +151,10 @@
                 <div class="changelog-meta"><time class="md-mono" datetime="2026-12-12">12 月 12 日</time><span class="md-chip">重磅改版</span></div>
                 <h3>全站 Material 3 Expressive 焕新，庐中漫游移动端与加载优化</h3>
                 <p>全站页面与共享样式升级为 Material 3 Expressive 亮/暗双视觉体系；<a href="./campus/">庐中漫游</a>优化人物移动、触屏摇杆、模型加载进度提示与移动端渲染性能，修复夹院花坛闪烁。</p>
+                <figure class="changelog-shot">
+                  <img src="./assets/changelog/home-v5-md3-expressive.webp" alt="Material 3 Expressive 风格首页截图" width="1024" height="640" loading="lazy" decoding="async" />
+                  <figcaption>第五代首页视觉（Material 3 Expressive）：默认 Solar Pop 亮色体系，采用悬浮胶囊顶栏、柔和撞色大圆角卡片，并保留点阵海浪终端与浮动伙伴 Pearl。</figcaption>
+                </figure>
               </article>
             </li>
             <li class="changelog-item">
@@ -144,6 +169,10 @@
                 <div class="changelog-meta"><time class="md-mono" datetime="2026-12-07">12 月 7 日</time><span class="md-chip">重磅改版</span></div>
                 <h3>重构主页与磨砂玻璃关于页、终端风博客上线、Pearl 全屏漫游升级</h3>
                 <p>原关于页升级为<a href="./home.html">主页</a>并修复彩虹辉光流动；全新上线磨砂玻璃风格<a href="./about.html">关于页</a>与官方致谢卡片（图片走 jsDelivr 加速）；<a href="./blog.html">博客页</a>改版为左右双栏终端工作台，支持归档检索与实时正文切换；全站统一暗色炭黑薄荷绿主题，顶栏调整并恢复「起始页」「Steam 信息」「信」入口，起始页移除浮动球；Pearl 升级为全屏自由漫游，新增伸懒腰、歪头打量、开心轻跳、俏皮摇摆与四处张望等拟人小动作。</p>
+                <figure class="changelog-shot">
+                  <img src="./assets/changelog/home-v4-dark-mint.webp" alt="暗黑炭黑薄荷绿风格首页截图" width="1024" height="640" loading="lazy" decoding="async" />
+                  <figcaption>第四代首页视觉（暗黑炭黑薄荷绿）：原关于页独立为主页，采用深色终端美学、彩虹流光标题、右侧点阵海浪面板与右下角浮动伙伴 Pearl。</figcaption>
+                </figure>
               </article>
             </li>
             <li class="changelog-item">
@@ -199,6 +228,10 @@
                 <div class="changelog-meta"><time class="md-mono" datetime="2026-11-15">11 月 15 日</time><span class="md-chip">界面更新</span></div>
                 <h3>全站换上深海玻璃主题</h3>
                 <p>加入磨砂卡片和极光背景，新增点击特效与切换标签页时的标题变化，并修复顶栏「信」的下拉入口和信件字体。</p>
+                <figure class="changelog-shot">
+                  <img src="./assets/changelog/home-v3-deepsea-glass.webp" alt="深海玻璃主题首页截图" width="1024" height="640" loading="lazy" decoding="async" />
+                  <figcaption>第三代首页视觉（深海玻璃 / 极光磨砂）：在 Material 卡片布局的基础上升级青绿极光渐变背景与通透磨砂玻璃质感。</figcaption>
+                </figure>
               </article>
             </li>
           </ol>
@@ -376,6 +409,10 @@
                 <div class="changelog-meta"><time class="md-mono" datetime="2026-03-15">3 月 15 日</time><span class="md-chip">内容更新</span></div>
                 <h3>关于页上线</h3>
                 <p>新增<a href="./home.html">关于页</a>，从入口页可以继续浏览个人介绍。</p>
+                <figure class="changelog-shot">
+                  <img src="./assets/changelog/home-v1-original.webp" alt="初代飘雪毛玻璃风格首页截图" width="1024" height="906" loading="lazy" decoding="async" />
+                  <figcaption>初代首页视觉（飘雪毛玻璃名片风，2026 年 3 月 – 9 月）：早期自定义全屏背景搭配飘雪粒子、居中毛玻璃个人名片、竖排每日一言，以及底部 MC 查询与 Steam 信息栏（原外链图床背景现已失效）。</figcaption>
+                </figure>
               </article>
             </li>
             <li class="changelog-item">
