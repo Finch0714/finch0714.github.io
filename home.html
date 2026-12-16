@@ -415,12 +415,16 @@
       }
 
       /* ---------- 功能卡片 ---------- */
-      function renderFeatures() {
-        var grid = document.getElementById("feature-grid");
-        /* 「关于」只出现在顶栏（不占功能面板）；「抽大奖」标记 hide 完全隐藏 */
-        var list = (window.SITE_FEATURES || []).filter(function (f) {
+      function getVisibleFeatures() {
+        /* 「关于」只出现在顶栏（不占功能面板）；标记 hide 的项统一不计入 */
+        return (window.SITE_FEATURES || []).filter(function (f) {
           return !f.hide && f.panel !== false;
         });
+      }
+
+      function renderFeatures() {
+        var grid = document.getElementById("feature-grid");
+        var list = getVisibleFeatures();
         document.getElementById("feature-count").textContent =
           list.length + " 个功能";
 
@@ -475,9 +479,7 @@
       renderFeatures();
 
       /* ---------- 全部功能：默认展开，可随时收起；点 #features 锚点时自动展开 ---------- */
-      var featuresTotalCount = ((window.SITE_FEATURES || []).filter(function (f) {
-        return f.panel !== false;
-      })).length;
+      var featuresTotalCount = getVisibleFeatures().length;
 
       function setFeaturesOpen(open) {
         var btn = document.getElementById("features-toggle");

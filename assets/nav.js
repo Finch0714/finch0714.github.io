@@ -37,7 +37,6 @@
     "reactiontest.html": true,
     "cps.html": true,
     "rank.html": true,
-    "luckydraw.html": true,
   };
 
   var all = (window.SITE_NAV || []).length ? window.SITE_NAV : FALLBACK;

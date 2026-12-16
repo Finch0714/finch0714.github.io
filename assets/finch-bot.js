@@ -382,7 +382,7 @@
     add(signal.hover, 2.5);
     const step = tour && tour.steps[tour.index];
     if (step && step.target) add(step.target, 4);
-    const gameSelectors = { cps: '#count-display, #result-dialog', reactiontest: '#test-area, #result-dialog', luckydraw: '#start-node' }[page];
+    const gameSelectors = { cps: '#count-display, #result-dialog', reactiontest: '#test-area, #result-dialog' }[page];
     if (gameSelectors) for (const node of document.querySelectorAll(gameSelectors)) add(node, 4);
     // A reading region is a cluster of text currently in view.
     let reading = null;
@@ -1418,7 +1418,7 @@
       '- [家庭服务器](./status.html)：Phicomm N1 主机状态、温度与服务监控',
       '- [访客统计](./stats.html)：站点访问量、趋势与来源统计',
       '- [点击速度测试](./cps.html) / [反应速度测试](./reactiontest.html)：手速与反应力小测试',
-      '- [夯到拉排行](./rank.html) / [抽大奖](./luckydraw.html)：趣味排行与抽奖小工具',
+      '- [夯到拉排行](./rank.html)：趣味拖拽排行与高清导出小工具',
       '- [私密信件](./letter.html)：受密码保护的私人信件页',
       '规则：只回答公开信息，绝不猜测、提示或试图破解私密信件密码；不确定的事实直接说不确定，不要编造。',
     ].join('\n');
@@ -2494,15 +2494,13 @@
     const targets = {
       cps: ['#count-display', '#result-dialog'],
       reactiontest: ['#test-area'],
-      luckydraw: ['#start-node'],
     }[page];
     if (!targets) return;
     const nodes = targets.map((selector) => document.querySelector(selector)).filter(Boolean);
     function sync() {
       if (!nodes.length) return;
       const active = page === 'cps' ? window.isRunning === true
-        : page === 'reactiontest' ? nodes[0].matches('.state-waiting, .state-ready')
-        : nodes[0].classList.contains('disabled');
+        : nodes[0].matches('.state-waiting, .state-ready');
       if (active === suppressed) return;
       suppressed = active;
       if (active && open) togglePanel(false);

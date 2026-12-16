@@ -131,16 +131,6 @@ window.SITE_FEATURES = [
     tags: ["可导出"],
   },
   {
-    id: "lucky_draw",
-    title: "抽大奖",
-    icon: "🎁",
-    url: "./luckydraw.html",
-    btn: "去抽奖",
-    desc: "九宫格转盘抽奖，每天 3 次机会，看看能不能抽到超级大奖。",
-    tags: ["每日 3 次"],
-    hide: true,
-  },
-  {
     id: "private_sites",
     title: "个人私藏网站",
     icon: "🔗",
