@@ -4,9 +4,9 @@ window.STEAM_DATA = {
   "avatar": "./assets/steam/avatar.jpg",
   "state": 0,
   "game_ingame": null,
-  "total_hours": 1053.4,
+  "total_hours": 1055.2,
   "game_count": 14,
-  "updated_at": 1797435158,
+  "updated_at": 1797609764,
   "games_list": [
     {
       "appid": "manual_02",
@@ -45,16 +45,16 @@ window.STEAM_DATA = {
       "icon": "./assets/steam/431960.jpg"
     },
     {
+      "appid": 3240220,
+      "name": "Grand Theft Auto V Enhanced",
+      "playtime": 12.1,
+      "icon": "./assets/steam/3240220.jpg"
+    },
+    {
       "appid": 1881340,
       "name": "Shadow Burglar",
       "playtime": 11.1,
       "icon": "./assets/steam/1881340.jpg"
-    },
-    {
-      "appid": 3240220,
-      "name": "Grand Theft Auto V Enhanced",
-      "playtime": 10.8,
-      "icon": "./assets/steam/3240220.jpg"
     },
     {
       "appid": 322330,
@@ -65,7 +65,7 @@ window.STEAM_DATA = {
     {
       "appid": 2567870,
       "name": "Chained Together",
-      "playtime": 3.7,
+      "playtime": 4.2,
       "icon": "./assets/steam/2567870.jpg"
     },
     {
@@ -94,7 +94,7 @@ window.STEAM_DATA = {
     }
   ],
   "image_cdn": {
-    "revision": "31c8e5c45bc404d1812efc82d620b9910d827469",
+    "revision": "06db659661e3a9111cd41260691b84e4ea4d0652",
     "files": [
       "1881340.jpg",
       "2358720.jpg",
