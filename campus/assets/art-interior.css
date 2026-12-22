@@ -1,12 +1,16 @@
 /* Scoped to this addition so the deployed campus HUD remains unchanged. */
 .campus-art-bridge button{font:inherit;cursor:pointer}
 .game[data-art-phase="open"]>.world{visibility:hidden;pointer-events:none}
-.game[data-art-phase="open"]>div:not(.campus-art-bridge){visibility:hidden;pointer-events:none}
+.game[data-art-phase="open"]>.sandbox-ui,.game[data-art-phase="open"]>div:not(.campus-art-bridge):not(.world){position:relative;z-index:116;pointer-events:none}
+.game[data-art-phase="open"] .hud{z-index:116;pointer-events:none}
+.game[data-art-phase="open"] .hud :is(.navigator,.tools,.compact-help,.places-menu){pointer-events:auto}
+.game[data-art-phase="open"] .hud :is(.compact-hints,.joystick,.touch-actions,.toast){display:none!important}
+.game[data-art-phase="open"] .sandbox-ui{z-index:117}
 .campus-art-bridge [hidden]{display:none!important}
-.art-callout,.art-loading{position:fixed;z-index:110;left:50%;top:62%;transform:translate(-50%,-50%);max-width:calc(100vw - 32px);text-align:center;color:#fffbed;font:600 14px/1.3 system-ui,sans-serif}
-.art-callout button,.art-loading,.art-interior button{border:1px solid #ffffff35;background:#162924f2;color:#faf5e8;box-shadow:0 9px 27px #14282240;border-radius:11px}
-.art-callout button{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:7px 16px 7px 9px;white-space:nowrap}
-.art-callout button span{display:grid;place-items:center;width:28px;height:26px;border:1px solid #a1b6a98c;border-radius:6px;background:#ffffff13;color:#dce7d9}
+.art-callout,.art-loading{position:fixed;z-index:118;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100vw - 32px);text-align:center;color:var(--hud-ink,#2c2a25);font:600 14px/1.3 system-ui,sans-serif}
+.art-callout button,.art-loading,.art-interior button{border:1px solid var(--hud-line,#c5bcab);background:var(--hud-bg,rgba(248,244,236,.92));color:var(--hud-accent,#235847);box-shadow:0 8px 24px rgba(48,40,30,.18);backdrop-filter:blur(10px);border-radius:12px}
+.art-callout button{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:8px 18px 8px 10px;white-space:nowrap}
+.art-callout button span{display:grid;place-items:center;width:28px;height:26px;border:1px solid var(--hud-line,#c5bcab);border-radius:6px;background:rgba(47,111,88,.1);color:var(--hud-accent,#235847)}
 .art-callout [role="alert"]{background:#26362f;border-radius:8px;padding:8px 12px;margin-bottom:7px;white-space:nowrap}
 .art-loading{top:50%;padding:15px 16px;display:flex;align-items:center;gap:12px;white-space:nowrap}
 .art-loading button{border:0;background:#ffffff20;color:inherit;border-radius:6px;padding:7px 9px}
@@ -30,7 +34,7 @@
 .art-loading-veil{position:fixed;inset:0;z-index:110;background:#17282136;touch-action:none}
 /* Interior shares the campus HUD's parchment palette, edge and sizing. */
 .art-interior.compact-hud{position:fixed;inset:0;pointer-events:auto}
-.art-interior .art-hud{top:var(--hud-top);left:var(--hud-left);gap:5px}
+.art-interior .art-hud{top:var(--hud-top);left:50%;right:auto;transform:translateX(-50%);gap:5px;pointer-events:none;max-width:calc(100vw - 320px)}
 .art-interior .art-hud>div,.art-interior .art-floor,.art-interior .art-back,.art-interior .art-class-status{
  color:var(--hud-ink);background:var(--hud-bg);border:1px solid var(--hud-line);border-radius:9px;
  box-shadow:0 4px 14px #30281e1a;backdrop-filter:blur(10px)
@@ -39,18 +43,23 @@
 .art-interior .art-hud span,.art-interior .art-floor small{color:var(--hud-muted);letter-spacing:0;font-size:10px}
 .art-interior .art-hud strong{font-size:13px;letter-spacing:0}
 .art-interior .art-floor{font-size:12px;padding:4px 7px}
-.art-interior .art-back{top:var(--hud-top);right:var(--hud-right);min-height:35px;padding:0 8px;font-size:11px}
+.art-interior .art-back{position:static;min-height:35px;padding:0 10px;font-size:11px;pointer-events:auto;white-space:nowrap;display:inline-flex;align-items:center}
 .art-interior .compact-hints{z-index:1;pointer-events:none}
 
 .art-interior .art-class-enter,.art-interior .art-door-exit{
- background:var(--hud-bg);color:var(--hud-accent);border:1px solid var(--hud-line);font-size:12px;
- padding:7px 13px;min-height:44px;bottom:calc(var(--hud-bottom) + 33px);box-shadow:0 4px 14px #30281e1f
+ position:absolute;z-index:4;left:50%;top:50%;bottom:auto;right:auto;transform:translate(-50%,-50%);
+ background:var(--hud-bg);color:var(--hud-accent);border:1px solid var(--hud-line);font-size:13px;font-weight:600;
+ padding:9px 18px;min-height:46px;border-radius:12px;box-shadow:0 8px 24px rgba(48,40,30,.18);backdrop-filter:blur(10px);white-space:nowrap
 }
-.art-interior.compact-hud .art-class-status{bottom:calc(var(--hud-bottom) + 84px)}
+.art-interior.compact-hud .art-class-status{position:absolute;z-index:4;left:50%;top:calc(50% - 54px);bottom:auto;transform:translateX(-50%)}
 .art-interior .joystick{z-index:2}
 .art-interior.compact-hud[data-touch="true"] :is(.art-class-enter,.art-door-exit){
- bottom:var(--hud-bottom);right:var(--hud-right);left:auto;transform:none;white-space:normal;
- width:var(--campus-action-size,64px);min-height:var(--campus-action-size,64px);padding:5px;border-radius:50%;
- font-size:11px;line-height:1.2;border-color:#2f6f587a
+ left:50%;top:50%;bottom:auto;right:auto;transform:translate(-50%,-50%);white-space:nowrap;
+ width:auto;min-height:46px;padding:9px 18px;border-radius:12px;
+ font-size:13px;line-height:1.3;border-color:#2f6f587a
 }
-.art-interior.compact-hud[data-touch="true"] .art-class-status{bottom:calc(var(--hud-bottom) + var(--campus-action-size,64px) + 8px)}
+.art-interior.compact-hud[data-touch="true"] .art-class-status{top:calc(50% - 54px);bottom:auto}
+@media (max-width: 680px){
+ .art-interior .art-hud{top:calc(var(--hud-top) + 42px);max-width:calc(100vw - 24px)}
+}
+.places-section-label{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--hud-muted,#6f6a5f);padding:7px 6px 3px;margin-top:4px;border-top:1px solid var(--hud-line,#d8d0c0)}
