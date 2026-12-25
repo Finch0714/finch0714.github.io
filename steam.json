@@ -3,9 +3,9 @@
     "avatar": "./assets/steam/avatar.jpg",
     "state": 0,
     "game_ingame": null,
-    "total_hours": 1057.0,
+    "total_hours": 1060.3,
     "game_count": 14,
-    "updated_at": 1797753666,
+    "updated_at": 1798214947,
     "games_list": [
         {
             "appid": "manual_02",
@@ -38,16 +38,16 @@
             "icon": "./assets/steam/271590.jpg"
         },
         {
+            "appid": 3240220,
+            "name": "Grand Theft Auto V Enhanced",
+            "playtime": 17.3,
+            "icon": "./assets/steam/3240220.jpg"
+        },
+        {
             "appid": 431960,
             "name": "Wallpaper Engine",
             "playtime": 17.2,
             "icon": "./assets/steam/431960.jpg"
-        },
-        {
-            "appid": 3240220,
-            "name": "Grand Theft Auto V Enhanced",
-            "playtime": 13.9,
-            "icon": "./assets/steam/3240220.jpg"
         },
         {
             "appid": 1881340,
@@ -93,7 +93,7 @@
         }
     ],
     "image_cdn": {
-        "revision": "badfdfd55e9f305fa59a5625b5acabb084107bdb",
+        "revision": "6b4929e36674c29aebae5ae57f856a6d78e8a5e6",
         "files": [
             "1881340.jpg",
             "2358720.jpg",
