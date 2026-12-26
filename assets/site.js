@@ -174,6 +174,7 @@ window.SITE_FEATURES = [
   if (!siteScript) return;
   var src = new URL("finch-bot.js", siteScript.src).href;
   var botPage = (location.pathname.split("/").pop() || "index").replace(/\.html$/i, "");
+  if (botPage === "letter") return;
   function inject() {
     if (window.Pearl) return;
     var pearl = document.createElement("script");
