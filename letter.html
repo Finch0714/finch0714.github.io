@@ -488,6 +488,20 @@
         border-radius: 10px;
       }
 
+      #letter.is-image-only {
+        padding-top: 24px;
+      }
+
+      #letter.is-image-only img {
+        display: block;
+        width: 100%;
+        margin: 0 0 18px;
+      }
+
+      #letter.is-image-only img:last-child {
+        margin-bottom: 0;
+      }
+
       /* =========================================================
            落款
         ========================================================= */
@@ -779,6 +793,11 @@
           file: "letter2.md",
           title: "第三封",
           music: { id: "25917315", title: "Fallin' Out", artist: "Keyshia Cole", officialAudio: true },
+        },
+        {
+          hash: "#letter-4",
+          images: ["letter4-image-1.jpg", "letter4-image-2.jpg"],
+          title: "第四封",
         },
         {
           hash: "#letter-6",
@@ -1128,6 +1147,31 @@
             headers: { "X-Letter-Password": code },
             signal: controller ? controller.signal : undefined,
           };
+          if (Array.isArray(letter.images) && !letter.file) {
+            const urls = [];
+            try {
+              for (const imgFile of letter.images) {
+                const imgRes = await fetchLetterEndpoint("/" + imgFile, options);
+                if (imgRes.status === 429) {
+                  urls.forEach(URL.revokeObjectURL);
+                  return { error: "尝试太频繁，等一会儿再试" };
+                }
+                if (imgRes.status === 401 || imgRes.status === 403 || imgRes.status === 404) {
+                  urls.forEach(URL.revokeObjectURL);
+                  return { error: "密码错误或信件暂不可用" };
+                }
+                if (!imgRes.ok || !/^image\/(png|jpeg|webp)(?:;|$)/i.test(imgRes.headers.get("Content-Type") || "")) {
+                  urls.forEach(URL.revokeObjectURL);
+                  return { error: "暂时无法读取信件图片，请重试" };
+                }
+                urls.push(URL.createObjectURL(await imgRes.blob()));
+              }
+              return { images: urls };
+            } catch (err) {
+              urls.forEach(URL.revokeObjectURL);
+              throw err;
+            }
+          }
           const response = await fetchLetterEndpoint("/" + letter.file, options);
           if (response.status === 429) {
             return { error: "尝试太频繁，等一会儿再试" };
@@ -1236,6 +1280,7 @@
         content.scrollTop = 0;
         reader.focus({ preventScroll: true });
         article.textContent = "";
+        article.classList.remove("is-image-only");
         readingMessage.textContent = "";
         retryLetter.hidden = true;
 
@@ -1246,6 +1291,7 @@
           const result = await fetchLetter(letter, credential, request);
           if (pendingLetter !== request) {
             if (result.image) URL.revokeObjectURL(result.image);
+            if (Array.isArray(result.images)) result.images.forEach(URL.revokeObjectURL);
             return;
           }
           pendingLetter = null;
@@ -1259,10 +1305,21 @@
         }
         readingMessage.textContent = "";
         const letterContent = texts.get(letter);
-        article.innerHTML = renderMarkdown(letterContent.text);
-        const illustration = article.querySelector("img[data-letter-image]");
-        if (illustration && letterContent.image) {
-          illustration.src = letterContent.image;
+        if (Array.isArray(letterContent.images)) {
+          article.classList.add("is-image-only");
+          article.textContent = "";
+          letterContent.images.forEach(function (src) {
+            const img = document.createElement("img");
+            img.src = src;
+            img.alt = "";
+            article.appendChild(img);
+          });
+        } else {
+          article.innerHTML = renderMarkdown(letterContent.text);
+          const illustration = article.querySelector("img[data-letter-image]");
+          if (illustration && letterContent.image) {
+            illustration.src = letterContent.image;
+          }
         }
         if (letter.music) {
           startMusic(letter.music);
