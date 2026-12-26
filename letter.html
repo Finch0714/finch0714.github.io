@@ -1390,9 +1390,19 @@
           window.HOME_ROUTE && typeof window.HOME_ROUTE.current === "function"
             ? window.HOME_ROUTE.current()
             : LETTER_ORIGIN;
-        const lookups = ["msls", "qijieya"].map(function (provider) {
+        const fallbackOrigin =
+          window.HOME_ROUTE && window.HOME_ROUTE.FALLBACK && window.HOME_ROUTE.FALLBACK !== musicOrigin
+            ? window.HOME_ROUTE.FALLBACK
+            : "";
+        const providers = ["msls", "qijieya"];
+        const lookups = providers.map(function (provider) {
           return musicOrigin + "/music?id=" + track.id + "&source=" + provider;
         });
+        if (fallbackOrigin) {
+          providers.forEach(function (provider) {
+            lookups.push(fallbackOrigin + "/music?id=" + track.id + "&source=" + provider);
+          });
+        }
         const sources = lookups.map(function (lookup) { return { lookup }; });
         if (track.officialAudio) {
           sources.splice(1, 0, { url: NETEASE + "/media/outer/url?id=" + track.id + ".mp3" });
