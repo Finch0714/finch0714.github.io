@@ -1,9 +1,9 @@
 name: Sync Steam Data
 
 on:
-  schedule:
-    - cron: '0 16 * * *' # 每天 UTC 16:00 (北京时间凌晨 0:00) 运行
-  workflow_dispatch: # 允许手动触发
+  # 已改由 Cloudflare Pages Function (/api/steam-data) 实时同步，停用每日定时提交；
+  # 保留手动触发，便于有新游戏时按需缓存封面到本地 assets/steam/
+  workflow_dispatch:
 
 # --- 关键：必须显式声明写权限 ---
 permissions:

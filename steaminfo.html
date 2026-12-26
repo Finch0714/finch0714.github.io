@@ -57,6 +57,160 @@
       .steam-stat .md-label { color: var(--e-ink-muted); }
       .steam-stat b { color: var(--e-primary); font-size: 1.25rem; }
 
+      /* ---------- 实时在线状态面板 ---------- */
+      .steam-live-section {
+        margin-top: 20px;
+      }
+      .steam-live {
+        --live-color: #8b959e;
+        --live-bg: rgba(139, 149, 158, 0.14);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px 20px;
+        flex-wrap: wrap;
+        padding: 18px 22px !important;
+        border-radius: 24px !important;
+        border: 1px solid var(--e-outline-variant);
+        background: var(--e-surface);
+        box-shadow: var(--e-shadow-sm);
+        transition: border-color 240ms ease, box-shadow 240ms ease;
+      }
+      .steam-live[data-status="online"] {
+        --live-color: #2f9e66;
+        --live-bg: rgba(47, 158, 102, 0.14);
+        border-color: rgba(47, 158, 102, 0.36);
+      }
+      .steam-live[data-status="ingame"] {
+        --live-color: #4caf50;
+        --live-bg: rgba(76, 175, 80, 0.16);
+        border-color: rgba(76, 175, 80, 0.48);
+        box-shadow: 0 8px 24px rgba(76, 175, 80, 0.12), var(--e-shadow-sm);
+      }
+      .steam-live[data-status="away"],
+      .steam-live[data-status="busy"] {
+        --live-color: #e0912c;
+        --live-bg: rgba(224, 145, 44, 0.16);
+        border-color: rgba(224, 145, 44, 0.38);
+      }
+      .steam-live__left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+        flex: 1 1 260px;
+      }
+      .steam-live__orb {
+        position: relative;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        background: var(--live-color);
+        box-shadow: 0 0 0 4px var(--live-bg);
+      }
+      .steam-live[data-status="online"] .steam-live__orb::after,
+      .steam-live[data-status="ingame"] .steam-live__orb::after {
+        content: "";
+        position: absolute;
+        inset: -5px;
+        border-radius: 50%;
+        border: 2px solid var(--live-color);
+        opacity: 0;
+        animation: steamLivePulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+      @keyframes steamLivePulse {
+        0% { transform: scale(0.7); opacity: 0.75; }
+        100% { transform: scale(1.75); opacity: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .steam-live__orb::after { animation: none !important; }
+      }
+      .steam-live__text {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .steam-live__head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .steam-live__title {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: var(--e-ink);
+      }
+      .steam-live__badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        background: var(--live-bg);
+        color: var(--live-color);
+        letter-spacing: 0.02em;
+      }
+      .steam-live__detail {
+        margin: 0;
+        font-size: 0.88rem;
+        color: var(--e-ink-muted);
+        line-height: 1.45;
+      }
+      .steam-live__game-link {
+        color: var(--live-color);
+        font-weight: 800;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .steam-live__right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .steam-live__time {
+        font-size: 0.78rem;
+        color: var(--e-ink-muted);
+      }
+      .steam-live__btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 13px;
+        border-radius: 999px;
+        border: 1px solid var(--e-outline-variant);
+        background: var(--e-surface-low);
+        color: var(--e-ink);
+        font: 700 0.82rem/1.2 inherit;
+        text-decoration: none;
+        cursor: pointer;
+        transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+      }
+      .steam-live__btn:hover {
+        border-color: var(--e-primary);
+        transform: translateY(-1px);
+      }
+      .steam-live__btn:disabled {
+        opacity: 0.6;
+        cursor: wait;
+        transform: none;
+      }
+      .steam-live__spin {
+        display: inline-block;
+        transition: transform 240ms ease;
+      }
+      .steam-live__btn.is-loading .steam-live__spin {
+        animation: steamSpin 0.8s linear infinite;
+      }
+      @keyframes steamSpin {
+        to { transform: rotate(360deg); }
+      }
+
       /* ---------- 隐式主色调卡片进度条 ---------- */
       .steam-game {
         --game-h: 18;
@@ -245,7 +399,7 @@
             >
             <h1 class="md-display md-hero__title" id="user-name">加载中…</h1>
             <p class="md-hero__desc">
-              数据由 GitHub Actions 每天自动同步一次，按游玩时长从高到低排列。
+              通过 Cloudflare 边缘接口实时同步 Steam 游戏库与在线状态，按游玩时长从高到低排列。
             </p>
             <div class="steam-hero__stats">
               <div class="steam-stat">
@@ -260,6 +414,35 @@
                 <p class="md-label">最后更新</p>
                 <b class="md-mono" id="update-time">--</b>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 实时在线状态面板 -->
+        <section class="steam-live-section" aria-label="Steam 实时在线状态">
+          <div class="md-card steam-live" id="steam-live-card" data-status="loading">
+            <div class="steam-live__left">
+              <span class="steam-live__orb" aria-hidden="true"></span>
+              <div class="steam-live__text">
+                <div class="steam-live__head">
+                  <h2 class="steam-live__title" id="steam-live-title">正在获取在线状态…</h2>
+                  <span class="steam-live__badge" id="steam-live-badge">连接中</span>
+                </div>
+                <p class="steam-live__detail" id="steam-live-detail">正在向 Steam 查询当前在线与游戏状态…</p>
+              </div>
+            </div>
+            <div class="steam-live__right">
+              <span class="md-mono steam-live__time" id="steam-live-time"></span>
+              <a
+                class="steam-live__btn"
+                id="steam-profile-link"
+                href="https://steamcommunity.com/profiles/76561199778292070/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >Steam 主页 ↗</a>
+              <button type="button" class="steam-live__btn" id="steam-live-refresh" aria-label="刷新 Steam 在线状态">
+                <span class="steam-live__spin" aria-hidden="true">↻</span>刷新
+              </button>
             </div>
           </div>
         </section>
@@ -313,9 +496,22 @@
         return MD.esc(s);
       }
 
-      /* 优先用 steam.js 里的数据；万一它没加载成功，再退回 fetch steam.json
-         （老方式，只在 http/https 下有效） */
+      /* 优先从 Cloudflare Pages 边缘接口 /api/steam-data 实时拉取；
+         离线或 file:// 本地打开时自动回退到 window.STEAM_DATA / ./steam.json */
       async function readSteamData() {
+        if (location.protocol !== "file:") {
+          try {
+            var liveRes = await fetch("/api/steam-data", { cache: "no-store" });
+            if (liveRes.ok) {
+              var liveJson = await liveRes.json();
+              if (liveJson && liveJson.ok && Array.isArray(liveJson.games_list)) {
+                return liveJson;
+              }
+            }
+          } catch (e) {
+            /* 实时接口不可用时平滑回退到静态快照 */
+          }
+        }
         if (window.STEAM_DATA) return window.STEAM_DATA;
         var res = await fetch("./steam.json");
         return await res.json();
@@ -347,10 +543,174 @@
         return true;
       }
 
+      /* ---------- 实时在线状态面板逻辑 ---------- */
+      var latestSteamSnapshot = null;
+      var livePollTimer = 0;
+
+      function formatRelativeTime(unixSec) {
+        if (!unixSec || !Number.isFinite(Number(unixSec))) return "";
+        var diff = Math.max(0, Math.floor(Date.now() / 1000) - Number(unixSec));
+        if (diff < 60) return "刚刚";
+        if (diff < 3600) return Math.floor(diff / 60) + " 分钟前";
+        if (diff < 86400) return Math.floor(diff / 3600) + " 小时前";
+        if (diff < 86400 * 30) return Math.floor(diff / 86400) + " 天前";
+        return new Date(Number(unixSec) * 1000).toLocaleDateString();
+      }
+
+      function formatClockTime(unixSec) {
+        var d = unixSec ? new Date(Number(unixSec) * 1000) : new Date();
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      }
+
+      function renderLiveStatus(info, isLive) {
+        var card = document.getElementById("steam-live-card");
+        var titleEl = document.getElementById("steam-live-title");
+        var badgeEl = document.getElementById("steam-live-badge");
+        var detailEl = document.getElementById("steam-live-detail");
+        var timeEl = document.getElementById("steam-live-time");
+        var profileEl = document.getElementById("steam-profile-link");
+        if (!card || !titleEl || !badgeEl || !detailEl) return;
+
+        var gameName = info && info.game_ingame ? String(info.game_ingame).trim() : "";
+        var gameId = info && info.game_id ? String(info.game_id).trim() : "";
+        var stateNum = info && typeof info.state === "number" ? info.state : 0;
+        var lastLogoff = (info && (info.lastlogoff || info.updated_at)) || (latestSteamSnapshot && latestSteamSnapshot.updated_at);
+
+        var statusKey = "offline";
+        var statusLabel = "当前离线";
+        var detailHtml = "";
+
+        if (gameName) {
+          statusKey = "ingame";
+          statusLabel = "正在游玩";
+          var gameHref = gameId
+            ? "https://store.steampowered.com/app/" + encodeURIComponent(gameId) + "/"
+            : "https://www.bing.com/search?q=" + encodeURIComponent(gameName);
+          detailHtml =
+            '当前正在游玩 <a class="steam-live__game-link" href="' + esc(gameHref) +
+            '" target="_blank" rel="noopener noreferrer">' + esc(gameName) + "</a>";
+        } else if (stateNum === 1) {
+          statusKey = "online";
+          statusLabel = "Steam 在线";
+          detailHtml = "账号在线中，目前未启动游戏。";
+        } else if (stateNum === 2) {
+          statusKey = "busy";
+          statusLabel = "忙碌";
+          detailHtml = "账号在线，当前状态设为忙碌。";
+        } else if (stateNum === 3) {
+          statusKey = "away";
+          statusLabel = "离开";
+          detailHtml = "账号在线，但暂时离开电脑。";
+        } else if (stateNum === 4) {
+          statusKey = "away";
+          statusLabel = "打盹";
+          detailHtml = "账号处于打盹状态。";
+        } else if (stateNum === 5) {
+          statusKey = "online";
+          statusLabel = "想交易";
+          detailHtml = "账号在线，状态为想交易。";
+        } else if (stateNum === 6) {
+          statusKey = "online";
+          statusLabel = "想玩游戏";
+          detailHtml = "账号在线，随时可以开黑。";
+        } else {
+          statusKey = "offline";
+          statusLabel = "当前离线";
+          if (info && info.state_message && !/offline/i.test(info.state_message)) {
+            detailHtml = esc(info.state_message);
+          } else if (lastLogoff) {
+            var rel = formatRelativeTime(lastLogoff);
+            var fullDate = new Date(Number(lastLogoff) * 1000).toLocaleString();
+            detailHtml = "上次离线：" + esc(rel) + "（" + esc(fullDate) + "）";
+          } else {
+            detailHtml = "当前未登录 Steam 客户端。";
+          }
+        }
+
+        card.setAttribute("data-status", statusKey);
+        titleEl.textContent = statusLabel;
+        badgeEl.textContent = isLive ? "实时" : "同步快照";
+        detailEl.innerHTML = detailHtml;
+
+        if (profileEl && info && info.profile_url) {
+          profileEl.href = info.profile_url;
+        }
+        if (timeEl) {
+          timeEl.textContent = isLive
+            ? "实时刷新 · " + formatClockTime(info && info.fetched_at)
+            : "每 30 秒尝试实时同步";
+        }
+      }
+
+      async function refreshLiveSteamStatus(manual) {
+        var btn = document.getElementById("steam-live-refresh");
+        if (btn) {
+          btn.disabled = true;
+          btn.classList.add("is-loading");
+        }
+        try {
+          if (location.protocol === "file:") throw new Error("file protocol");
+          var res = await fetch("/api/steam-status?t=" + Date.now(), { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          var payload = await res.json();
+          if (payload && payload.ok && payload.live) {
+            if (payload.name) {
+              document.getElementById("user-name").textContent = payload.name;
+            }
+            renderLiveStatus(payload, true);
+            return;
+          }
+          throw new Error((payload && payload.error) || "fallback");
+        } catch (err) {
+          if (latestSteamSnapshot) {
+            renderLiveStatus(latestSteamSnapshot, false);
+          }
+          if (manual && window.MD && typeof MD.toast === "function") {
+            MD.toast("暂未连接到实时接口，已显示最近同步状态");
+          }
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.classList.remove("is-loading");
+          }
+        }
+      }
+
+      function startLiveStatusPolling() {
+        var btn = document.getElementById("steam-live-refresh");
+        if (btn) {
+          btn.addEventListener("click", function () {
+            refreshLiveSteamStatus(true);
+          });
+        }
+        function schedule() {
+          if (livePollTimer) clearInterval(livePollTimer);
+          if (document.hidden || location.protocol === "file:") return;
+          livePollTimer = setInterval(function () {
+            if (!document.hidden) refreshLiveSteamStatus(false);
+          }, 30000);
+        }
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden) {
+            if (livePollTimer) {
+              clearInterval(livePollTimer);
+              livePollTimer = 0;
+            }
+          } else {
+            refreshLiveSteamStatus(false);
+            schedule();
+          }
+        });
+        refreshLiveSteamStatus(false);
+        schedule();
+      }
+
       async function loadSteamData() {
         var container = document.getElementById("games-container");
         try {
           var data = await readSteamData();
+          latestSteamSnapshot = data;
+          renderLiveStatus(data, !!data.live);
 
           document.getElementById("user-name").textContent = data.name;
           var imageCache = data.image_cdn || steamImageSnapshot;
@@ -366,9 +726,11 @@
           document.getElementById("total-hours").textContent =
             data.total_hours + " h";
 
-          var date = new Date(data.updated_at * 1000);
-          document.getElementById("update-time").textContent =
-            date.toLocaleDateString();
+          var syncTs = data.fetched_at || data.updated_at;
+          var date = new Date(syncTs * 1000);
+          document.getElementById("update-time").textContent = data.live
+            ? "实时 · " + date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            : date.toLocaleDateString();
 
           var games = data.games_list || [];
           document.getElementById("list-count").textContent =
@@ -564,7 +926,7 @@
       }
 
       document.getElementById("year").textContent = new Date().getFullYear();
-      loadSteamData();
+      loadSteamData().then(startLiveStatusPolling);
     </script>
   </body>
 </html>

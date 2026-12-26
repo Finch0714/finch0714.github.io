@@ -1287,42 +1287,29 @@
   }
 
   /* ---------- 切走标签页时改 title ----------
-     离开时标题开始轮播几句话，回来立刻还原 —— 也顺带能看出这页还活着。 */
+     离开时标题显示「回来看看？」，回来立刻还原。 */
   function initTitleAway() {
     var original = document.title;
-    var timer = 0;
-    var index = 0;
-    var AWAY = ["👋 别走呀…", "🌊 海浪还在等你", "☕ 先喝口水也行", "👀 回来看看？"];
+    var AWAY_TITLE = "回来看看？";
 
-    function stop() {
-      if (timer) {
-        clearInterval(timer);
-        timer = 0;
-      }
-
+    function restore() {
       document.title = original;
     }
 
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) {
-        stop();
+        restore();
         return;
       }
 
-      original = document.title;
-      index = 1;
-      document.title = AWAY[0];
-
-      if (timer) clearInterval(timer);
-
-      timer = setInterval(function () {
-        document.title = AWAY[index % AWAY.length];
-        index++;
-      }, 5000);
+      if (document.title !== AWAY_TITLE) {
+        original = document.title;
+      }
+      document.title = AWAY_TITLE;
     });
 
-    /* 卸载前还原，免得前进/后退时历史记录里存的是「别走呀」 */
-    window.addEventListener("pagehide", stop);
+    /* 卸载前还原，免得前进/后退时历史记录里存的是留客文案 */
+    window.addEventListener("pagehide", restore);
   }
 
   /* ---------- 启动 ---------- */
