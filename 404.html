@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>正在前往新站点 · Finch0714</title>
+    <script>
+      (function () {
+        var targetOrigin = "https://latetelly.xn--0iv.gay";
+        var path = window.location.pathname || "/";
+        if (path === "/404.html") path = "/";
+        var dest = targetOrigin + path + (window.location.search || "") + (window.location.hash || "");
+        window.__redirectDest = dest;
+        window.location.replace(dest);
+      })();
+    </script>
+    <noscript>
+      <meta http-equiv="refresh" content="0; url=https://latetelly.xn--0iv.gay/" />
+    </noscript>
+  </head>
+  <body>
+    <p>GitHub Pages 访问较慢，正在前往新站点。</p>
+    <p>
+      如果页面没有自动跳转，请打开
+      <a id="fallback-link" href="https://latetelly.xn--0iv.gay/">latetelly.是.gay</a>，以获得更好的访问体验。
+    </p>
+    <script>
+      (function () {
+        var link = document.getElementById("fallback-link");
+        if (link && window.__redirectDest) {
+          link.href = window.__redirectDest;
+          link.textContent = window.__redirectDest.replace("https://latetelly.xn--0iv.gay", "latetelly.是.gay");
+        }
+      })();
+    </script>
+  </body>
+</html>
