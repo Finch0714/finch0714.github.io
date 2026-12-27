@@ -13,5 +13,50 @@
     <link rel="stylesheet" href="./assets/art-interior.css">
   <link rel="stylesheet" href="./assets/class25.css">
   </head>
-  <body><div id="root"></div></body>
+  <body>
+    <div id="root"></div>
+    <script src="../assets/home-route.js" defer></script>
+    <script>
+      (function () {
+        if (location.protocol === "file:") return;
+        if (location.hostname === "127.0.0.1" || location.hostname === "localhost") return;
+        function report() {
+          var body = {
+            path: location.pathname || "/campus/",
+            ref: document.referrer || "",
+            lang: navigator.language || "",
+            screen:
+              window.screen && screen.width && screen.height
+                ? screen.width + "x" + screen.height
+                : "",
+          };
+          var sendTo = function (origin) {
+            var url = origin + "/stats/beacon";
+            try {
+              var blob = new Blob([JSON.stringify(body)], { type: "text/plain;charset=UTF-8" });
+              if (navigator.sendBeacon && navigator.sendBeacon(url, blob)) return;
+              fetch(url, { method: "POST", body: blob, keepalive: true, mode: "cors" })["catch"](function () {});
+            } catch (e) {}
+          };
+          if (window.HOME_ROUTE && typeof window.HOME_ROUTE.ready === "function") {
+            window.HOME_ROUTE.ready().then(sendTo);
+          } else {
+            sendTo("https://nav.classdisk.dynv6.net:9443");
+          }
+        }
+        function start() {
+          if (document.prerendering) {
+            document.addEventListener("prerenderingchange", report, { once: true });
+          } else {
+            report();
+          }
+        }
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", start, { once: true });
+        } else {
+          start();
+        }
+      })();
+    </script>
+  </body>
 </html>
