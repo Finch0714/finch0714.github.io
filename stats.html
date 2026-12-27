@@ -195,7 +195,13 @@
         margin: 0;
         padding: 18px 4px;
         font-size: 0.85rem;
-        color: var(--md-on-surface-muted);
+        line-height: 1.65;
+        color: var(--e-ink-variant, var(--md-on-surface-muted));
+      }
+      .stats-note-card {
+        background: var(--e-surface) !important;
+        color: var(--e-ink-variant) !important;
+        border: 1px solid var(--e-outline-variant) !important;
       }
 
       /* ---------- 页面统计 & 最近访问 饼图 ---------- */
@@ -389,7 +395,7 @@
         </section>
 
         <section class="md-section">
-          <div class="md-card" style="padding: 18px 20px">
+          <div class="md-card md-card--elevated stats-note-card" style="padding: 18px 20px">
             <p class="stats-note" style="padding: 0">
               统计口径：一次页面加载记一次浏览；同一访客指的是「同一 IP + 同一浏览器」
               的加盐哈希，不含任何可反查的东西。机器人、监控脚本、命令行工具的
@@ -410,7 +416,6 @@
     <script src="./assets/home-route.js"></script>
     <script src="./assets/site.js"></script>
     <script src="./assets/nav.js" onerror="window.__navjsFailed=1"></script>
-    <script id="echarts-sdk" defer src="https://jsd.cdn.noisework.cn/npm/echarts@5.6.0/dist/echarts.min.js"></script>
     <script>
       /* nav.js 偶发加载失败（GitHub Pages 在国内偶尔把请求吊死，浏览器最后放弃）：
          没有它整页的顶栏和功能入口都渲染不出来，只能刷新。这里失败就带时间戳重试一次。 */
@@ -509,6 +514,40 @@
       var lastData = null;
       var recentDim = "path";
       var charts = { pagePie: null, recentPie: null };
+      var echartsPromise = null;
+      var ECHARTS_URLS = [
+        "https://cdn.jsdmirror.com/npm/echarts@5.6.0/dist/echarts.min.js",
+        "https://jsd.onmicrosoft.cn/npm/echarts@5.6.0/dist/echarts.min.js",
+        "https://fastly.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js",
+      ];
+
+      function loadEcharts() {
+        if (window.echarts) return Promise.resolve(window.echarts);
+        if (echartsPromise) return echartsPromise;
+        echartsPromise = new Promise(function (resolve, reject) {
+          var idx = 0;
+          function tryNext() {
+            if (window.echarts) { resolve(window.echarts); return; }
+            if (idx >= ECHARTS_URLS.length) { reject(new Error("ECharts load failed")); return; }
+            var s = document.createElement("script");
+            s.src = ECHARTS_URLS[idx++];
+            s.async = true;
+            s.onload = function () {
+              if (window.echarts) resolve(window.echarts);
+              else tryNext();
+            };
+            s.onerror = function () {
+              s.remove();
+              tryNext();
+            };
+            document.head.appendChild(s);
+          }
+          tryNext();
+        });
+        return echartsPromise;
+      }
+      /* 进页即并行预加载 ECharts，减少等待 */
+      loadEcharts().catch(function () {});
 
       function isDarkTheme() {
         var el = document.documentElement;
@@ -541,6 +580,26 @@
         if (!items.length || !total) {
           if (charts[key]) { charts[key].dispose(); charts[key] = null; }
           el.innerHTML = '<p class="stats-note" style="text-align:center;padding-top:110px">还没有数据</p>';
+          return;
+        }
+        if (!window.echarts) {
+          el.innerHTML = '<p class="stats-note" style="text-align:center;padding-top:110px">正在加载图表…</p>';
+          loadEcharts().then(function () {
+            el.innerHTML = "";
+            renderPie(key, elId, items, totalLabelElId);
+          }).catch(function () {
+            /* 图表库全部不可用时降级为横向占比条，避免空白 */
+            el.innerHTML = '<div class="bar-list" style="padding-top:6px">' + barRows(
+              groupTopItems(items, 8).map(function (x) {
+                return {
+                  label: x.name,
+                  title: x.name + "：" + x.value + " 次",
+                  sub: total ? Math.round((x.value / total) * 100) + "%" : "",
+                  value: x.value,
+                };
+              })
+            ) + "</div>";
+          });
           return;
         }
         var chart = ensureChart(key, elId);
