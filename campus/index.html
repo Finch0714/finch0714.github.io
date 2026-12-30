@@ -58,5 +58,233 @@
         }
       })();
     </script>
+    <style>
+      .campus-apk-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(20, 24, 22, 0.34);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        opacity: 0;
+        transition: opacity 0.24s ease;
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      .campus-apk-modal.is-open { opacity: 1; }
+      .campus-apk-card {
+        position: relative;
+        width: min(360px, 100%);
+        padding: 20px 22px 18px;
+        border-radius: 16px;
+        background: rgba(248, 244, 236, 0.95);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(190, 178, 155, 0.65);
+        box-shadow: 0 18px 44px rgba(18, 26, 22, 0.24);
+        color: #26312a;
+        line-height: 1.6;
+        transform: translateY(8px) scale(0.98);
+        transition: transform 0.24s ease;
+      }
+      .campus-apk-modal.is-open .campus-apk-card {
+        transform: translateY(0) scale(1);
+      }
+      .campus-apk-close {
+        position: absolute;
+        top: 10px;
+        right: 12px;
+        width: 28px;
+        height: 28px;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        color: #6b766f;
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+      }
+      .campus-apk-close:hover { background: rgba(38, 49, 42, 0.08); color: #1e2822; }
+      .campus-apk-title {
+        margin: 0 26px 8px 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: #1f2b24;
+      }
+      .campus-apk-text {
+        margin: 0 0 14px;
+        font-size: 14px;
+        color: #36433b;
+      }
+      .campus-apk-link {
+        color: #1f6b4b;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .campus-apk-link:hover { color: #154f36; }
+      .campus-apk-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: rgba(38, 49, 42, 0.06);
+        font-size: 13px;
+      }
+      .campus-apk-pwd {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: #1f2b24;
+      }
+      .campus-apk-copy {
+        border: 1px solid rgba(31, 107, 75, 0.35);
+        background: #fffdf8;
+        color: #1f6b4b;
+        border-radius: 8px;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .campus-apk-copy:hover { background: #eff6f2; }
+      .campus-apk-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .campus-apk-btn {
+        border: none;
+        border-radius: 10px;
+        padding: 7px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .campus-apk-btn--ghost {
+        background: rgba(38, 49, 42, 0.08);
+        color: #3a473f;
+      }
+      .campus-apk-btn--primary {
+        background: #236449;
+        color: #fffbf2;
+      }
+      .campus-apk-btn--primary:hover { background: #1a4f39; }
+    </style>
+    <script>
+      (function () {
+        if (location.protocol === "file:") return;
+        if (location.hostname === "127.0.0.1" || location.hostname === "localhost") return;
+
+        var shown = false;
+        var sawLoading = false;
+
+        function showApkPopup() {
+          if (shown) return;
+          shown = true;
+
+          var modal = document.createElement("div");
+          modal.className = "campus-apk-modal";
+          modal.setAttribute("role", "dialog");
+          modal.setAttribute("aria-modal", "true");
+          modal.setAttribute("aria-label", "安卓端下载提示");
+          modal.innerHTML =
+            '<div class="campus-apk-card">' +
+              '<button type="button" class="campus-apk-close" aria-label="关闭">×</button>' +
+              '<p class="campus-apk-title">📱 安卓端 App 已上线</p>' +
+              '<p class="campus-apk-text">庐中漫游现已支持安卓端 app，<a class="campus-apk-link" href="https://finch.lanzoue.com/ivbfE4la1mwb" target="_blank" rel="noopener noreferrer">点此下载</a></p>' +
+              '<div class="campus-apk-meta">' +
+                '<span>提取密码：<span class="campus-apk-pwd">8bm3</span></span>' +
+                '<button type="button" class="campus-apk-copy">复制密码</button>' +
+              '</div>' +
+              '<div class="campus-apk-actions">' +
+                '<button type="button" class="campus-apk-btn campus-apk-btn--ghost" data-close>稍后再说</button>' +
+                '<a class="campus-apk-btn campus-apk-btn--primary" href="https://finch.lanzoue.com/ivbfE4la1mwb" target="_blank" rel="noopener noreferrer">前往下载</a>' +
+              '</div>' +
+            '</div>';
+
+          function close() {
+            modal.classList.remove("is-open");
+            document.removeEventListener("keydown", onKey);
+            setTimeout(function () {
+              if (modal.parentNode) modal.parentNode.removeChild(modal);
+            }, 240);
+          }
+          function onKey(e) {
+            if (e.key === "Escape") close();
+          }
+
+          modal.addEventListener("click", function (e) {
+            if (e.target === modal || e.target.closest(".campus-apk-close") || e.target.closest("[data-close]")) {
+              close();
+            }
+          });
+          var copyBtn = modal.querySelector(".campus-apk-copy");
+          copyBtn.addEventListener("click", function () {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText("8bm3").then(function () {
+                copyBtn.textContent = "已复制";
+              })["catch"](function () {});
+            } else {
+              copyBtn.textContent = "8bm3";
+            }
+          });
+
+          document.addEventListener("keydown", onKey);
+          document.body.appendChild(modal);
+          requestAnimationFrame(function () {
+            modal.classList.add("is-open");
+          });
+        }
+
+        function checkReady() {
+          if (shown) return true;
+          var root = document.getElementById("root");
+          if (!root) return false;
+          var loadingEl = root.querySelector("[data-campus-loading]");
+          if (loadingEl) {
+            sawLoading = true;
+            return false;
+          }
+          var hasCanvas = !!root.querySelector("canvas");
+          if (hasCanvas && sawLoading) {
+            setTimeout(showApkPopup, 450);
+            return true;
+          }
+          return false;
+        }
+
+        var root = document.getElementById("root");
+        var observer = new MutationObserver(function () {
+          if (checkReady()) observer.disconnect();
+        });
+        if (root) {
+          observer.observe(root, { childList: true, subtree: true, attributes: true });
+        }
+        var timer = setInterval(function () {
+          if (checkReady()) {
+            clearInterval(timer);
+            observer.disconnect();
+          }
+        }, 350);
+        // Fallback if model loaded from cache before observer saw loading state
+        setTimeout(function () {
+          if (!shown && root && root.querySelector("canvas") && !root.querySelector("[data-campus-loading]")) {
+            clearInterval(timer);
+            observer.disconnect();
+            showApkPopup();
+          }
+        }, 3500);
+      })();
+    </script>
   </body>
 </html>

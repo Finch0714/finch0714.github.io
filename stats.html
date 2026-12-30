@@ -323,10 +323,6 @@
             <span id="live-text">连接中</span>
           </span>
           <h1 class="md-display md-hero__title">访客统计</h1>
-          <p class="md-hero__desc">
-            自己搭的统计，跑在家里那台 N1 小主机上 —— 每个页面加载时报一次，
-            数据存在我自己的 SQLite 里。原始 IP 不落库，只留一个加盐哈希用来给访客去重。
-          </p>
 
           <div class="stats-hero">
             <div class="stats-hero__item">
@@ -392,16 +388,6 @@
         <section class="md-section" id="client-section" hidden>
           <h2 class="md-h2">访客客户端</h2>
           <div class="stat-grid" id="client-grid"></div>
-        </section>
-
-        <section class="md-section">
-          <div class="md-card md-card--elevated stats-note-card" style="padding: 18px 20px">
-            <p class="stats-note" style="padding: 0">
-              统计口径：一次页面加载记一次浏览；同一访客指的是「同一 IP + 同一浏览器」
-              的加盐哈希，不含任何可反查的东西。机器人、监控脚本、命令行工具的
-              上报直接丢弃。数据保存在我自己的硬盘上，不外传、不接第三方统计。
-            </p>
-          </div>
         </section>
       </div>
 
