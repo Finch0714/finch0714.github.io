@@ -8,13 +8,75 @@
     <link rel="canonical" href="https://finch.xn--0iv.gay/campus/">
     <link rel="icon" href="./favicon.png">
     <title>庐中漫游 · 3D 校园</title>
-    <script type="module" crossorigin src="./assets/index-campus-art-e699996b8f26.js"></script>
+    <link rel="preload" as="fetch" crossorigin href="./models/school.glb">
+    <link rel="preload" as="image" href="./assets/loading/slide-01.webp">
     <link rel="stylesheet" crossorigin href="./assets/index-touch-826e239bf0.css">
     <link rel="stylesheet" href="./assets/art-interior.css">
-  <link rel="stylesheet" href="./assets/class25.css">
+    <link rel="stylesheet" href="./assets/class25.css">
+    <script type="module" crossorigin src="./assets/index-campus-art-e699996b8f26.js"></script>
   </head>
   <body>
+    <div id="campus-boot-splash" class="campus-splash" role="status" aria-live="polite" style="z-index:119">
+      <div class="campus-splash__slides" aria-hidden="true">
+        <img id="campus-boot-img" class="campus-splash__slide is-active" src="./assets/loading/slide-01.webp" alt="" decoding="async" fetchpriority="high">
+      </div>
+      <div class="campus-splash__scrim" aria-hidden="true"></div>
+      <div class="campus-splash__brand">
+        <span>安徽省庐江中学 · 3D 校园</span>
+        <strong>庐中漫游</strong>
+      </div>
+      <div class="campus-splash__bottom">
+        <div class="campus-splash__meta">
+          <div class="campus-splash__texts">
+            <p class="campus-splash__tip">小提示：靠近艺术楼正门可进入三层室内与高二 25 / 26 班</p>
+            <span class="campus-splash__status">正在加载 3D 引擎与校园场景…</span>
+          </div>
+          <div class="campus-splash__right">
+            <b class="campus-splash__pct">启动中</b>
+          </div>
+        </div>
+        <div class="campus-splash__track" role="progressbar" aria-label="正在加载 3D 引擎">
+          <div class="campus-splash__fill is-indeterminate"></div>
+        </div>
+      </div>
+    </div>
     <div id="root"></div>
+    <script>
+      (function () {
+        var boot = document.getElementById("campus-boot-splash");
+        if (!boot) return;
+        var slides = [
+          "./assets/loading/slide-01.webp",
+          "./assets/loading/slide-02.webp",
+          "./assets/loading/slide-03.webp",
+          "./assets/loading/slide-04.webp",
+          "./assets/loading/slide-05.webp",
+          "./assets/loading/slide-06.webp",
+          "./assets/loading/slide-07.webp",
+          "./assets/loading/slide-08.webp"
+        ];
+        var idx = 0;
+        var img = document.getElementById("campus-boot-img");
+        var rot = setInterval(function () {
+          idx = (idx + 1) % slides.length;
+          if (img) img.src = slides[idx];
+        }, 3400);
+        function hideBoot() {
+          var root = document.getElementById("root");
+          if (!root) return false;
+          if (root.querySelector("[data-campus-loading]") || root.querySelector("canvas") || root.querySelector(".gpu-error")) {
+            clearInterval(rot);
+            if (boot.parentNode) boot.parentNode.removeChild(boot);
+            return true;
+          }
+          return false;
+        }
+        var obs = new MutationObserver(function () { if (hideBoot()) obs.disconnect(); });
+        var rootEl = document.getElementById("root");
+        if (rootEl) obs.observe(rootEl, { childList: true, subtree: true });
+        var poll = setInterval(function () { if (hideBoot()) { clearInterval(poll); obs.disconnect(); } }, 200);
+      })();
+    </script>
     <script src="../assets/home-route.js" defer></script>
     <script>
       (function () {
