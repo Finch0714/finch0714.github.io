@@ -234,13 +234,13 @@ async function rankCampusRoutesBySpeed(request) {
     ...campusCdnRoots.map((root, i) => ({
       id: "cdn-" + i,
       sameOrigin: false,
-      modelUrl: root + "2a2f305/campus/models/school.glb",
+      modelUrl: root + "03fd87f/campus/models/school.glb",
       probeUrl: root + "main/campus/assets/lujiang-led-screen.webp"
     })),
     {
       id: "fastly",
       sameOrigin: false,
-      modelUrl: campusCdnFallbackRoot + "2a2f305/campus/models/school.glb",
+      modelUrl: campusCdnFallbackRoot + "03fd87f/campus/models/school.glb",
       probeUrl: campusCdnFallbackRoot + "main/campus/assets/lujiang-led-screen.webp"
     }
   ];
