@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="./assets/class25.css">
     <script>
       (function () {
-        var ENTRY_JS = "assets/index-campus-art-a38028bc6650.js";
+        var ENTRY_JS = "assets/index-campus-art-88f951283996.js";
         var CDN_BASE = "https://cdn.jsdmirror.com/gh/Finch0714/finch0714.github.io@main/campus/";
         var FALLBACK_BASE = "https://fastly.jsdelivr.net/gh/Finch0714/finch0714.github.io@main/campus/";
         var h = location.hostname;
@@ -69,8 +69,8 @@
           var streamedBytes = 0;
           var schoolDoneBuf = null;
           var schoolUrls = [
-            { url: CDN_BASE + "models/school.glb?v=59274cdd", sameOrigin: false, ttfb: 4500, total: 22000 },
-            { url: FALLBACK_BASE + "models/school.glb?v=59274cdd", sameOrigin: false, ttfb: 5000, total: 25000 },
+            { url: "https://cdn.jsdmirror.com/gh/Finch0714/finch0714.github.io@2a2f305/campus/models/school.glb", sameOrigin: false, ttfb: 4500, total: 22000 },
+            { url: "https://fastly.jsdelivr.net/gh/Finch0714/finch0714.github.io@2a2f305/campus/models/school.glb", sameOrigin: false, ttfb: 5000, total: 25000 },
             { url: "./models/school.glb?v=59274cdd", sameOrigin: true, ttfb: 0, total: 35000 }
           ];
           function isValidGlb(buf) {
