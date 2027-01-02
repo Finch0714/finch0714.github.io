@@ -208,6 +208,62 @@ function campusUsesCdn() {
 function campusTextureCdnUrl() {
   return;
 }
+async function rankCampusRoutesBySpeed(request) {
+  const candidates = [
+    { id: "origin", sameOrigin: true, modelUrl: request.url, probeUrl: "./assets/lujiang-led-screen.webp" },
+    ...campusCdnRoots.map((root, i) => ({
+      id: "cdn-" + i,
+      sameOrigin: false,
+      modelUrl: root + "main/campus/models/school.glb",
+      probeUrl: root + "main/campus/assets/lujiang-led-screen.webp"
+    })),
+    {
+      id: "fastly",
+      sameOrigin: false,
+      modelUrl: campusCdnFallbackRoot + "main/campus/models/school.glb",
+      probeUrl: campusCdnFallbackRoot + "main/campus/assets/lujiang-led-screen.webp"
+    }
+  ];
+  const probeTimeoutMs = 2800;
+  const nonce = Date.now();
+  const controllers = candidates.map(() => new AbortController());
+  const abortAll = () => controllers.forEach((c) => { try { c.abort(); } catch {} });
+  request.signal.addEventListener("abort", abortAll, { once: true });
+  if (request.signal.aborted) abortAll();
+
+  const probeOne = async (cand, idx) => {
+    const ctrl = controllers[idx];
+    const t0 = performance.now();
+    const timer = setTimeout(() => { try { ctrl.abort(); } catch {} }, probeTimeoutMs);
+    try {
+      const resp = await fetch(cand.probeUrl + "?_st=" + nonce, {
+        cache: "no-store",
+        credentials: cand.sameOrigin ? "same-origin" : "omit",
+        signal: ctrl.signal
+      });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const buf = await resp.arrayBuffer();
+      if (buf.byteLength < 8192) throw new Error("Short probe");
+      const ms = Math.max(1, Math.round(performance.now() - t0));
+      const kbps = Math.round((buf.byteLength / 1024) / (ms / 1000));
+      return { cand, ms, kbps };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  try {
+    const winner = await Promise.any(candidates.map((c, i) => probeOne(c, i)));
+    abortAll();
+    try { console.info("[campus-speedtest] winner=" + winner.cand.id + " " + winner.ms + "ms (~" + winner.kbps + " KB/s)"); } catch {}
+    return [winner.cand, ...candidates.filter((c) => c.id !== winner.cand.id)];
+  } catch {
+    return candidates;
+  } finally {
+    abortAll();
+    request.signal.removeEventListener("abort", abortAll);
+  }
+}
 async function loadCampusSchool(request, readFile) {
   const tryUrl = async (url, ttfbMs, sameOrigin) => {
     const controller = new AbortController();
@@ -223,7 +279,6 @@ async function loadCampusSchool(request, readFile) {
       });
       if (timer) { clearTimeout(timer); timer = null; }
       if (!resp.ok) throw new Error("HTTP " + resp.status);
-      // Only abort if body stalls completely for >18s, never kill an active download!
       timer = setTimeout(abort, 35000);
       const data = await readFile(Promise.resolve(resp), true);
       if (data.byteLength < 12) throw new Error("Incomplete campus GLB");
@@ -241,18 +296,16 @@ async function loadCampusSchool(request, readFile) {
       request.signal.removeEventListener("abort", abort);
     }
   };
-  // 1. Try same-origin first (reuses <link rel="preload" as="fetch" href="./models/school.glb"> parallel download!)
-  const originData = await tryUrl(request.url, campusCdnTtfbMs, true);
-  if (originData) return originData;
-  // 2. Fallback to jsdmirror CDN
-  CAMPUS_LOAD.schoolRetrying();
-  for (const root of campusCdnRoots) {
-    const data = await tryUrl(root + "main/campus/models/school.glb", campusCdnTtfbMs, false);
+  const ordered = await rankCampusRoutesBySpeed(request);
+  for (let i = 0; i < ordered.length; i++) {
+    if (i > 0) CAMPUS_LOAD.schoolRetrying();
+    const route = ordered[i];
+    const isLast = i === ordered.length - 1;
+    const data = await tryUrl(route.modelUrl, isLast ? 0 : campusCdnTtfbMs, route.sameOrigin);
     if (data) return data;
   }
-  // 3. Final fallback to fastly.jsdelivr.net
-  return readFile(fetch(campusCdnFallbackRoot + "main/campus/models/school.glb", {
-    headers: request.headers, credentials: "omit", signal: request.signal
+  return readFile(fetch(request.url, {
+    headers: request.headers, credentials: request.credentials, signal: request.signal
   }), true);
 }
 const qn={};class C5 extends Error{constructor(A,I){super(A),this.response=I}}class iQ extends Re{constructor(A){super(A),this.mimeType="",this.responseType="",this._abortController=new AbortController}load(A,I,C,i){A===void 0&&(A=""),this.path!==void 0&&(A=this.path+A),A=this.manager.resolveURL(A);const B=Ho.get(`file:${A}`);if(B!==void 0){this.manager.itemStart(A),setTimeout(()=>{I&&I(B),this.manager.itemEnd(A)},0);return}if(qn[A]!==void 0){qn[A].push({onLoad:I,onProgress:C,onError:i});return}qn[A]=[],qn[A].push({onLoad:I,onProgress:C,onError:i});const e=new Request(A,{headers:new Headers(this.requestHeader),credentials:this.withCredentials?"include":"same-origin",signal:typeof AbortSignal.any=="function"?AbortSignal.any([this._abortController.signal,this.manager.abortController.signal]):this._abortController.signal}),Q=this.mimeType,o=this.responseType,readFile=(network,reportSchool=false)=>network.then(s=>{if(s.status===200||s.status===0){if(s.status===0&&dI("FileLoader: HTTP Status 0 received."),typeof ReadableStream>"u"||s.body===void 0||s.body.getReader===void 0)return s;const l=qn[A],c=s.body.getReader(),h=s.headers.get("X-File-Size")||s.headers.get("Content-Length"),S=h?parseInt(h):0,u=S!==0;const schoolMeter=reportSchool?CAMPUS_LOAD.createSchoolByteMeter():null;let f=0;const d=new ReadableStream({start(y){M();function M(){c.read().then(({done:K,value:N})=>{if(K)y.close();else{f+=N.byteLength;schoolMeter?.(N);const q=new ProgressEvent("progress",{lengthComputable:u,loaded:f,total:S});for(let J=0,b=l.length;J<b;J++){const m=l[J];m.onProgress&&m.onProgress(q)}y.enqueue(N),M()}},K=>{y.error(K)})}}});return new Response(d)}else throw new C5(`fetch for "${s.url}" responded with ${s.status}: ${s.statusText}`,s)}).then(s=>{switch(o){case"arraybuffer":return s.arrayBuffer();case"blob":return s.blob();case"document":return s.text().then(l=>new DOMParser().parseFromString(l,Q));case"json":return s.json();default:if(Q==="")return s.text();{const c=/charset="?([^;"\s]*)"?/i.exec(Q),h=c&&c[1]?c[1].toLowerCase():void 0,S=new TextDecoder(h);return s.arrayBuffer().then(u=>S.decode(u))}}});
