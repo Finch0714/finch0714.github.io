@@ -1,11 +1,12 @@
 /* Scoped to this addition so the deployed campus HUD remains unchanged. */
 .campus-art-bridge button{font:inherit;cursor:pointer}
 .game[data-art-phase="open"]>.world{visibility:hidden;pointer-events:none}
-.game[data-art-phase="open"]>.sandbox-ui,.game[data-art-phase="open"]>div:not(.campus-art-bridge):not(.world){position:relative;z-index:116;pointer-events:none}
+.game[data-art-phase="open"]>div:not(.campus-art-bridge):not(.world):not(.sandbox-ui){position:relative;z-index:116;pointer-events:none}
 .game[data-art-phase="open"] .hud{z-index:116;pointer-events:none}
 .game[data-art-phase="open"] .hud :is(.navigator,.tools,.compact-help,.places-menu){pointer-events:auto}
 .game[data-art-phase="open"] .hud :is(.compact-hints,.joystick,.touch-actions,.toast){display:none!important}
-.game[data-art-phase="open"] .sandbox-ui{z-index:117}
+.game[data-art-phase="open"]>.sandbox-ui{position:fixed;inset:0;z-index:117;pointer-events:none}
+.game[data-art-phase="open"]>.sandbox-ui .campus-play-panel{pointer-events:auto}
 .campus-art-bridge [hidden]{display:none!important}
 .art-callout,.art-loading{position:fixed;z-index:118;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100vw - 32px);text-align:center;color:var(--hud-ink,#2c2a25);font:600 14px/1.3 system-ui,sans-serif}
 .art-callout button,.art-loading,.art-interior button{border:1px solid var(--hud-line,#c5bcab);background:var(--hud-bg,rgba(248,244,236,.92));color:var(--hud-accent,#235847);box-shadow:0 8px 24px rgba(48,40,30,.18);backdrop-filter:blur(10px);border-radius:12px}
